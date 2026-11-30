@@ -40,6 +40,16 @@ No request was made to `/api/reservation`, Stripe, Cognito authentication, Typef
 - Reply opens the local sign-in page. A filled sign-in clears the password, shows “This preview does not create an account or send what you type.”, and stays on the page.
 - `node --experimental-strip-types --test tests/prelaunchPreview.test.ts`: 2 passed, 0 failed.
 
+## Preview
+
+Pull request: https://github.com/DIVEROID-software/watchdive-prelanding/pull/90
+
+Vercel preview, deployment `dpl` reported Ready for commit `8d5207b`:
+
+https://watchdive-prelanding-git-prelaunc-599473-jays-projects-c61403c8.vercel.app/prelaunch-preview
+
+An unauthenticated request receives Vercel deployment protection (HTTP 302 to the Vercel login). The page was verified on the local Vite server, which returned the Prelaunch document with `x-robots-tag: noindex, nofollow, noarchive`. Production `/scuba` was not changed.
+
 ## Limitations
 
 - Cookiebot is not copied.
