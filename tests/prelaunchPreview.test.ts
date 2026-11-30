@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { prelaunchPreviewPage } from "../src/lib/prelaunchPreview/paths.ts";
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("preview paths stay on the additive route", () => {
+  assert.equal(prelaunchPreviewPage("/prelaunch-preview"), "index");
+  assert.equal(prelaunchPreviewPage("/prelaunch-preview/"), "index");
+  assert.equal(prelaunchPreviewPage("/prelaunch-preview/reservation"), "reservation");
+  assert.equal(prelaunchPreviewPage("/prelaunch-preview/discussions/"), "discussions");
+  assert.equal(prelaunchPreviewPage("/prelaunch-preview/thank-you"), "thank-you");
+  assert.equal(prelaunchPreviewPage("/prelaunch-preview/sign-in"), "sign-in");
+  assert.equal(prelaunchPreviewPage("/"), null);
+  assert.equal(prelaunchPreviewPage("/it/scuba"), null);
+  assert.equal(prelaunchPreviewPage("/scuba"), null);
+  assert.equal(prelaunchPreviewPage("/reservation"), null);
+});
+
+test("captured pages keep the project wording and do not call live checkout", () => {
+  const index = read("src/lib/prelaunchPreview/pages/index.html");
+  const reservation = read("src/lib/prelaunchPreview/pages/reservation.html");
+  const discussions = read("src/lib/prelaunchPreview/pages/discussions.html");
+  const thanks = read("src/lib/prelaunchPreview/pages/thank-you.html");
+  const signIn = read("src/lib/prelaunchPreview/pages/sign-in.html");
+  const behavior = read("public/prelaunch-preview/behavior.js");
+
+  assert.match(index, /WatchDive: Turn Your Smartwatch Into a Dive Computer/);
+  assert.match(index, /Claim Your Early Access/);
+  assert.match(index, /Yes\. WatchDive can be used as your primary dive computer\./);
+  assert.match(index, /41–49 mm/);
+  assert.match(index, /Discussions<span class="ml-2 inline-flex">\(5\)<\/span>/);
+  assert.match(reservation, /Reserve Now/);
+  assert.match(reservation, />\$149</);
+  assert.match(reservation, /What is the reservation deposit\?/);
+  assert.match(reservation, /By leaving a small deposit/);
+  assert.match(discussions, /Jignesh Bathiya/);
+  assert.match(discussions, /I’m Jay, founder and CEO of DIVEROID/);
+  assert.match(thanks, /Thank You/);
+  assert.match(thanks, /Thanks for your interest in WatchDive: Turn Your Smartwatch Into a Dive Computer/);
+  assert.match(thanks, /We.ll be in touch soon/);
+  assert.match(thanks, /Jignesh Bathiya/);
+  assert.match(thanks, /Real Farms/);
+  assert.match(reservation, />White</);
+  assert.match(behavior, /This preview does not save or send your answer/);
+  assert.match(signIn, /Sign in with your username and password/);
+  assert.match(signIn, /This preview does not create an account or send what you type\./);
+  assert.match(behavior, /sessionStorage/);
+  assert.doesNotMatch(behavior, /fetch\s*\(/);
+  assert.doesNotMatch(behavior, /\/api\/reservation/);
+  assert.doesNotMatch(behavior, /js\.stripe\.com/);
+
+  for (const page of [index, reservation, discussions, thanks, signIn]) {
+    assert.match(page, /name="robots" content="noindex, nofollow"/);
+    assert.match(page, /\/prelaunch-preview\/behavior\.js/);
+    assert.doesNotMatch(page, /\/api\/reservation/);
+    assert.doesNotMatch(page, /js\.stripe\.com/);
+    assert.doesNotMatch(page, /_csrf/);
+    assert.doesNotMatch(page, /client_id=/);
+    assert.doesNotMatch(page, /amazoncognito\.com/);
+    assert.doesNotMatch(page, /<script\b[^>]*src="\/_next\//);
+  }
+});

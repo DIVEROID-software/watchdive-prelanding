@@ -14,6 +14,7 @@ import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as BuddyRouteImport } from './routes/buddy'
 import { Route as BuddyRulesRouteImport } from './routes/buddy-rules'
 import { Route as FreedivingRouteImport } from './routes/freediving'
+import { Route as PrelaunchPreviewRouteImport } from './routes/prelaunch-preview'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReservationRouteImport } from './routes/reservation'
 import { Route as ScubaRouteImport } from './routes/scuba'
@@ -34,6 +35,10 @@ import { Route as ApiMayaReportRouteImport } from './routes/api.maya-report'
 import { Route as ApiSocialKitReportRouteImport } from './routes/api.social-kit-report'
 import { Route as LaunchFreedivingRouteImport } from './routes/launch.freediving'
 import { Route as LaunchScubaRouteImport } from './routes/launch.scuba'
+import { Route as PrelaunchPreviewDiscussionsRouteImport } from './routes/prelaunch-preview.discussions'
+import { Route as PrelaunchPreviewReservationRouteImport } from './routes/prelaunch-preview.reservation'
+import { Route as PrelaunchPreviewSignInRouteImport } from './routes/prelaunch-preview.sign-in'
+import { Route as PrelaunchPreviewThankYouRouteImport } from './routes/prelaunch-preview.thank-you'
 import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe.$token'
 import { Route as LocaleLaunchFreedivingRouteImport } from './routes/$locale.launch.freediving'
@@ -83,6 +88,11 @@ const BuddyRulesRoute = BuddyRulesRouteImport.update({
 const FreedivingRoute = FreedivingRouteImport.update({
   id: '/freediving',
   path: '/freediving',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrelaunchPreviewRoute = PrelaunchPreviewRouteImport.update({
+  id: '/prelaunch-preview',
+  path: '/prelaunch-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -185,6 +195,29 @@ const LaunchScubaRoute = LaunchScubaRouteImport.update({
   path: '/launch/scuba',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrelaunchPreviewDiscussionsRoute =
+  PrelaunchPreviewDiscussionsRouteImport.update({
+    id: '/discussions',
+    path: '/discussions',
+    getParentRoute: () => PrelaunchPreviewRoute,
+  } as any)
+const PrelaunchPreviewReservationRoute =
+  PrelaunchPreviewReservationRouteImport.update({
+    id: '/reservation',
+    path: '/reservation',
+    getParentRoute: () => PrelaunchPreviewRoute,
+  } as any)
+const PrelaunchPreviewSignInRoute = PrelaunchPreviewSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => PrelaunchPreviewRoute,
+} as any)
+const PrelaunchPreviewThankYouRoute =
+  PrelaunchPreviewThankYouRouteImport.update({
+    id: '/thank-you',
+    path: '/thank-you',
+    getParentRoute: () => PrelaunchPreviewRoute,
+  } as any)
 const RCodeRoute = RCodeRouteImport.update({
   id: '/r/$code',
   path: '/r/$code',
@@ -323,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/buddy': typeof BuddyRoute
   '/buddy-rules': typeof BuddyRulesRoute
   '/freediving': typeof FreedivingRoute
+  '/prelaunch-preview': typeof PrelaunchPreviewRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reservation': typeof ReservationRoute
   '/scuba': typeof ScubaRoute
@@ -342,6 +376,10 @@ export interface FileRoutesByFullPath {
   '/api/social-kit-report': typeof ApiSocialKitReportRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
+  '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
+  '/prelaunch-preview/reservation': typeof PrelaunchPreviewReservationRoute
+  '/prelaunch-preview/sign-in': typeof PrelaunchPreviewSignInRoute
+  '/prelaunch-preview/thank-you': typeof PrelaunchPreviewThankYouRoute
   '/r/$code': typeof RCodeRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -374,6 +412,7 @@ export interface FileRoutesByTo {
   '/buddy': typeof BuddyRoute
   '/buddy-rules': typeof BuddyRulesRoute
   '/freediving': typeof FreedivingRoute
+  '/prelaunch-preview': typeof PrelaunchPreviewRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reservation': typeof ReservationRoute
   '/scuba': typeof ScubaRoute
@@ -393,6 +432,10 @@ export interface FileRoutesByTo {
   '/api/social-kit-report': typeof ApiSocialKitReportRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
+  '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
+  '/prelaunch-preview/reservation': typeof PrelaunchPreviewReservationRoute
+  '/prelaunch-preview/sign-in': typeof PrelaunchPreviewSignInRoute
+  '/prelaunch-preview/thank-you': typeof PrelaunchPreviewThankYouRoute
   '/r/$code': typeof RCodeRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/$locale': typeof LocaleIndexRoute
@@ -427,6 +470,7 @@ export interface FileRoutesById {
   '/buddy': typeof BuddyRoute
   '/buddy-rules': typeof BuddyRulesRoute
   '/freediving': typeof FreedivingRoute
+  '/prelaunch-preview': typeof PrelaunchPreviewRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reservation': typeof ReservationRoute
   '/scuba': typeof ScubaRoute
@@ -446,6 +490,10 @@ export interface FileRoutesById {
   '/api/social-kit-report': typeof ApiSocialKitReportRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
+  '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
+  '/prelaunch-preview/reservation': typeof PrelaunchPreviewReservationRoute
+  '/prelaunch-preview/sign-in': typeof PrelaunchPreviewSignInRoute
+  '/prelaunch-preview/thank-you': typeof PrelaunchPreviewThankYouRoute
   '/r/$code': typeof RCodeRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -481,6 +529,7 @@ export interface FileRouteTypes {
     | '/buddy'
     | '/buddy-rules'
     | '/freediving'
+    | '/prelaunch-preview'
     | '/privacy'
     | '/reservation'
     | '/scuba'
@@ -500,6 +549,10 @@ export interface FileRouteTypes {
     | '/api/social-kit-report'
     | '/launch/freediving'
     | '/launch/scuba'
+    | '/prelaunch-preview/discussions'
+    | '/prelaunch-preview/reservation'
+    | '/prelaunch-preview/sign-in'
+    | '/prelaunch-preview/thank-you'
     | '/r/$code'
     | '/unsubscribe/$token'
     | '/$locale/'
@@ -532,6 +585,7 @@ export interface FileRouteTypes {
     | '/buddy'
     | '/buddy-rules'
     | '/freediving'
+    | '/prelaunch-preview'
     | '/privacy'
     | '/reservation'
     | '/scuba'
@@ -551,6 +605,10 @@ export interface FileRouteTypes {
     | '/api/social-kit-report'
     | '/launch/freediving'
     | '/launch/scuba'
+    | '/prelaunch-preview/discussions'
+    | '/prelaunch-preview/reservation'
+    | '/prelaunch-preview/sign-in'
+    | '/prelaunch-preview/thank-you'
     | '/r/$code'
     | '/unsubscribe/$token'
     | '/$locale'
@@ -584,6 +642,7 @@ export interface FileRouteTypes {
     | '/buddy'
     | '/buddy-rules'
     | '/freediving'
+    | '/prelaunch-preview'
     | '/privacy'
     | '/reservation'
     | '/scuba'
@@ -603,6 +662,10 @@ export interface FileRouteTypes {
     | '/api/social-kit-report'
     | '/launch/freediving'
     | '/launch/scuba'
+    | '/prelaunch-preview/discussions'
+    | '/prelaunch-preview/reservation'
+    | '/prelaunch-preview/sign-in'
+    | '/prelaunch-preview/thank-you'
     | '/r/$code'
     | '/unsubscribe/$token'
     | '/$locale/'
@@ -637,6 +700,7 @@ export interface RootRouteChildren {
   BuddyRoute: typeof BuddyRoute
   BuddyRulesRoute: typeof BuddyRulesRoute
   FreedivingRoute: typeof FreedivingRoute
+  PrelaunchPreviewRoute: typeof PrelaunchPreviewRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ReservationRoute: typeof ReservationRoute
   ScubaRoute: typeof ScubaRoute
@@ -708,6 +772,13 @@ declare module '@tanstack/react-router' {
       path: '/freediving'
       fullPath: '/freediving'
       preLoaderRoute: typeof FreedivingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prelaunch-preview': {
+      id: '/prelaunch-preview'
+      path: '/prelaunch-preview'
+      fullPath: '/prelaunch-preview'
+      preLoaderRoute: typeof PrelaunchPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -849,6 +920,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/launch/scuba'
       preLoaderRoute: typeof LaunchScubaRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/prelaunch-preview/discussions': {
+      id: '/prelaunch-preview/discussions'
+      path: '/discussions'
+      fullPath: '/prelaunch-preview/discussions'
+      preLoaderRoute: typeof PrelaunchPreviewDiscussionsRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
+    }
+    '/prelaunch-preview/reservation': {
+      id: '/prelaunch-preview/reservation'
+      path: '/reservation'
+      fullPath: '/prelaunch-preview/reservation'
+      preLoaderRoute: typeof PrelaunchPreviewReservationRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
+    }
+    '/prelaunch-preview/sign-in': {
+      id: '/prelaunch-preview/sign-in'
+      path: '/sign-in'
+      fullPath: '/prelaunch-preview/sign-in'
+      preLoaderRoute: typeof PrelaunchPreviewSignInRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
+    }
+    '/prelaunch-preview/thank-you': {
+      id: '/prelaunch-preview/thank-you'
+      path: '/thank-you'
+      fullPath: '/prelaunch-preview/thank-you'
+      preLoaderRoute: typeof PrelaunchPreviewThankYouRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
     }
     '/r/$code': {
       id: '/r/$code'
@@ -1059,12 +1158,30 @@ const LocaleRouteChildren: LocaleRouteChildren = {
 const LocaleRouteWithChildren =
   LocaleRoute._addFileChildren(LocaleRouteChildren)
 
+interface PrelaunchPreviewRouteChildren {
+  PrelaunchPreviewDiscussionsRoute: typeof PrelaunchPreviewDiscussionsRoute
+  PrelaunchPreviewReservationRoute: typeof PrelaunchPreviewReservationRoute
+  PrelaunchPreviewSignInRoute: typeof PrelaunchPreviewSignInRoute
+  PrelaunchPreviewThankYouRoute: typeof PrelaunchPreviewThankYouRoute
+}
+
+const PrelaunchPreviewRouteChildren: PrelaunchPreviewRouteChildren = {
+  PrelaunchPreviewDiscussionsRoute: PrelaunchPreviewDiscussionsRoute,
+  PrelaunchPreviewReservationRoute: PrelaunchPreviewReservationRoute,
+  PrelaunchPreviewSignInRoute: PrelaunchPreviewSignInRoute,
+  PrelaunchPreviewThankYouRoute: PrelaunchPreviewThankYouRoute,
+}
+
+const PrelaunchPreviewRouteWithChildren =
+  PrelaunchPreviewRoute._addFileChildren(PrelaunchPreviewRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
   BuddyRoute: BuddyRoute,
   BuddyRulesRoute: BuddyRulesRoute,
   FreedivingRoute: FreedivingRoute,
+  PrelaunchPreviewRoute: PrelaunchPreviewRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ReservationRoute: ReservationRoute,
   ScubaRoute: ScubaRoute,
