@@ -307,6 +307,32 @@ export const RESERVATION_COPY: Record<Locale, ReservationCopy> = {
       "cancellation": "alleen terugbetaald als de lancering wordt geannuleerd",
       "mandatory": "worden niet beperkt"
     }
+  },
+  "it": {
+    "subject": "Salta la coda. Tieni $149 per $3.",
+    "preheader": "Dopo i primi 100 è $200. Il tuo prezzo di lancio può restare $149.",
+    "heading": "Salta la coda. Tieni $149.",
+    "intro": "I primi 100 su Kickstarter ottengono WatchDive a $149. Poi è $200.",
+    "detail": "Prenota per $3 e tieni il prezzo di lancio più basso, in qualunque punto della fila.",
+    "feeNote": "I $3 stanno a parte e non vengono sottratti dai $149.",
+    "disclosure": "Se paghi la quota di prenotazione di US$3, tieni al 100% il prezzo di lancio più basso di US$149. Questo vale a parte dal vantaggio dei primi 100. La quota si aggiunge al prezzo del prodotto e non viene detratta dal prezzo del prodotto. Se compri il prodotto, paghi US$149 a parte. Il totale è US$152, prima di spedizione e imposte sul prodotto. Il prezzo del prodotto non viene addebitato in automatico. La quota di prenotazione viene rimborsata solo se annulliamo il lancio. I diritti che la legge ti riconosce non vengono limitati.",
+    "button": "Tieni $149 per $3",
+    "fallback": "Oppure apri questo link",
+    "reason": "Ricevi questo messaggio perché hai confermato l’iscrizione a WatchDive.",
+    "unsubscribe": "Annulla l’iscrizione a queste email",
+    "privacy": "Privacy",
+    "terms": "Condizioni",
+    "help": "Aiuto",
+    "anchors": {
+      "thanks": "hai confermato l’iscrizione a WatchDive",
+      "pay": "paghi la quota di prenotazione di US$3",
+      "notDeducted": "non viene detratta dal prezzo del prodotto",
+      "laterManual": "non viene addebitato in automatico",
+      "total": "US$152",
+      "independence": "a parte dal vantaggio dei primi 100",
+      "cancellation": "solo se annulliamo il lancio",
+      "mandatory": "non vengono limitati"
+    }
   }
 };
 
@@ -322,6 +348,7 @@ export const RESERVATION_TAGLINE: Record<Locale, string> = {
   de: "Jeder Tauchgang zeichnet den Ozean.",
   "pt-BR": "Cada mergulho mapeia o oceano.",
   nl: "Elke duik brengt de oceaan in kaart.",
+  it: "Ogni immersione disegna l’oceano.",
 };
 
 export function copyParagraphs(copy: ReservationCopy): string[] {

@@ -204,6 +204,19 @@ export const socialSignupCopy: Record<Locale, SocialSignupCopy> = {
       body: "Inloggen met Google werkt niet in deze browser. Open deze pagina zelf in Safari of Chrome en gebruik daarna Doorgaan met Google. Deze pagina opent die browser niet voor je. Je kunt op deze pagina doorgaan met e-mail.",
     },
   },
+  it: {
+    google: "Continua con Google",
+    apple: "Continua con Apple",
+    loading: "Attendere…",
+    groupBoth: "Continua con Google o continua con Apple",
+    groupGoogle: "Continua con Google",
+    groupApple: "Continua con Apple",
+    embedded: {
+      instagramTitle: "Continua con Google non è disponibile nel browser di Instagram.",
+      inAppTitle: "Continua con Google non è disponibile in questo browser interno all’app.",
+      body: "L’accesso con Google non funziona in questo browser. Apri tu stesso questa pagina in Safari o Chrome e poi usa Continua con Google. Questa pagina non apre quel browser per te. Puoi continuare con l’email su questa pagina.",
+    },
+  },
 };
 
 export const SOCIAL_SIGNUP_LOCALES: readonly Locale[] = SUPPORTED_LOCALES;

@@ -33,6 +33,7 @@ const OPT_OUT_LABEL: Record<Locale, string> = {
   de: "Abmelden:",
   "pt-BR": "Cancelar:",
   nl: "Afmelden:",
+  it: "Annulla:",
 };
 
 const KO_FREE_OPT_OUT = "무료수신거부";
@@ -77,6 +78,10 @@ const BODY: Record<Locale, Record<LaunchSmsVariant, string>> = {
   nl: {
     "launch": "WatchDive staat live op Kickstarter! 149 USD voor de eerste 100 backers, daarna 200 USD. Bekijk het hier: {launchUrl}",
     "paid-reserver": "WatchDive staat live op Kickstarter! Je gereserveerde lanceerprijs van 149 USD staat klaar. Je persoonlijke kooplink: {reservationUrl}"
+  },
+  it: {
+    "launch": "WatchDive è su Kickstarter! 149 USD per i primi 100 sostenitori, poi 200 USD. Guardalo qui: {launchUrl}",
+    "paid-reserver": "WatchDive è su Kickstarter! Il tuo prezzo di lancio garantito di 149 USD è pronto. Il tuo link privato per l’acquisto: {reservationUrl}"
   }
 };
 

@@ -178,6 +178,20 @@ export const REMINDER_EMAIL_COPY = {
     ignore: "Heb je dit niet gevraagd, dan kun je deze e-mail negeren.",
     imageAlt: "Een duiker met WatchDive om de pols, onder water",
   },
+  it: {
+    subject: "WatchDive: hai dimenticato di confermare la tua email?",
+    preheader:
+      "Conferma la tua email per completare l’iscrizione alle novità sul lancio di WatchDive.",
+    headline: "Hai dimenticato di\nconfermare la tua email?",
+    received:
+      "Conferma la tua email per completare l’iscrizione alle novità sul lancio di WatchDive.",
+    instruction: "Premi il pulsante qui sotto per completare l’iscrizione.",
+    button: "Conferma la mia email",
+    fallback: "Se il pulsante non si apre, incolla questo indirizzo nel browser:",
+    once: "Questo è l’unico promemoria che inviamo.",
+    ignore: "Se non hai chiesto tu questa email, puoi ignorarla.",
+    imageAlt: "Un subacqueo con WatchDive al polso, sott’acqua",
+  },
 } as const satisfies Record<Locale, ReminderEmailCopy>;
 
 function escapeHtml(value: string): string {

@@ -177,6 +177,19 @@ const COPY: Record<Locale, ChoiceCopy> = {
     retryBody:
       "Meting staat uit in deze browser. We konden niet bevestigen dat je keuze is opgeslagen. Probeer het opnieuw.",
   },
+  it: {
+    title: "Le tue scelte sulla privacy",
+    body: "Vorremmo usare cookie e strumenti simili di Meta, Google e Microsoft Clarity, insieme alla nostra misurazione di clic e scorrimento, per capire quali annunci portano qui i subacquei e come viene usata questa pagina. È facoltativo: la tua iscrizione funziona comunque.",
+    bodyShort:
+      "Cookie e strumenti simili di Meta, Google e Microsoft Clarity, più la nostra misurazione di clic e scorrimento, mostrano quali annunci portano qui i subacquei e come viene usata questa pagina. Facoltativo: l’iscrizione funziona comunque.",
+    allow: "Accetta tutto",
+    decline: "Rifiuta tutto",
+    privacy: "Informativa sulla privacy",
+    settings: "Impostazioni cookie",
+    retry: "Riprova",
+    retryBody:
+      "La misurazione è disattivata in questo browser. Non abbiamo potuto confermare che la scelta sia stata salvata. Riprova.",
+  },
 };
 
 const OPEN_EVENT = "watchdive:open-cookie-choice";

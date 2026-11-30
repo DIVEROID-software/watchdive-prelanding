@@ -83,6 +83,12 @@ const HEADINGS: Record<Locale, {
     reservation: "Optionele reservering van $3",
     buddy: "{goal} bevestigde vrienden",
   },
+  it: {
+    title: "Il prezzo di lancio di $149",
+    public: "Avviso di lancio gratuito",
+    reservation: "Prenotazione facoltativa da $3",
+    buddy: "{goal} amici confermati",
+  },
 };
 
 /** The reservation choice on /verify uses this same optional-$3 heading. */

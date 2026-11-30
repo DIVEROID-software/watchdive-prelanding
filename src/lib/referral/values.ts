@@ -85,6 +85,7 @@ export function formatOfferPrice(
     case "pt-BR":
       return `US$ ${amount}`;
     case "nl":
+    case "it":
       return `$${amount}`;
     default:
       return `$${amount}`;
@@ -103,6 +104,7 @@ const KST_LABEL: Record<Locale, string> = {
   de: "koreanische Standardzeit",
   "pt-BR": "horário padrão da Coreia",
   nl: "Koreaanse standaardtijd",
+  it: "ora solare coreana",
 };
 
 /** Unpadded year, month, day and 24-hour hour; two-digit minute. */

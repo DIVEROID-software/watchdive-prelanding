@@ -627,6 +627,66 @@ const TEXT: Record<Locale, BuddyInvitePrivacyCopy> = {
       " — je kunt je bijnaam, je keuze voor de ranglijst en de e-mails als een vriend meedoet op elk moment wijzigen op je statuspagina. De rechten in sectie 7 gelden ook voor gegevens van {program}. Om ze te gebruiken, of bij vragen over het programma, mail help@diveroid.com.",
     ],
   },
+  it: {
+    title: "11. {program}",
+    intro:
+      "{program} è il nostro programma per invitare gli amici. Ogni record della lista d’attesa riceve un codice di invito quando viene creato. Finché il programma è attivo, ti inviamo il link di invito e la pagina di stato appena confermi l’email, e contiamo gli amici che si iscrivono dal tuo link. DIVEROID LTD (sezione 1) è il titolare del trattamento. Questa sezione si aggiunge alle sezioni sopra finché il programma è attivo.",
+    storedIntro: "Cosa conserviamo per il programma, insieme al tuo record della lista d’attesa:",
+    stored: [
+      [
+        "Il tuo codice di invito",
+        " — un codice di 8 caratteri creato con il record della lista d’attesa e usato nel tuo link di invito.",
+      ],
+      [
+        "Chi ti ha invitato",
+        " — se ti sei iscritto dal link di un amico, il codice di invito di quell’amico, non il suo nome o indirizzo email. Il codice del link resta anche nella memoria locale del browser, così può essere aggiunto quando ti iscrivi.",
+      ],
+      ["Soprannome", " — solo se ne imposti uno sulla pagina di stato di {program}."],
+      [
+        "Le tue scelte",
+        " — se il soprannome compare in classifica e se ti scriviamo quando un amico si iscrive.",
+      ],
+      [
+        "Conteggi e stato del controllo",
+        " — quanti amici confermati contano per te, l’ultimo conteggio che ti abbiamo inviato e quando, se il nostro team ha nascosto il soprannome, e lo stato di un controllo manuale di un premio.",
+      ],
+    ],
+    friends: [
+      "Record degli amici invitati",
+      " — per contare gli inviti e controllare i premi, usiamo anche dati già presenti nei record della lista d’attesa di chi si è iscritto dal tuo link: se e quando hanno confermato l’email, l’indirizzo email e il suo dominio, l’ora di iscrizione, la lingua della pagina, la pagina di arrivo, i tag della campagna e i segnali di abuso. Gli indirizzi email si confrontano solo sul nostro server, per riconoscere auto-inviti, iscrizioni ripetute e indirizzi usa e getta.",
+    ],
+    purposesIntro: "Usiamo queste informazioni per:",
+    purposes: [
+      "contare gli amici confermati e applicare le regole del programma, incluso il limite giornaliero e l’orario di chiusura;",
+      "dare i premi che raggiungi: l’email di lancio anticipata, il link del prezzo early bird e i premi;",
+      "controllare i premi per frodi, come auto-inviti, indirizzi ripetuti o usa e getta e iscrizioni automatiche — i segnali di controllo segnano solo un record, e una persona decide prima che un premio sia rifiutato;",
+      "inviare le email del programma: la guida all’invito e, se non le spegni, un’email quando un amico si iscrive.",
+    ],
+    visibility: [
+      "Chi vede cosa",
+      " — i tuoi conteggi li vedi solo tu: sulla pagina di stato, aperta dal link firmato nelle nostre email, e nelle email del programma. Mostrano quanti amici contano, mai chi sono. La classifica pubblica dei primi {winners} mostra per ogni posto il rango e il numero di amici, con un soprannome solo se quella persona ne ha impostato uno, ha scelto di mostrarlo e il nostro team non l’ha nascosto; altrimenti compare “{privateDiver}”. Gli indirizzi email non vengono mai mostrati.",
+    ],
+    prizes: [
+      "Vincitori dei premi",
+      " — se vinci un premio da spedire (una lampada subacquea o un WatchDive), ti chiediamo per email i dati necessari alla consegna: nome, indirizzo di spedizione e numero di telefono. Dove si applica la ritenuta fiscale coreana su un premio, raccogliamo anche i dati identificativi che la legge richiede per quella imposta e li usiamo solo per trattenerla e dichiararla. I dati di spedizione li diamo solo al corriere che invia il premio, e i dati fiscali solo all’autorità fiscale dove la legge lo richiede.",
+    ],
+    legalBasis: [
+      "Base giuridica",
+      " — ai sensi del GDPR e dello UK GDPR contiamo gli inviti, diamo i premi e inviamo le email del programma per eseguire le regole del programma a cui partecipi (contratto). Registrare chi ti ha invitato e controllare inviti e premi per frodi si fonda sul nostro interesse legittimo a un programma corretto. Il soprannome si mostra solo se lo scegli (consenso), e puoi ritirare quella scelta in qualsiasi momento dalla pagina di stato. I dati di identificazione fiscale li trattiamo per adempiere a un obbligo di legge. Ai sensi della legge coreana sulla protezione delle informazioni personali (PIPA) trattiamo i dati del programma e i dati di spedizione dei premi per quanto serve a eseguire il programma e a consegnare il premio che richiedi, e i dati di identificazione fiscale solo dove una legge lo richiede.",
+    ],
+    sharing: [
+      "Dove stanno",
+      " — i dati di {program} stanno nel record della lista d’attesa su Notion, le email del programma passano da Resend, e le pagine girano su Vercel: i responsabili del trattamento nominati nella sezione 5. Non li vendiamo mai.",
+    ],
+    retention: [
+      "Per quanto li conserviamo",
+      " — conserviamo i dati di {program} fino alla chiusura del programma e alla consegna di ogni premio, e poi li cancelliamo o li anonimizziamo. I dati di spedizione di un premio li conserviamo solo per quella consegna. I record fiscali li conserviamo solo per il tempo che la legge richiede, e poi li cancelliamo. Se ci chiedi prima di cancellare il record della lista d’attesa, i tuoi dati di {program} vengono cancellati con esso.",
+    ],
+    rights: [
+      "Le tue scelte e i tuoi diritti",
+      " — puoi cambiare in qualsiasi momento, dalla pagina di stato, il soprannome, la scelta per la classifica e le email quando un amico si iscrive. I diritti della sezione 7 valgono anche per i dati di {program}. Per usarli, o per domande sul programma, scrivi a help@diveroid.com.",
+    ],
+  },
 };
 
 /** The section for one locale, with program name, label and numbers filled in. */

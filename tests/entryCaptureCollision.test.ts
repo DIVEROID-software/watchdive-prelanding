@@ -310,7 +310,7 @@ test("one observer lifetime coalesces events, tracks replaced sections, and clea
 });
 
 test("all approved popup locales keep clear signup, product, free and confirmation copy", () => {
-  assert.equal(Object.keys(ENTRY_COPY).length, 10);
+  assert.equal(Object.keys(ENTRY_COPY).length, 11);
   for (const copy of Object.values(ENTRY_COPY)) {
     for (const value of Object.values(copy)) assert.ok(value.trim());
     assert.doesNotMatch(copy.title + copy.body, /KICKSTARTER LAUNCH|December|12月|놓치지 마세요|Your next dive/);

@@ -84,9 +84,11 @@ function guideLinks(locale: Locale) {
 // by createResendMailer().sendWelcome while the program switch is off.
 // The 2026-10-26 brutalism pass replaced the visual HTML. The 2026-10-30
 // sender fix put WatchDive <help@diveroid.com> in From, and Dutch was added.
+// 2026-12-01: Italian bodies joined this digest. The previous 10-locale digest
+// is 31e0fe892dfa550dab663336fa1df4bb1da187908b70c5d24216c24e2982309c.
 // Subjects, plain text, the single share link, and the idempotency key stay.
 const LEGACY_WELCOME_BODIES_SHA256 =
-  "31e0fe892dfa550dab663336fa1df4bb1da187908b70c5d24216c24e2982309c";
+  "458055ff09e790f4cb5171fdca283ddaf595a63e432c3f0e18acf4835b5e1c55";
 
 test("switch off: the welcome request bodies are byte-identical to the pre-program mail", async () => {
   for (const withLinks of [false, true]) {

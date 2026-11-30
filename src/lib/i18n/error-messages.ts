@@ -85,4 +85,12 @@ export const ERROR_MESSAGES = {
     errorBody: "Er ging iets mis aan onze kant. Ververs de pagina, of ga terug naar home.",
     tryAgain: "Opnieuw proberen",
   },
+  it: {
+    notFoundHeading: "Pagina non trovata",
+    notFoundBody: "La pagina che cerchi non esiste o è stata spostata.",
+    goHome: "Torna all’inizio",
+    errorTitle: "Questa pagina non si è caricata",
+    errorBody: "Qualcosa è andato storto da parte nostra. Aggiorna la pagina, oppure torna all’inizio.",
+    tryAgain: "Riprova",
+  },
 } as const satisfies Record<Locale, ErrorMessages>;

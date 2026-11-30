@@ -422,6 +422,46 @@ export const MEDIA_COPY = {
     pressKicker: "In de pers",
     pressTitle: "WatchDive in de media",
   },
+  it: {
+    benefitAlt: {
+      scuba: [
+        "Custodia WatchDive bianca accanto a una maschera e alle pinne",
+        "Letture di immersione su WatchDive sott’acqua",
+        "WatchDive al polso sott’acqua, con la rotta sullo schermo",
+      ],
+      freediving: [
+        "Custodia WatchDive bianca accanto a una maschera e alle pinne",
+        "Apneista a una boa gialla, con tempo e profondità su un WatchDive bianco",
+        "Profili di apnea nell’app DIVEROID",
+      ],
+    },
+    galleryTitle: { scuba: "Sul bordo della piscina.", freediving: "Sulla boa gialla." },
+    galleryAlt: {
+      scuba: ["Due subacquei sul bordo della piscina, con un WatchDive nero accanto a una pinna"],
+      freediving: ["Un apneista su una boa gialla, con tempo e profondità su un WatchDive bianco"],
+    },
+    logStillAlt: "Un telefono aperto sul diario, con un WatchDive bianco al polso",
+    demoKicker: "Sul prodotto",
+    demoTitle: "La custodia e l’app, da vicino.",
+    seal: {
+      title: "Un controllo di tenuta prima dell’immersione.",
+      body: "Prima dell’immersione, la custodia fa un controllo di pressione e mostra il risultato sull’orologio.",
+      alt: "Custodia WatchDive durante un controllo di tenuta",
+    },
+    controls: {
+      title: "Pulsanti sulla custodia.",
+      body: "La custodia ha pulsanti fisici per l’uso in acqua.",
+      alt: "Una mano sul pulsante della custodia WatchDive",
+    },
+    logClip: {
+      title: "Il profilo scuba, di nuovo nell’app.",
+      body: "Dopo un’immersione subacquea puoi rivedere il profilo nell’app DIVEROID.",
+      alt: "Un profilo di immersione subacquea nell’app DIVEROID accanto a una camera",
+    },
+    clipError: "Questa clip non si è caricata. Tocca play per riprovare.",
+    pressKicker: "Sulla stampa",
+    pressTitle: "Come ne ha parlato la stampa",
+  },
 } satisfies Record<Locale, MediaCopy>;
 
 export function mediaCopy(locale: Locale): MediaCopy {

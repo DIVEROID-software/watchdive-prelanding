@@ -74,6 +74,13 @@ const RESULT: Record<Locale, Record<SocialAuthResultKind, string>> = {
     error: "Die aanmelding is niet afgerond. Je kunt het e-mailformulier op deze pagina gebruiken.",
     "open-browser": "Inloggen met Google werkt niet in deze browser. Open deze pagina zelf in Safari of Chrome. Je kunt op deze pagina doorgaan met e-mail.",
   },
+  it: {
+    confirmed: "Sei iscritto alle novità sul lancio di WatchDive.",
+    "check-email": "Se questo indirizzo può ricevere email, un link di conferma è in arrivo.",
+    pending: "Apple ha salvato un indirizzo nascosto e non l’abbiamo confermato. Non è stata inviata alcuna email di conferma. Usa il modulo email di questa pagina.",
+    error: "Questo accesso non è stato completato. Puoi usare il modulo email di questa pagina.",
+    "open-browser": "L’accesso con Google non funziona in questo browser. Apri questa pagina in Safari o Chrome. Puoi continuare con l’email su questa pagina.",
+  },
 };
 
 export function socialAuthResultCopy(locale: Locale): Record<SocialAuthResultKind, string> {

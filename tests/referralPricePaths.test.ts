@@ -86,6 +86,7 @@ const SECTION_TITLES: Record<Locale, string> = {
   de: "Der Einführungspreis von 149 $",
   "pt-BR": "O preço de lançamento de US$ 149",
   nl: "De lanceringsprijs van $149",
+  it: "Il prezzo di lancio di $149",
 };
 
 test("signup price paths state the published gates and omit the buddy reward while the program is off", async () => {

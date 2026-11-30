@@ -88,6 +88,7 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   // reviews.sub and heroProof.readAll to remove the stale English-only claim.
   // Restoring those two strings reproduces the prior catalog hash 9c157b24….
   // 2026-11-06: Terms s5Body1 drops the backup dive computer clause in all locales.
+  // 2026-12-01: each digest includes it. USD amounts stay in USD, as for nl.
   const race = SUPPORTED_LOCALES.map((l) =>
     earlyBirdRace(l, FROZEN_LANDING_MESSAGES[l].hero.nowPrice),
   );
@@ -108,20 +109,20 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   );
   assert.equal(
     sha256(FROZEN_LANDING_MESSAGES),
-    "7209cbc4f903352397ee616a95fa1fa248a96469b5a1c09dcab9583d2c3bb85a",
+    "3b1f12652019d6140224a22227d124d51c2d46df91ee0d87e463612cf959f341",
   );
   assert.equal(
     sha256(conversionCopy),
-    "4a79df02526ef630f614f60d58af25f83f7a00353a0b87f93b05c0525f918c31",
+    "2648b0dd2c25a2a0bdde5a186cf43f96e07645d85a44e695b302711dbf98f632",
   );
-  assert.equal(sha256(race), "3b8b99ab021af6f591a6a77cecb5e45574ce7ec66fd69e48b355fa8b99f138ea");
+  assert.equal(sha256(race), "69d52317e8411f404b1449de55d913f0527cfde97203372abf1bc11baf34bbe2");
   assert.equal(
     sha256(phoneOptInCopy),
-    "b7bdca85fb03d8ebc7ba7a8e039e5b02323e123371967e45f2d37d4430da72ad",
+    "1f086b0aa98a666a536cd0c59a09610741799a0a1530cb9b7365e33176708f90",
   );
   // 2026-10-26 brutalism replaced the launch-mail HTML shell. The digest is the
   // rendered mail (subject, text and HTML) with launch times masked.
-  assert.equal(sha256(mails), "244063c45bcf761bafeaf493567bea6a640677651e897a62674ebb8fd55692ea");
+  assert.equal(sha256(mails), "5f05cd69aa2f89fabc5b97177a0f5aec741bb1dafe5ba015e7da2adfb238713a");
   // `referralProgram: false` is the same mail as no flag at all.
   for (const locale of SUPPORTED_LOCALES) {
     for (const wave of WAVES) {
@@ -172,6 +173,7 @@ const FIRST_HUNDRED: Record<Locale, RegExp> = {
   de: /ersten 100/i,
   "pt-BR": /(?:100 primeiros|primeiros 100)/i,
   nl: /(?:eerste 100|100 eerste)/i,
+  it: /primi 100/,
 };
 const RESERVATION: Record<Locale, RegExp> = {
   en: /price.reservation/i,
@@ -184,6 +186,7 @@ const RESERVATION: Record<Locale, RegExp> = {
   de: /Preisreservierung/,
   "pt-BR": /reservas? de preço/,
   nl: /prijsreservering/,
+  it: /prenotazion[ei] di prezzo/,
 };
 const EARLY_BIRD: Record<Locale, RegExp> = {
   en: /early.bird/i,
@@ -196,6 +199,7 @@ const EARLY_BIRD: Record<Locale, RegExp> = {
   de: /Early.Bird/i,
   "pt-BR": /early bird/i,
   nl: /early.bird/i,
+  it: /early bird/i,
 };
 // Words that would make the price sound exclusive to 100 people, or urgent.
 const EXCLUSIVE =
@@ -211,6 +215,7 @@ const LOCAL_CURRENCY: Record<Locale, RegExp> = {
   de: /€/,
   "pt-BR": /R\$/,
   nl: /\$(?:149|299)/,
+  it: /\$(?:149|299)/,
 };
 const ESTIMATE_NOTICE: Record<Exclude<Locale, "en">, RegExp> = {
   ko: /기준/,
@@ -222,6 +227,7 @@ const ESTIMATE_NOTICE: Record<Exclude<Locale, "en">, RegExp> = {
   de: /Richtwerte|Maßgeblich/iu,
   "pt-BR": /estimativas|vale o valor/iu,
   nl: /leidend/,
+  it: /indicativi|fa fede/,
 };
 
 function diveTeam(locale: Locale): string {
@@ -329,7 +335,7 @@ test("on: prices stay in each page's own currency, with its estimate notice", ()
     for (const [path, copy] of Object.entries(priced)) {
       assert.ok(amount && copy.includes(amount), `${locale}.${path}: price moved`);
       assert.match(copy, LOCAL_CURRENCY[locale], `${locale}.${path}: local currency missing`);
-      if (locale !== "en" && locale !== "ko" && locale !== "nl") {
+      if (locale !== "en" && locale !== "ko" && locale !== "nl" && locale !== "it") {
         assert.doesNotMatch(copy, /\$(?:149|299)/, `${locale}.${path}: USD leaked`);
       }
     }
@@ -364,7 +370,7 @@ test("both switches: owner-approved hero line keeps localized price and adds USD
     const line = earlyBirdRace(locale, price, template);
     assert.ok(line.toLowerCase().includes(price.toLowerCase()), `${locale}: ${line}`);
     assert.equal(line.charAt(0), line.charAt(0).toLocaleUpperCase(locale), `${locale}: ${line}`);
-    if (locale !== "en" && locale !== "ko" && locale !== "nl") assert.doesNotMatch(line, /(?<![A-Z])\$\s?\d/);
+    if (locale !== "en" && locale !== "ko" && locale !== "nl" && locale !== "it") assert.doesNotMatch(line, /(?<![A-Z])\$\s?\d/);
     assert.equal(line, earlyBirdRace(locale, price), `${locale}: ON/OFF must match`);
     assert.match(line, /200/, locale);
     assert.doesNotMatch(line, RESERVATION[locale], locale);

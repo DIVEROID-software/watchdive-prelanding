@@ -2765,6 +2765,265 @@ const nl: ReferralCopy = {
   },
 };
 
+const it: ReferralCopy = {
+  event: {
+    label: "EVENT",
+    headline: "Porta i tuoi compagni. Sblocca premi che non vuoi perdere.",
+    subline: "Parti da {count}. I premi crescono con ogni amico che conferma l’email.",
+    badges: { unit: "", one: "compagno invitato", other: "compagni invitati", top: "Classifica inviti" },
+    reached: "Raggiunto",
+    next: "Poi",
+    conditionsTitle: "Buono a sapersi",
+    earlyQualifier: "Prima della lista generale",
+    conditions: {
+      team: "Usa il tuo link privato da {price} del Dive Team sul sito Kickstarter durante la campagna live, anche dopo che i posti pubblici {seats} sono pieni. Un contributo per membro; non condividere il link.",
+      leader:
+        "Lampada del valore di circa {lightValue}; {stock} pezzi, nell’ordine in cui si raggiunge il livello. Spedizione e imposte le paga chi riceve.",
+      top: "I primi {winners} alla chiusura ricevono ciascuno un WatchDive, anche se la campagna è in ritardo o non parte. Spedizione e imposte le paga chi riceve.",
+    },
+    benefits: {
+      first: "Email di lancio {hoursFirst} ora prima",
+      buddy: "Email di lancio {hoursBuddy} ore prima",
+      team: "Tieni il prezzo early bird di {price}",
+      leader: "Lampada subacquea · i primi {stock}",
+      top: "Ricevi un WatchDive",
+    },
+  },
+  programName: "Invito tra compagni",
+  tiers: {
+    first: {
+      name: "Primo invito · 1 amico",
+      reward: "Ricevi l’email di lancio su Kickstarter {hours} ora prima della lista generale.",
+    },
+    buddy: {
+      name: "Buddy · 3 amici",
+      reward: "Ricevi l’email di lancio su Kickstarter {hours} ore prima della lista generale.",
+    },
+    team: {
+      name: "Dive Team · 5 amici",
+      reward:
+        "Ricevi un link privato per un premio Kickstarter al prezzo early bird di {price}. Funziona durante la campagna live sul sito Kickstarter, anche dopo che i posti early bird per i primi {seats} sostenitori sono finiti. Un contributo per membro del Dive Team. Non condividere il link.",
+    },
+    leader: {
+      name: "Dive Leader · 10 amici",
+      reward:
+        "Ricevi una lampada subacquea del valore di circa {lightValue}. {stock} disponibili, assegnate nell’ordine in cui le persone arrivano a 10. Spedizione e imposte le paga chi riceve.",
+    },
+  },
+  top: {
+    name: "Primi {winners} invitanti",
+    reward:
+      "Le {winners} persone con più amici confermati al momento della chiusura ricevono ciascuna un WatchDive, anche se la campagna è in ritardo o non parte. Spedizione e imposte le paga chi riceve.",
+  },
+  countingNote: "Contano solo gli amici che confermano l’email.",
+  card: {
+    title: "Invita i tuoi compagni di immersione",
+    body: "Condividi il link con subacquei che conosci. I premi crescono con ogni amico che conferma l’email.",
+    progress: "{count} iscritti · ancora {remaining} per {tier}",
+    progressNone: "Ancora nessun amico · ancora {remaining} per {tier}",
+    progressMax: "{count} iscritti · ogni livello raggiunto. Punta ai primi {winners}.",
+    statusLink: "Vedi i miei inviti",
+    rulesLink: "Regole ufficiali",
+    invitedNote:
+      "Ti ha invitato un amico. Quando confermi l’email, per quella persona conta un amico. Vede solo il numero, mai la tua email.",
+  },
+  leaderboard: {
+    title: "Invito tra compagni, primi {winners}",
+    subtitle: "Solo amici confermati · aggiornato alle {time} · soggetto a controllo",
+    entry: "Iscritti: {count}",
+    privateDiver: "Subacqueo privato",
+    empty: "Non c’è ancora nessuno in classifica. Il tuo primo invito può metterti qui.",
+    closed: "L’Invito tra compagni è chiuso. I vincitori sono in controllo.",
+    rulesLink: "Regole ufficiali",
+  },
+  status: {
+    title: "Il mio Invito tra compagni",
+    countLabel: "Amici che si sono iscritti",
+    tierLabel: "Livello attuale",
+    tierNone: "Ancora nessuno",
+    rankLabel: "Posto in classifica",
+    rankNone: "Non ancora in classifica",
+    earlyNotice: "Riceverai l’email di lancio su Kickstarter {hours} h prima della lista generale.",
+    lightEligible:
+      "Per ora sei tra i primi {stock} Dive Leader. Dopo il controllo ti scriviamo per la lampada subacquea.",
+    lightGone: "Tutte le {stock} lampade subacquee sono state assegnate.",
+    shareTitle: "Il tuo link di invito",
+    nicknameLabel: "Soprannome per la classifica",
+    nicknameHelp:
+      "{min}–{max} caratteri: lettere, numeri, spazi, punti, trattini o trattini bassi. Niente indirizzi email, numeri di telefono, link o nomi che possano sembrare dello staff di WatchDive.",
+    nicknameHiddenNote: "Questo soprannome è stato nascosto dal nostro team. Scegline un altro.",
+    leaderboardToggle: "Mostra il mio soprannome nella classifica dei primi {winners}",
+    noticesToggle: "Scrivimi quando un amico si iscrive",
+    save: "Salva",
+    saving: "Salvataggio…",
+    saved: "Salvato",
+    invalidLink: "Questo link non è valido. Apri l’ultimo link dall’email di WatchDive.",
+    errors: {
+      too_short: "Usa almeno {min} caratteri.",
+      too_long: "Usa al massimo {max} caratteri.",
+      contact_info: "Un soprannome non può contenere un indirizzo email o un numero di telefono.",
+      link: "Un soprannome non può contenere un link.",
+      reserved: "Scegli un altro soprannome.",
+      invalid_chars:
+        "Usa solo lettere, numeri, spazi, punti, trattini o trattini bassi, e non mescolare lettere latine con lettere cirilliche o greche.",
+      failed: "Salvataggio non riuscito. Riprova.",
+    },
+  },
+  shareCode: {
+    mine: "Il tuo codice di invito",
+    copy: "Copia il codice",
+    copied: "Codice copiato",
+    claimSummary: "Scegli il tuo codice",
+    claimHelp:
+      "{codeMin}–{codeMax} lettere o numeri. Puoi impostarlo una volta sola. Niente email, numero di telefono, link o un nome che possa sembrare dello staff di WatchDive.",
+    claimPlaceholder: "TIRRENO",
+    claimButton: "Salva il codice",
+    claimSaving: "Salvataggio…",
+    claimSaved: "Codice salvato",
+    lockedNote: "Degli amici sono già arrivati con questo codice, quindi resta così.",
+    onceNote: "Questo è il codice che hai scelto. Resta così.",
+    signupAsk: "Hai un codice di invito?",
+    signupPlaceholder: "Codice di invito",
+    signupUnknown:
+      "Non abbiamo trovato quel codice, quindi questa iscrizione non è collegata a un amico. Sei comunque in lista.",
+    errors: {
+      too_short: "Usa almeno {codeMin} caratteri.",
+      too_long: "Usa al massimo {codeMax} caratteri.",
+      invalid_chars: "Usa solo lettere e numeri.",
+      contact_info: "Un codice non può contenere un indirizzo email o un numero di telefono.",
+      link: "Un codice non può contenere un link.",
+      reserved: "Scegli un altro codice.",
+      profanity: "Scegli un altro codice.",
+      taken: "Quel codice è già in uso. Scegline un altro.",
+      locked: "Degli amici sono già arrivati con questo codice, quindi resta così.",
+      already_claimed: "Hai già scelto un codice, e resta così.",
+      failed: "Il codice non si è potuto salvare. Riprova.",
+    },
+  },
+  mail: {
+    eventHeading: "Panoramica dell’iniziativa",
+    shareHeading: "Link da condividere · codice di invito",
+    conditions: [
+      "Contano solo gli amici che confermano l’email. Nessun acquisto richiesto.",
+      "Dive Team: il link privato per {price} funziona durante la campagna live sul sito Kickstarter; un contributo per membro; non condividerlo.",
+      "Lampada subacquea di circa {lightValue}, {stock} pezzi, nell’ordine in cui le persone arrivano a {count}.",
+      "I primi {winners} alla chiusura ricevono ciascuno un WatchDive, anche se la campagna è in ritardo o non parte.",
+      "Chi riceve paga spedizione e imposte.",
+    ],
+    welcomeSubject: "Sei nella lista d’attesa WatchDive — invita i tuoi compagni",
+    welcomeHeading: "Sei nella lista d’attesa WatchDive",
+    welcomeIntro:
+      "La tua email è confermata. Condividi il tuo link di invito personale con subacquei che conosci. I premi crescono con ogni amico che conferma l’email.",
+    welcomeCode: "Il tuo codice di invito:",
+    welcomeTiersHeading: "Premi dell’Invito tra compagni",
+    welcomeButton: "Condividi il mio link di invito",
+    welcomeFallback: "Oppure copia questo link:",
+    welcomeStatus: "Vedi i tuoi inviti e imposta un soprannome per la classifica:",
+    welcomeRules: "Partecipazione, chiusura, imposte e tutte le altre condizioni sono nelle regole ufficiali.",
+    welcomeOutro: "Ti scriviamo quando WatchDive va online su Kickstarter.",
+    noticeSubject: "Un compagno si è iscritto dal tuo link (finora {count})",
+    noticeHeading: "Un compagno si è iscritto dal tuo link",
+    noticeBody: "Amici dal tuo link che hanno confermato l’email: {count}.",
+    noticeTierReached: "Hai raggiunto {tier}: {reward}",
+    noticeNext: "Ancora {remaining} per {tier}.",
+    noticeMax: "Ogni livello raggiunto. Continua per i primi {winners}.",
+    noticeButton: "Vedi i miei inviti",
+    noticeFooter: "Puoi spegnere queste email dalla tua pagina inviti.",
+  },
+  rules: {
+    title: "Regole ufficiali dell’Invito tra compagni",
+    updated: "Ultimo aggiornamento: 22 ottobre 2026",
+    privacyLink: "informativa sulla privacy",
+    sections: [
+      {
+        heading: "Organizzatore",
+        paragraphs: [
+          "L’Invito tra compagni è gestito da DIVEROID LTD, il produttore di WatchDive (company no. 16343651, Office 12146, 182-184 High Street North, East Ham, London E6 2JA, Regno Unito). Domande: help@diveroid.com.",
+        ],
+      },
+      {
+        heading: "Chi può partecipare",
+        paragraphs: [
+          "Devi avere almeno {ageOther} anni, oppure almeno {ageKr} anni se vivi in Corea del Sud, e comunque la maggiore età dove vivi. Dipendenti e collaboratori di DIVEROID LTD e delle società del gruppo, le persone che aiutano a gestire questo programma e chi vive con loro non possono ricevere premi fisici. Puoi partecipare da ovunque, ma lampade subacquee e premi WatchDive si spediscono solo in un paese verso cui la campagna WatchDive su Kickstarter spedisce. Pubblichiamo quell’elenco su questa pagina prima della chiusura. Se vivi altrove, ricevi comunque l’email di lancio anticipata e il link Dive Team, ma un premio fisico passa alla persona successiva nell’ordine. Il programma non vale dove la legge lo vieta.",
+        ],
+      },
+      {
+        heading: "Periodo",
+        paragraphs: [
+          "Il programma inizia il 22 ottobre 2026 e chiude subito prima che la campagna WatchDive su Kickstarter vada online, e non oltre {longStop}. La campagna è prevista per dicembre 2026. L’orario esatto di chiusura lo annunciamo almeno {noticeDays} giorni prima, su questa pagina e per email.",
+        ],
+      },
+      {
+        heading: "Come si partecipa",
+        paragraphs: [
+          "Iscriviti alla lista d’attesa WatchDive e conferma l’email. Poi ricevi un link di invito personale e un codice di invito. Un amico conta per te quando si iscrive dal tuo link o inserisce il tuo codice, e poi conferma l’email.",
+          "Non serve un acquisto né un contributo su Kickstarter per partecipare o vincere. Il link per il prezzo early bird lo usi solo se scegli di sostenere la campagna.",
+        ],
+      },
+      {
+        heading: "Cosa conta",
+        paragraphs: [
+          "Contano solo gli amici che confermano l’email, e ogni persona conta una volta. Un’iscrizione ripetuta della stessa persona non conta di nuovo, anche se la stessa casella è scritta in modo diverso (per esempio un indirizzo Gmail con punti o un’etichetta +, oppure lo stesso nome su icloud.com, me.com e mac.com). Il tuo indirizzo non conta mai per te, e invitarti da solo con un altro indirizzo viola le regole di gioco corretto. Non contano nemmeno gli indirizzi di servizi noti di email usa e getta e le iscrizioni segnate come abuso.",
+          "Un amico conta per il link di invito o il codice di invito con cui si è iscritto per la prima volta alla lista. Iscriversi di nuovo da un altro link o codice non sposta quell’amico a un altro invitante e non conta due volte. Gli amici arrivati dal tuo link prima dell’inizio del programma, il 22 ottobre 2026, e che hanno confermato l’email, contano anch’essi.",
+          "Per persona contano al massimo {cap} amici al giorno, nel giorno in cui ogni amico conferma (ora solare coreana). Gli amici oltre quel limite non contano, e non slittano a un giorno successivo. Gli amici che confermano dopo la chiusura non contano.",
+          "I conteggi si congelano al momento della chiusura. Un amico contato che più tardi si disiscrive dalle email di WatchDive conta ancora. Un amico che ci chiede di cancellare i dati, o che togliamo al controllo, non conta più.",
+          "Se hai raggiunto un livello e te l’abbiamo detto, lo tieni, a meno che il controllo trovi che gli amici con cui l’hai raggiunto hanno violato queste regole. Se ti disiscrivi dalle email di WatchDive, tieni i premi che hai raggiunto, ma non possiamo più inviarti l’email di lancio anticipata o i messaggi.",
+        ],
+      },
+      {
+        heading: "Gioco corretto",
+        paragraphs: [
+          "Una partecipazione per persona. Condividi il link solo con persone che conosci e che vogliono sapere di WatchDive. Non puoi iscrivere altre persone senza il loro consenso, pagare o premiare qualcuno per iscriversi, inviare messaggi di massa o non richiesti, usare siti dove si scambiano inviti, pubblicare il link dove la promozione non è ammessa (incluse risposte o commenti sotto le pubblicità di WatchDive) né comprare pubblicità che usano il tuo link. Gli amici arrivati così non contano. Se pubblichi il link in pubblico, di’ che ricevi un premio quando le persone si iscrivono.",
+          "Ogni persona e ogni nucleo familiare può ricevere al massimo una lampada subacquea e un premio WatchDive; una persona può vincere entrambi. Lo controlliamo alla spedizione in base a nome, indirizzo e numero di telefono.",
+        ],
+      },
+      {
+        heading: "Premi",
+        paragraphs: [
+          "1 amico: l’email di lancio su Kickstarter {hoursFirst} ora prima della lista generale. La lista generale è chiunque sia in lista d’attesa e non abbia ancora raggiunto un livello dell’Invito tra compagni.",
+          "3 amici (Buddy): l’email di lancio {hoursBuddy} ore prima della lista generale.",
+          "5 amici (Dive Team): prima che la campagna vada online, ti inviamo un link privato per un premio Kickstarter al prezzo early bird di {price}. Puoi usarlo finché la campagna è online, sul sito Kickstarter (browser su computer o telefono, con accesso effettuato), anche dopo che i posti early bird per i primi {seats} sostenitori sono finiti. Non funziona nell’app Kickstarter, non per i Late Pledges e non nel Pledge Manager. Un contributo per membro del Dive Team; non condividere il link. Spedizione ed eventuali imposte si calcolano come per gli altri sostenitori.",
+          "10 amici (Dive Leader): una lampada subacquea di circa {lightValue}. Ne abbiamo {stock}. Vanno alle prime {stock} persone che raggiungono 10 amici, nell’ordine in cui ci arrivano. Se finiscono, lo diciamo su questa pagina.",
+          "Primi {winners}: le {winners} persone con più amici contati al momento della chiusura ricevono ciascuna un WatchDive. Se due persone hanno lo stesso conteggio, sta più in alto chi ha raggiunto quel conteggio per primo.",
+          "Un premio WatchDive è una custodia con sensore WatchDive, nella versione Apple Watch o Galaxy Watch scelta dal vincitore, del valore di {prizeValue} (il prezzo pubblico previsto). L’orologio non è incluso, e WatchDive funziona solo con i modelli di orologio supportati indicati sul nostro sito. I premi non si convertono in denaro.",
+        ],
+      },
+      {
+        heading: "Se la campagna è in ritardo o non parte",
+        paragraphs: [
+          "Se la campagna Kickstarter non è ancora online il {longStop}, il programma chiude comunque in quel momento. Se abbiamo annunciato l’orario di chiusura, lo spostiamo al massimo una volta, e solo con un’email almeno 48 ore prima dell’orario originario. Anche se la campagna non raggiunge l’obiettivo, viene annullata o ritarda, i primi {winners} ricevono comunque ciascuno un WatchDive. Se chiudiamo il programma prima, ordiniamo le persone sul conteggio di quel momento e assegniamo i premi dei primi {winners} su quella base.",
+        ],
+      },
+      {
+        heading: "Controllo ed esclusione",
+        paragraphs: [
+          "L’ordine delle lampade subacquee e la classifica sono provvisori fino al controllo. Prima di spedire una lampada o un WatchDive, controlliamo gli amici contati. Possiamo togliere gli amici che violano queste regole ed escludere chi usa iscrizioni false o automatiche o viola le regole di gioco corretto. Scriviamo ai vincitori entro 14 giorni dalla chiusura (lampade: entro 14 giorni dal controllo). Se un vincitore non risponde entro 14 giorni, o non può ricevere il premio secondo queste regole, la lampada passa al Dive Leader successivo nell’ordine in cui si sono raggiunti 10 amici, e un premio WatchDive alla persona successiva in classifica.",
+        ],
+      },
+      {
+        heading: "Consegna, spedizione e imposte",
+        paragraphs: [
+          "Chi riceve paga la spedizione ed eventuali dazi o imposte. Spediamo solo nei paesi verso cui la campagna WatchDive su Kickstarter spedisce. Le lampade partono dopo il controllo, e tutti i premi fisici si spediscono prima di {deliveryBy}.",
+          "Per i vincitori che vivono in Corea del Sud, la legge coreana richiede che chi paga trattenga il {taxRate}% di imposta sul reddito (imposta sugli altri redditi più imposta locale sul reddito) su un premio il cui valore imponibile è superiore a {taxFree}. Vale sia per la lampada subacquea (valore di circa {lightValue}) sia per WatchDive. Prima della spedizione ti diciamo l’importo e ti chiediamo di pagarlo a noi; lo dichiariamo e lo versiamo all’autorità fiscale. Per questo chiediamo ai vincitori coreani il nome ufficiale, il numero di registrazione del residente coreano e l’indirizzo, usati solo per la dichiarazione fiscale e conservati solo per il tempo che la legge fiscale richiede.",
+        ],
+      },
+      {
+        heading: "Classifica e privacy",
+        paragraphs: [
+          "La classifica mostra solo un soprannome che imposti tu e che scegli di mostrare. Il tuo indirizzo email non viene mai mostrato. Chi non sceglie un soprannome da mostrare appare come “Subacqueo privato”. Un soprannome ha da {min} a {max} caratteri: lettere, numeri, spazi, punti, trattini e trattini bassi, senza mescolare lettere latine con lettere cirilliche o greche. Non può contenere un indirizzo email, un numero di telefono o un link e non può sembrare un nome di WatchDive, Kickstarter o del loro staff (come “admin” o “official”). Possiamo nascondere un soprannome offensivo o in cui qualcuno si finge un’altra persona. La classifica e i conteggi sulla tua pagina inviti si aggiornano ogni pochi minuti, quindi un nuovo amico può metterci qualche minuto a comparire.",
+          "Non ti diciamo mai quali amici sono arrivati, solo quanti. Vedi la nostra informativa sulla privacy per come trattiamo i dati della lista d’attesa.",
+        ],
+      },
+      {
+        heading: "Modifiche",
+        paragraphs: [
+          "Se dobbiamo modificare o chiudere il programma, lo annunciamo prima qui e per email. Una modifica non toglie mai un premio che hai già raggiunto e non abbassa mai i premi per i primi {winners}.",
+        ],
+      },
+    ],
+  },
+};
+
 export const REFERRAL_COPY: Record<Locale, ReferralCopy> = {
   en,
   ko,
@@ -2776,6 +3035,7 @@ export const REFERRAL_COPY: Record<Locale, ReferralCopy> = {
   de,
   "pt-BR": ptBR,
   nl,
+  it,
 };
 
 export function referralCopy(locale: Locale): ReferralCopy {

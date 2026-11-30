@@ -453,6 +453,48 @@ export const PERSONALIZED_COPY: Record<ReservationEmailSegment, ByLocale> = {
         "chip": "$3 houdt $149",
         "imageAlt": "Twee duikers aan de oppervlakte, een kijkt naar WatchDive."
       }
+    },
+    "it": {
+      "d0": {
+        "subject": "Prenota per $3. Fissa il prezzo di lancio di $149.",
+        "preheader": "I primi 100 pagano $149. Poi WatchDive è $200.",
+        "headline": "Prenota per $3. Fissa il prezzo di lancio di $149.",
+        "sentence1": "Inserisci uno smartwatch compatibile in WatchDive e immergiti con l’orologio che hai già.",
+        "sentence2": "I primi 100 pagano $149. Poi il prezzo è $200.",
+        "eyebrow": "Prezzo di lancio",
+        "chip": "Una prenotazione da $3",
+        "imageAlt": "Mani che inseriscono la custodia trasparente WatchDive su un orologio."
+      },
+      "d1": {
+        "subject": "Il tuo orologio può essere il computer subacqueo.",
+        "preheader": "Profondità e temperatura al polso, poi un diario nell’app.",
+        "headline": "Un computer subacqueo, sull’orologio che hai già.",
+        "sentence1": "La custodia legge profondità e temperatura dell’acqua, e lo smartwatch le mostra.",
+        "sentence2": "Dopo l’immersione rivedi il diario nell’app DIVEROID. Nessun abbonamento extra per le funzioni da computer subacqueo.",
+        "eyebrow": "Al polso",
+        "chip": "Diario incluso",
+        "imageAlt": "WatchDive su pinne rosa, accanto a una maschera."
+      },
+      "d3": {
+        "subject": "Le iscrizioni continuano. L’early bird da $149 è per i primi 100.",
+        "preheader": "Le iscrizioni all'avviso di lancio continuano ad arrivare.",
+        "headline": "Dopo i primi 100, il prezzo è $200.",
+        "sentence1": "Le iscrizioni all'avviso di lancio continuano ad arrivare. Il prezzo early bird di $149 è per i primi 100.",
+        "sentence2": "Prenota per $3 e tieni $149, in qualunque punto della fila.",
+        "eyebrow": "Primi 100 a $149",
+        "chip": "Le iscrizioni continuano",
+        "imageAlt": "WatchDive al polso sott’acqua, con un altro subacqueo dietro."
+      },
+      "d7": {
+        "subject": "Preparati alla prossima immersione. Fissa $149.",
+        "preheader": "Le iscrizioni all'avviso di lancio continuano ad arrivare.",
+        "headline": "Preparati alla prossima immersione. Fissa $149.",
+        "sentence1": "Le iscrizioni all'avviso di lancio continuano ad arrivare. Dopo i primi 100, il prezzo è $200.",
+        "sentence2": "Prenota per $3 e tieni $149, in qualunque punto della fila.",
+        "eyebrow": "Prossima immersione",
+        "chip": "$3 tiene $149",
+        "imageAlt": "Due subacquei in superficie, uno guarda WatchDive."
+      }
     }
   },
   "scuba": {
@@ -877,6 +919,48 @@ export const PERSONALIZED_COPY: Record<ReservationEmailSegment, ByLocale> = {
         "chip": "$3 houdt $149",
         "imageAlt": "Twee duikers aan de oppervlakte, een controleert WatchDive."
       }
+    },
+    "it": {
+      "d0": {
+        "subject": "Prenota per $3. Fissa il prezzo di lancio di $149.",
+        "preheader": "L’orologio che porti diventa un computer subacqueo. I primi 100 pagano $149.",
+        "headline": "Prenota per $3. Fissa il prezzo di lancio di $149.",
+        "sentence1": "WatchDive trasforma lo smartwatch che porti già in un computer subacqueo per lo scuba.",
+        "sentence2": "I primi 100 pagano $149. Poi il prezzo è $200.",
+        "eyebrow": "Per lo scuba",
+        "chip": "Una prenotazione da $3",
+        "imageAlt": "WatchDive al polso sott’acqua, schermo acceso."
+      },
+      "d1": {
+        "subject": "Bussola, profondità e diario. Nessun abbonamento extra.",
+        "preheader": "Valori di scuba sull’orologio, poi il diario nell’app.",
+        "headline": "Il tuo computer subacqueo, la bussola e il diario.",
+        "sentence1": "Durante un’immersione subacquea l’orologio mostra la bussola, la profondità, il tempo di immersione e la temperatura dell’acqua.",
+        "sentence2": "Tornato in superficie, il diario si sincronizza con l’app DIVEROID. Nessun abbonamento extra per queste funzioni da computer subacqueo.",
+        "eyebrow": "Per lo scuba",
+        "chip": "Bussola e diario",
+        "imageAlt": "WatchDive al polso durante un’immersione subacquea, un altro subacqueo dietro."
+      },
+      "d3": {
+        "subject": "Le iscrizioni continuano. L’early bird da $149 è per i primi 100.",
+        "preheader": "Le iscrizioni all'avviso di lancio continuano ad arrivare.",
+        "headline": "Dopo i primi 100, il prezzo è $200.",
+        "sentence1": "Le iscrizioni all'avviso di lancio continuano ad arrivare. Il prezzo early bird di $149 è per i primi 100.",
+        "sentence2": "Per lo scuba: prenota per $3 e tieni $149, in qualunque punto della fila.",
+        "eyebrow": "Primi 100 a $149",
+        "chip": "Le iscrizioni continuano",
+        "imageAlt": "WatchDive su pinne rosa, accanto a una maschera."
+      },
+      "d7": {
+        "subject": "Pronto per la prossima immersione subacquea. Fissa $149.",
+        "preheader": "Le iscrizioni all'avviso di lancio continuano ad arrivare.",
+        "headline": "Pronto per la prossima immersione subacquea. Fissa $149.",
+        "sentence1": "Le iscrizioni all'avviso di lancio continuano ad arrivare. Dopo i primi 100, il prezzo è $200.",
+        "sentence2": "Prenota per $3 e tieni $149 per il computer subacqueo, in qualunque punto della fila.",
+        "eyebrow": "Prossimo scuba",
+        "chip": "$3 tiene $149",
+        "imageAlt": "Due subacquei in superficie, uno controlla WatchDive."
+      }
     }
   },
   "freediving": {
@@ -1300,6 +1384,48 @@ export const PERSONALIZED_COPY: Record<ReservationEmailSegment, ByLocale> = {
         "eyebrow": "Volgende vrijduik",
         "chip": "$3 houdt $149",
         "imageAlt": "Handen klikken de doorzichtige WatchDive-behuizing op een horloge."
+      }
+    },
+    "it": {
+      "d0": {
+        "subject": "Prenota per $3. Fissa il prezzo di lancio di $149.",
+        "preheader": "Valori di apnea sull’orologio. I primi 100 pagano $149.",
+        "headline": "Prenota per $3. Fissa il prezzo di lancio di $149.",
+        "sentence1": "In apnea, WatchDive mostra profondità e tempo sullo smartwatch che porti già.",
+        "sentence2": "I primi 100 pagano $149. Poi il prezzo è $200.",
+        "eyebrow": "Per l'apnea",
+        "chip": "Profondità e tempo",
+        "imageAlt": "WatchDive al polso sott’acqua, la mano su una cima guida."
+      },
+      "d1": {
+        "subject": "Profondità, tempo, intervallo in superficie e il diario.",
+        "preheader": "Leggi l’apnea sull’orologio. Poi rivedila nel diario.",
+        "headline": "Profondità, tempo e l’intervallo in superficie.",
+        "sentence1": "Durante l’apnea l’orologio mostra la profondità e il tempo di immersione.",
+        "sentence2": "Tra un’immersione e l’altra controlla l’intervallo in superficie e rivedi il profilo nel diario DIVEROID.",
+        "eyebrow": "Per l'apnea",
+        "chip": "Poi il diario",
+        "imageAlt": "In superficie, tra le immersioni, WatchDive al polso."
+      },
+      "d3": {
+        "subject": "Le iscrizioni continuano. L’early bird da $149 è per i primi 100.",
+        "preheader": "Le iscrizioni all'avviso di lancio continuano ad arrivare.",
+        "headline": "Dopo i primi 100, il prezzo è $200.",
+        "sentence1": "Le iscrizioni all'avviso di lancio continuano ad arrivare. Il prezzo early bird di $149 è per i primi 100.",
+        "sentence2": "Per la prossima apnea: prenota per $3 e tieni $149, in qualunque punto della fila.",
+        "eyebrow": "Primi 100 a $149",
+        "chip": "Le iscrizioni continuano",
+        "imageAlt": "Un diario sul telefono a bordo piscina, WatchDive al polso."
+      },
+      "d7": {
+        "subject": "Pronto per la prossima apnea. Fissa $149.",
+        "preheader": "Le iscrizioni all'avviso di lancio continuano ad arrivare.",
+        "headline": "Pronto per la prossima apnea. Fissa $149.",
+        "sentence1": "Le iscrizioni all'avviso di lancio continuano ad arrivare. Dopo i primi 100, il prezzo è $200.",
+        "sentence2": "Prenota per $3 e tieni $149. Porta profondità, tempo e l’intervallo in superficie nel diario.",
+        "eyebrow": "Prossima apnea",
+        "chip": "$3 tiene $149",
+        "imageAlt": "Mani che inseriscono la custodia trasparente WatchDive su un orologio."
       }
     }
   }

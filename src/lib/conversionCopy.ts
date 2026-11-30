@@ -91,4 +91,12 @@ export const conversionCopy: Record<Locale, Copy> = {
     confirmation: "Bevestig je e-mail via de link die we je sturen.",
     compatibility: "Controleer of je horloge past",
   },
+  it: {
+    cta: "Ricevi l’avviso di lancio",
+    benefit: "Ti avvisiamo quando apre l’offerta early bird da $149.",
+    terms: "Per i primi 100 sostenitori su Kickstarter. Iscriversi non prenota l’offerta.",
+    reassurance: "Iscrizione gratuita · Nessun pagamento ora",
+    confirmation: "Conferma l’email con il link che ti inviamo.",
+    compatibility: "Controlla la compatibilità del tuo orologio",
+  },
 };

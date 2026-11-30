@@ -167,6 +167,20 @@ const COPY: Record<Locale, AskCopy> = {
       "Je browserkeuze is opgeslagen. We konden het voor deze aanmelding niet bevestigen. Probeer het opnieuw.",
     grantRetryButton: "Opnieuw proberen",
   },
+  it: {
+    title: "Un favore, facoltativo",
+    body: "Siamo un piccolo team di subacquei. Se lo consenti, i cookie e gli strumenti simili di Meta, Google e Microsoft Clarity, insieme alla nostra misurazione di clic e scorrimento, ci dicono quale annuncio ti ha portato qui e come viene usata la pagina, così spendiamo meno per raggiungere il prossimo subacqueo. L’iscrizione funziona comunque.",
+    allow: "Consenti la misurazione",
+    decline: "No, grazie",
+    privacy: "Privacy",
+    thanks: "Grazie. Ci aiuta davvero.",
+    withdrawRetry:
+      "La misurazione è disattivata in questo browser. Non abbiamo potuto confermare che la scelta sia stata salvata. Riprova.",
+    withdrawRetryButton: "Riprova",
+    grantRetry:
+      "La scelta del browser è salvata. Non abbiamo potuto confermarla per questa iscrizione. Riprova.",
+    grantRetryButton: "Riprova",
+  },
 };
 
 /**

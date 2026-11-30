@@ -87,5 +87,10 @@ export async function loadLocalizedBetaReviewBodies(
         locale,
         (await import("./beta-reviews.pt-BR.ts")).BETA_REVIEWS_PT_BR,
       );
+    case "it":
+      return validateLocalizedBodies(
+        locale,
+        (await import("./beta-reviews.it.ts")).BETA_REVIEWS_IT,
+      );
   }
 }

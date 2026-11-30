@@ -18,6 +18,7 @@ const TEXT_HASH: Record<Locale, string> = {
   de: "a292b9618ce8b40dfb938a68177457bfd8c0d6b47ef85d71190e61219562b430",
   "pt-BR": "8d70454f04b70417800cae7bb6101edb2ab7ba850f7a67c83ca6c811dbd9f065",
   nl: "4a4c83a2dbdf84ca92b04dcadbb4d6f91728bdccc36205a439d597fe5870427a",
+  it: "da96efa6e4ab602524f70f855b4f549313e7633eb2640a257c91979841aab560",
 };
 const NORMALIZED_URL = "https://watchdive.example/verify#QA_ONLY_NOT_A_LIVE_TOKEN";
 const SECRET = "qa-only-verification-mail-secret-never-use-in-production";

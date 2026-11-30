@@ -44,6 +44,7 @@ const COUNTRY_LOCALE = new Map<string, Locale>([
   ["AT", "de"],
   ["BR", "pt-BR"],
   ["NL", "nl"],
+  ["IT", "it"],
 ]);
 
 const CRAWLER_USER_AGENT =

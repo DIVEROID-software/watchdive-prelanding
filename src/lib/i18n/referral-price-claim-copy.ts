@@ -321,6 +321,35 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
     phoneTerms:
       "De early bird-aanbieding geldt voor de eerste {seats} backers op Kickstarter, plus wachtlijstleden met een prijsreservering of de status Duikteam. Een nummer toevoegen reserveert geen plek en legt de aanbieding niet vast.",
   },
+  it: {
+    landing: {
+      meta: {
+        description:
+          "Una custodia con sensore DIVEROID trasforma un Apple Watch o un Galaxy Watch supportato in un computer subacqueo. Profondità, tempo, temperatura dell’acqua, no-deco. Early bird $149: i primi {seats} sostenitori su Kickstarter, più chi è in lista con una prenotazione di prezzo o lo stato Dive Team.",
+        ogDescription:
+          "Una custodia con sensore DIVEROID trasforma un Apple Watch o un Galaxy Watch supportato in un computer subacqueo. Profondità, tempo, temperatura dell’acqua, no-deco. Early bird $149: i primi {seats} sostenitori su Kickstarter, più chi è in lista con una prenotazione di prezzo o lo stato Dive Team.",
+        twitterDescription:
+          "Una custodia con sensore DIVEROID per l’Apple Watch o il Galaxy Watch che porti già. Early bird $149: i primi {seats} sostenitori su Kickstarter, più chi è in lista con una prenotazione di prezzo o lo stato Dive Team.",
+      },
+      cta: { label: "Avvisami · $149 early bird" },
+      referral: {
+        shareText:
+          "WatchDive trasforma l’Apple Watch o il Galaxy Watch che porto già in un computer subacqueo. Il lancio su Kickstarter è a dicembre. Iscriviti alla lista con il mio link.",
+      },
+      usp: { priceTitle: "Early bird {price}" },
+      hero: { offNote: "Prezzo early bird su Kickstarter" },
+      value: { h2: "$149 early bird su Kickstarter." },
+      offer: {
+        kicker: "Early bird · 50% in meno",
+        lead: "Sappilo per primo quando WatchDive apre su Kickstarter. Early bird $149: i primi {seats} sostenitori su Kickstarter, più chi è in lista con una prenotazione di prezzo o lo stato Dive Team. Prezzo pubblico $299. Gli importi sono indicativi e l’importo su Kickstarter fa fede.",
+      },
+    },
+    conversionTerms:
+      "Per i primi {seats} sostenitori su Kickstarter, più chi è in lista con una prenotazione di prezzo o lo stato Dive Team. Iscriversi non prenota l’offerta.",
+    earlyBirdRace: earlyBirdRaceCopy["it"],
+    phoneTerms:
+      "L’early bird va ai primi {seats} sostenitori su Kickstarter, più chi è in lista con una prenotazione di prezzo o lo stato Dive Team. Aggiungere un numero non prenota un posto e non fissa l’offerta.",
+  },
 };
 
 function fillSeats(value: string): string {

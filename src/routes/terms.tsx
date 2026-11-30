@@ -105,6 +105,7 @@ const CHANGE_DISCLAIMERS = [
   "können sich vor oder während der Kickstarter-Kampagne ändern",
   "podem mudar",
   "kunnen veranderen",
+  "possono cambiare",
 ] as const;
 
 function splitChangeDisclaimer(value: string): readonly [string, string, string] {

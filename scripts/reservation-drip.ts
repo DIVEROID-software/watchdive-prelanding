@@ -23,7 +23,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env,
     } }));
   } catch { print("Invalid arguments. Use --help."); return 1; }
   if (values.help) {
-    print("Default/--preview: offline 4-stage × 3-segment × 10-language draft previews (120), plus general filename aliases. --dry-run: read-only Notion readiness, no Stripe or messages. --send --confirm-campaign wd-reservation-drip-v1: requires approved copy hash, prospective cutoff, existing D0 ledger, new stage ledger directory, verified legacy scheduler cutover and all live-account guards. Never run send before review. Optional --limit caps each stage. All amounts USD."); return 0;
+    print("Default/--preview: offline 4-stage × 3-segment × 11-language draft previews (132), plus general filename aliases. --dry-run: read-only Notion readiness, no Stripe or messages. --send --confirm-campaign wd-reservation-drip-v1: requires approved copy hash, prospective cutoff, existing D0 ledger, new stage ledger directory, verified legacy scheduler cutover and all live-account guards. Never run send before review. Optional --limit caps each stage. All amounts USD."); return 0;
   }
   if (values.send && (values.preview || values["dry-run"] || values["confirm-campaign"] !== DRIP_CAMPAIGN)) { print("Contradictory mode or missing exact campaign confirmation."); return 1; }
   if (!values.send && !values["dry-run"]) {

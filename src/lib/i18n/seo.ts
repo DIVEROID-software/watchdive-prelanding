@@ -27,6 +27,7 @@ const OG_LOCALE: Record<Locale, string> = {
   de: "de_DE",
   "pt-BR": "pt_BR",
   nl: "nl_NL",
+  it: "it_IT",
 };
 
 function hreflangLinks(pathFor: (locale: Locale) => string) {

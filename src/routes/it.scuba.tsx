@@ -1,0 +1,124 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useState, type FormEvent } from 'react';
+import { grantAttemptMeasurement, joinWaitlist } from '@/lib/api/waitlist.functions';
+import { getAttribution } from '@/lib/attribution';
+import { rememberSignupHandle } from '@/lib/signupHandles';
+import { privacyPath } from '@/lib/i18n/locale';
+import {
+  expectServerWithdrawal,
+  MEASUREMENT_CHOICE_EVENT,
+  type MeasurementChoiceDetail,
+} from '@/components/measurement-ask';
+import { withdrawEverySignup } from '@/lib/signupHandleWithdrawal';
+import { getMetaCookies, initMetaPixel, measurementPermitted } from '@/lib/metaPixel';
+import { googleClientId, initGoogleTag } from '@/lib/googleTag';
+import { initClarity } from '@/lib/clarity';
+import { startPageBehavior } from '@/lib/pageBehavior';
+import hero from '@/assets/live/segment-heroes/scuba-1280.webp';
+
+export const Route = createFileRoute('/it/scuba')({
+  head: () => ({
+    meta: [{ title: 'WatchDive · Immersioni con il tuo smartwatch' }],
+    links: [{ rel: 'canonical', href: 'https://watchdive.diveroid.com/it/scuba' }],
+  }),
+  component: ItalianScuba,
+});
+
+function ItalianScuba() {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [handle, setHandle] = useState('');
+
+  useEffect(() => {
+    if (!handle) return;
+    const onChoice = (event: Event) => {
+      const detail = (event as CustomEvent<MeasurementChoiceDetail>).detail;
+      if (!detail || detail.origin !== 'banner') return;
+      if (detail.choice === 'granted') {
+        if (!measurementPermitted()) return;
+        initMetaPixel();
+        initGoogleTag();
+        initClarity();
+        startPageBehavior();
+        const attribution = getAttribution();
+        const cookies = getMetaCookies();
+        const fbc =
+          cookies.fbc ||
+          (attribution.fbclid && attribution.capturedAt
+            ? `fb.1.${attribution.capturedAt}.${attribution.fbclid}`
+            : undefined);
+        void (async () => {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              await grantAttemptMeasurement({
+                data: {
+                  handle,
+                  googleClientId: googleClientId(),
+                  ...(cookies.fbp ? { fbp: cookies.fbp } : {}),
+                  ...(fbc ? { fbc } : {}),
+                },
+              });
+              return;
+            } catch {
+              if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+            }
+          }
+        })();
+      } else {
+        expectServerWithdrawal();
+        void withdrawEverySignup([handle]);
+      }
+    };
+    window.addEventListener(MEASUREMENT_CHOICE_EVENT, onChoice);
+    return () => window.removeEventListener(MEASUREMENT_CHOICE_EVENT, onChoice);
+  }, [handle]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setNotice('');
+    try {
+      const result = await joinWaitlist({ data: {
+        email: String(data.get('email')).trim().toLowerCase(),
+        source: 'hero',
+        honeypot: String(data.get('website') || ''),
+        attribution: getAttribution(),
+        measurementConsent: measurementPermitted(),
+        googleClientId: googleClientId(),
+        locale: 'it',
+        ...getMetaCookies(),
+      } });
+      if (result.status === 'pending') {
+        rememberSignupHandle(result.handle);
+        setHandle(result.handle);
+      }
+      setNotice(result.status === 'closed' ? 'Le iscrizioni sono chiuse.' :
+        result.status === 'already_verified' ? 'Il tuo indirizzo è già verificato.' :
+        'Controlla la posta e apri il link per confermare il tuo indirizzo. Se non trovi il messaggio, controlla anche lo spam.');
+    } catch {
+      setNotice('Iscrizione non riuscita. Riprova tra poco.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <main lang="it" className="min-h-screen bg-slate-950 text-white">
+    <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-12 md:grid-cols-2 md:py-24">
+      <section>
+        <img alt="WatchDive" src="/brand/mail/watchdive-primary.png" className="mb-8 w-40 rounded bg-white p-2" />
+        <h1 className="text-4xl font-bold leading-tight">Il tuo smartwatch, anche sott’acqua.</h1>
+        <p className="my-6 text-lg">Trasforma il tuo smartwatch compatibile in un computer subacqueo con la custodia con sensore DIVEROID e l’app WatchDive. Iscriviti per ricevere le novità sul lancio.</p>
+        <form onSubmit={submit} className="grid gap-3">
+          <label htmlFor="wd-email">Indirizzo email</label>
+          <input id="wd-email" type="email" autoComplete="email" name="email" required maxLength={320} className="rounded bg-white px-4 py-3 text-black" />
+          <input hidden aria-hidden="true" tabIndex={-1} name="website" autoComplete="off" />
+          <button disabled={busy} className="rounded bg-cyan-300 px-4 py-3 font-bold text-slate-950">{busy ? 'Invio in corso…' : 'Iscriviti alla lista'}</button>
+          <p className="text-sm"><a className="underline" href={privacyPath('it')}>Informativa sulla privacy</a></p>
+          <p role="status">{notice}</p>
+        </form>
+      </section>
+      <img src={hero} alt="Immersione subacquea con WatchDive" className="w-full rounded-xl" />
+    </div>
+  </main>;
+}
