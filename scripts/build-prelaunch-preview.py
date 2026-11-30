@@ -122,8 +122,12 @@ def rewrite_assets(page: str) -> str:
 def rewrite_links(page: str) -> str:
     page = page.replace(f'href="{PROJECT}/discussions"', f'href="{PREVIEW}/discussions"')
     page = page.replace(f'href="{PROJECT}"', f'href="{PREVIEW}"')
-    page = re.sub(r'href="/dashboard/sign-in[^"]*"', f'href="{PREVIEW}/sign-in"', page)
-    page = re.sub(r'href="/auth/redirect[^"]*"', f'href="{PREVIEW}/sign-in"', page)
+    # Login, register, and comment actions stay on the official Prelaunch flow.
+    page = re.sub(
+        r'href="(/(?:dashboard/sign-in|auth/redirect)[^"]*)"',
+        r'href="https://www.prelaunch.com\1"',
+        page,
+    )
 
     def externalize(match: re.Match[str]) -> str:
         href = match.group(1)
@@ -212,9 +216,21 @@ def install_assets() -> None:
         urllib.request.urlretrieve("https://www.prelaunch.com" + url, destination)
 
 
+def strip_typeform_shell(page: str) -> str:
+    """The captured popup shell has no Typeform script, so it only dims the page."""
+    start = page.find('<div class="tf-v1-popup"')
+    if start < 0:
+        return page
+    end = page.find("</body>", start)
+    if end < 0:
+        return page
+    return page[:start] + page[end:]
+
+
 def finish_document(page: str, *, project_faq: bool, reservation_faq: bool) -> str:
     page = strip_element_by_id(page, "CybotCookiebotDialog")
     page = strip_scripts(page)
+    page = strip_typeform_shell(page)
     page = rewrite_assets(page)
     page = rewrite_links(page)
     if project_faq:

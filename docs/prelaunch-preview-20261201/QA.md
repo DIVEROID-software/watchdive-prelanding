@@ -10,15 +10,25 @@ The page is an additive route on `watchdive-prelanding`. It does not change `/sc
 - `/prelaunch-preview/reservation`
 - `/prelaunch-preview/discussions`
 - `/prelaunch-preview/thank-you`
-- `/prelaunch-preview/sign-in`
+- `/prelaunch-preview/sign-in` redirects to the official Prelaunch sign-in
 
-Each route returns the captured document itself, with `cache-control: private, no-store` and `x-robots-tag: noindex, nofollow, noarchive`. The path is not in the sitemap and is not a public cache segment. Local Vite readback of `/scuba` stayed the marketing document. `/it/scuba` is absent on this branch because Italian signup is the separate open pull request.
+The document routes return the captured page, with `cache-control: private, no-store` and `x-robots-tag: noindex, nofollow, noarchive`. `/api/prelaunch-preview/signup` and `/api/prelaunch-preview/poll` are the waitlist POST routes. The path is not in the sitemap and is not a public cache segment. Local Vite readback of `/scuba` stayed the marketing document. `/it/scuba` is absent on this branch because Italian signup is the separate open pull request.
 
 Project capture SHA-256: `92340385d29b68b0967ba98c9a77efccbc274fd4fcffa72a33b4a93be2d82da7`. That file matches the supplied snapshot and a live curl of the project HTML taken the same day. Reservation and thank-you were refreshed from the live rendered DOM on 2026-12-01 so the default color is White and the thank-you recommendations match the current page. Discussions comments are the hydrated Best-order capture.
 
 ## Rendered comparison
 
-Desktop 1440 and mobile 390, local preview against the live Prelaunch project, reservation, discussions, and thank-you pages.
+Same viewports, local preview against the live Prelaunch pages. pixelmatch threshold 0.1, device scale 1, Cookiebot hidden before the shot. Counts are the fraction of viewport pixels that differ. Detail is in `pixel-diff.json`.
+
+| Page | 1440×900 | 390×844 |
+| --- | ---: | ---: |
+| Project | 18.55% | 5.57% |
+| Reservation | 5.30% | 7.12% |
+| Discussions | 4.32% | 5.57% |
+| Thank-you, survey open | 95.34% | 56.72% |
+| Thank-you, overlays closed | 0% | 0% |
+
+The project desktop gap is the shared hero GIF `39a141ae-6379-41c6-9fc5-8ea36fa9c230` at two different frames. The hit-tested image id is the same. The live reservation label stayed “Color : White”, matching this preview. The open thank-you gap is this page’s survey link against the live Typeform popup. With both overlays closed, the thank-you viewport matched exactly.
 
 - Project hero, title, description, email field, “Claim Your Early Access”, Overview / Discussions (5), and the “A More Affordable Way To Own A Dive Computer” section match. The hero is the live animated GIF, so one frame can show a different moment than another screenshot.
 - FAQ questions match. Answers are in the page and open one at a time. The checked answer begins “Yes. WatchDive can be used as your primary dive computer.”
@@ -31,14 +41,19 @@ Seventeen product frames are present. After their own height messages, frame 4 i
 
 ## Functional checks
 
-No request was made to `/api/reservation`, Stripe, Cognito authentication, Typeform, Notion, or the WatchDive CRM.
+Email signup calls the existing WatchDive waitlist service (`joinWaitlist`) and the confirmation poll (`pollVerification`). The browser shows the service’s pending sentence, “Something went wrong. Please try again.”, the closed-list sentence, and, after the poll reports verified, “You're signed up for WatchDive launch updates.” Measurement consent is forced off, so this page does not grant an ad-measurement lead. A cross-origin POST is rejected before the service runs.
 
-- An email submit from `/?utm_source=qa&userEmail=hidden@example.com` landed on `/prelaunch-preview/reservation?utm_source=qa`. The address `wd-preview-qa@example.com` was in the field and in `sessionStorage` only.
-- Reserve Now landed on `/prelaunch-preview/thank-you?utm_source=qa` and did not charge a card.
-- Gallery image 2 shows the previous, current, and next stills ending in `39a141ae…gif`, `dc49a1da…png`, and `08bf9beb…png`.
-- The thank-you question “Why did you reserve WatchDive?” closes on OK and does not store the typed answer.
-- Reply opens the local sign-in page. A filled sign-in clears the password, shows “This preview does not create an account or send what you type.”, and stays on the page.
-- `node --experimental-strip-types --test tests/prelaunchPreview.test.ts`: 2 passed, 0 failed.
+The isolated tests pass a fake join and a fake poll. They do not create a Notion row, send mail, or start a payment. A live invalid-email POST to the local route returned 400 without calling the service. No valid address was submitted to the live service in this check.
+
+In the browser, requests to the signup and poll routes were intercepted:
+
+- `wd-preview-qa@example.com` from `/prelaunch-preview?utm_source=qa&userEmail=hidden@example.com` posted `placement: "hero"` and `utmSource: "qa"`. The address stayed out of the URL and out of `sessionStorage`. The pending sentence appeared, then the verified sentence when the intercepted poll returned verified. The page did not navigate away.
+- A second form showed the error sentence.
+- Reserve Now on `/prelaunch-preview/reservation` posted `placement: "offer"` and showed the closed-list sentence. It did not open checkout. “No thanks” still opens the local thank-you page and does not submit an email.
+- The thank-you OK link is `https://form.typeform.com/to/e3bObCO3`. It was not opened. Close removes the dialog.
+- Reply navigates to `https://www.prelaunch.com/dashboard/sign-in` with the captured discussions return path. `/prelaunch-preview/sign-in` responds 302 to the official project sign-in. Login and register links in the captured pages point at prelaunch.com.
+- No browser request hit `/api/reservation`, Stripe, Notion, or Cognito.
+- `node --experimental-strip-types --test tests/prelaunchPreview.test.ts tests/prelaunchPreviewSignup.test.ts`: 8 passed, 0 failed. `npx tsc --noEmit` passed.
 
 ## Preview
 
@@ -52,11 +67,12 @@ An unauthenticated request receives Vercel deployment protection (HTTP 302 to th
 
 ## Limitations
 
-- Cookiebot is not copied.
-- The feedback question is drawn locally. It does not open Typeform `e3bObCO3` and it does not submit an answer.
-- Sign-in does not create an account. Its stylesheet is the public Cognito login CSS used for the visual shell. The committed source says `client_id=redacted`, and the served page has no client id, CSRF token, form action, or Cognito host.
-- Comment bodies, the count 5, and Best ordering are frozen at this capture. Newest and Oldest do not reorder them.
+- Cookiebot is not copied. It was hidden on the live page before the pixel count.
+- The thank-you dialog links to Typeform `e3bObCO3`. This check did not submit that form. The captured Typeform shell is removed because its script is not loaded.
+- `/prelaunch-preview/sign-in` redirects to the official Prelaunch sign-in. The unused captured sign-in file still has `client_id=redacted` and is not served.
+- Comment bodies, the count 5, and Best ordering are frozen at this capture. Newest and Oldest do not reorder them. Reply and Login to Comment leave for the official sign-in.
 - “You May Also Like” and other marketplace links can change on Prelaunch after this capture. Those links go to prelaunch.com. Product images are loaded from Prelaunch and CloudFront.
-- “Let Us Know” opens the local discussions page.
-- This is a rendered and copy comparison, not a numeric pixel-diff score.
-- No advertising object was read or changed.
+- “Let Us Know” opens the official discussions page.
+- Reserve Now registers the email with the WatchDive waitlist. It does not take the Prelaunch deposit and it does not call Stripe.
+- The production signup path can register when the deployment has the existing waitlist environment. This check did not create a customer or a payment.
+- No advertising object was read or changed. The Vercel preview remains behind deployment protection for anonymous requests.

@@ -44,13 +44,19 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(thanks, /Jignesh Bathiya/);
   assert.match(thanks, /Real Farms/);
   assert.match(reservation, />White</);
-  assert.match(behavior, /This preview does not save or send your answer/);
+  assert.match(behavior, /This page does not save your answer/);
+  assert.match(behavior, /https:\/\/form\.typeform\.com\/to\/e3bObCO3/);
+  assert.match(behavior, /\/api\/prelaunch-preview\/signup/);
+  assert.match(behavior, /\/api\/prelaunch-preview\/poll/);
   assert.match(signIn, /Sign in with your username and password/);
   assert.match(signIn, /This preview does not create an account or send what you type\./);
-  assert.match(behavior, /sessionStorage/);
-  assert.doesNotMatch(behavior, /fetch\s*\(/);
+  assert.doesNotMatch(behavior, /sessionStorage/);
   assert.doesNotMatch(behavior, /\/api\/reservation/);
   assert.doesNotMatch(behavior, /js\.stripe\.com/);
+  assert.doesNotMatch(behavior, /notion\.so/);
+  assert.doesNotMatch(behavior, /amazoncognito/);
+  assert.match(index, /https:\/\/www\.prelaunch\.com\/dashboard\/sign-in\?redirectURL=/);
+  assert.doesNotMatch(index, /href="\/prelaunch-preview\/sign-in"/);
 
   for (const page of [index, reservation, discussions, thanks, signIn]) {
     assert.match(page, /name="robots" content="noindex, nofollow"/);

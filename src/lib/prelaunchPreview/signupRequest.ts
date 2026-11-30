@@ -1,0 +1,228 @@
+import { z } from "zod";
+
+/** Same public sentences as the marketing signup. Pending text comes from the service. */
+export const PREVIEW_SIGNUP_ERROR = "Something went wrong. Please try again.";
+export const PREVIEW_SIGNUP_INVALID_EMAIL = "Enter a valid email address.";
+export const PREVIEW_SIGNUP_VERIFIED = "You're signed up for WatchDive launch updates.";
+export const PREVIEW_SIGNUP_EXPIRED = "This confirmation check expired. Submit the email again.";
+export const PREVIEW_SIGNUP_ALREADY_VERIFIED =
+  "You’re already signed up for launch updates. We won’t send another verification email.";
+
+const ATTRIBUTION = z
+  .object({
+    utmSource: z.string().max(200).optional(),
+    utmMedium: z.string().max(200).optional(),
+    utmCampaign: z.string().max(200).optional(),
+    utmContent: z.string().max(200).optional(),
+    utmTerm: z.string().max(200).optional(),
+    fbclid: z.string().max(255).optional(),
+    gclid: z.string().max(255).optional(),
+    gbraid: z.string().max(255).optional(),
+    wbraid: z.string().max(255).optional(),
+    ttclid: z.string().max(255).optional(),
+  })
+  .strip();
+
+const BODY = z
+  .object({
+    email: z.string().trim().email().max(320),
+    placement: z.enum(["hero", "offer"]),
+    honeypot: z.string().max(200).optional(),
+    attribution: z.unknown().optional(),
+  })
+  .strip();
+
+export type PreviewSignupJoinInput = {
+  email: string;
+  source: "hero" | "offer";
+  honeypot?: string;
+  measurementConsent: false;
+  locale: "en";
+  attribution?: z.infer<typeof ATTRIBUTION> & { landingPath: string };
+};
+
+export type PreviewSignupJoin = (input: PreviewSignupJoinInput) => Promise<{
+  status?: string;
+  message?: string;
+  handle?: string;
+}>;
+
+export type PreviewPoll = (handle: string) => Promise<{ status?: string }>;
+
+const HANDLE = /^[A-Za-z0-9._:-]{16,900}$/;
+const JSON_LIMIT = 8000;
+
+function json(status: number, body: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
+      "x-robots-tag": "noindex, nofollow, noarchive",
+    },
+  });
+}
+
+/** Same-origin POST only. A missing Origin cannot register a lead. */
+export function previewMutationAllowed(request: Request): boolean {
+  let expected: string;
+  try {
+    expected = new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return false;
+  const origin = request.headers.get("origin");
+  if (origin) return origin === expected;
+  const referer = request.headers.get("referer");
+  if (!referer) return false;
+  try {
+    return new URL(referer).origin === expected;
+  } catch {
+    return false;
+  }
+}
+
+function landingPath(request: Request): string {
+  const referer = request.headers.get("referer");
+  if (!referer) return "/prelaunch-preview";
+  try {
+    const url = new URL(referer);
+    if (url.origin !== new URL(request.url).origin) return "/prelaunch-preview";
+    const path = url.pathname.slice(0, 200);
+    return path.startsWith("/prelaunch-preview") ? path : "/prelaunch-preview";
+  } catch {
+    return "/prelaunch-preview";
+  }
+}
+
+function publicSignup(result: { status?: string; message?: string; handle?: string }) {
+  if (result.status === "closed") {
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        status: "closed",
+        message: result.message || PREVIEW_SIGNUP_ERROR,
+      },
+    };
+  }
+  if (result.status === "already_verified") {
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        status: "already_verified",
+        message: result.message || PREVIEW_SIGNUP_ALREADY_VERIFIED,
+      },
+    };
+  }
+  if (result.status === "pending" && result.message) {
+    const handle = typeof result.handle === "string" && HANDLE.test(result.handle) ? result.handle : undefined;
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        status: "pending",
+        message: result.message,
+        ...(handle ? { handle } : {}),
+      },
+    };
+  }
+  return { status: 500, body: { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR } };
+}
+
+export function publicPoll(result: { status?: string }) {
+  if (result.status === "verified") {
+    return { ok: true, status: "verified", message: PREVIEW_SIGNUP_VERIFIED };
+  }
+  if (result.status === "pending") return { ok: true, status: "pending" };
+  return { ok: true, status: "expired", message: PREVIEW_SIGNUP_EXPIRED };
+}
+
+/**
+ * Registers through the injected waitlist join. Production passes `joinWaitlist`.
+ * Tests pass a fake and never touch Notion, mail, or Stripe.
+ */
+export async function previewSignupResponse(
+  request: Request,
+  join: PreviewSignupJoin,
+): Promise<Response> {
+  if (!previewMutationAllowed(request)) {
+    return json(403, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  const type = (request.headers.get("content-type") ?? "").toLowerCase();
+  if (!type.startsWith("application/json")) {
+    return json(415, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  let text: string;
+  try {
+    text = await request.text();
+  } catch {
+    return json(400, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  if (text.length > JSON_LIMIT) {
+    return json(413, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return json(400, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  const parsed = BODY.safeParse(raw);
+  if (!parsed.success) {
+    const emailIssue = parsed.error.issues.some((issue) => issue.path[0] === "email");
+    return json(400, {
+      ok: false,
+      status: emailIssue ? "invalid" : "error",
+      message: emailIssue ? PREVIEW_SIGNUP_INVALID_EMAIL : PREVIEW_SIGNUP_ERROR,
+    });
+  }
+  const attribution = ATTRIBUTION.safeParse(parsed.data.attribution);
+  const input: PreviewSignupJoinInput = {
+    email: parsed.data.email.toLowerCase(),
+    source: parsed.data.placement,
+    measurementConsent: false,
+    locale: "en",
+    ...(parsed.data.honeypot ? { honeypot: parsed.data.honeypot } : {}),
+    attribution: {
+      ...(attribution.success ? attribution.data : {}),
+      landingPath: landingPath(request),
+    },
+  };
+  try {
+    const outcome = publicSignup(await join(input));
+    return json(outcome.status, outcome.body);
+  } catch {
+    return json(500, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+}
+
+export async function previewPollResponse(request: Request, poll: PreviewPoll): Promise<Response> {
+  if (!previewMutationAllowed(request)) {
+    return json(403, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  const type = (request.headers.get("content-type") ?? "").toLowerCase();
+  if (!type.startsWith("application/json")) {
+    return json(415, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  let raw: unknown;
+  try {
+    const text = await request.text();
+    if (text.length > JSON_LIMIT) return json(413, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    raw = JSON.parse(text);
+  } catch {
+    return json(400, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+  const handle = raw && typeof raw === "object" && "handle" in raw ? (raw as { handle?: unknown }).handle : "";
+  if (typeof handle !== "string" || !HANDLE.test(handle)) {
+    return json(200, publicPoll({ status: "expired" }));
+  }
+  try {
+    return json(200, publicPoll(await poll(handle)));
+  } catch {
+    return json(500, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+  }
+}

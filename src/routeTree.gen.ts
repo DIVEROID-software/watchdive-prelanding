@@ -54,6 +54,8 @@ import { Route as ApiCronVerificationRecovery20261102RouteImport } from './route
 import { Route as ApiCronVerificationReminderRouteImport } from './routes/api.cron.verification-reminder'
 import { Route as ApiCronVerificationReminderV2RouteImport } from './routes/api.cron.verification-reminder-v2'
 import { Route as ApiInternalNativeConfirmationRouteImport } from './routes/api.internal.native-confirmation'
+import { Route as ApiPrelaunchPreviewPollRouteImport } from './routes/api.prelaunch-preview.poll'
+import { Route as ApiPrelaunchPreviewSignupRouteImport } from './routes/api.prelaunch-preview.signup'
 import { Route as ApiPushConfigRouteImport } from './routes/api/push/config'
 import { Route as ApiPushSubscriptionRouteImport } from './routes/api/push/subscription'
 import { Route as ApiReferralLeaderboardRouteImport } from './routes/api.referral.leaderboard'
@@ -299,6 +301,17 @@ const ApiInternalNativeConfirmationRoute =
     path: '/api/internal/native-confirmation',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPrelaunchPreviewPollRoute = ApiPrelaunchPreviewPollRouteImport.update({
+  id: '/api/prelaunch-preview/poll',
+  path: '/api/prelaunch-preview/poll',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPrelaunchPreviewSignupRoute =
+  ApiPrelaunchPreviewSignupRouteImport.update({
+    id: '/api/prelaunch-preview/signup',
+    path: '/api/prelaunch-preview/signup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPushConfigRoute = ApiPushConfigRouteImport.update({
   id: '/api/push/config',
   path: '/api/push/config',
@@ -396,6 +409,8 @@ export interface FileRoutesByFullPath {
   '/api/cron/verification-reminder': typeof ApiCronVerificationReminderRoute
   '/api/cron/verification-reminder-v2': typeof ApiCronVerificationReminderV2Route
   '/api/internal/native-confirmation': typeof ApiInternalNativeConfirmationRoute
+  '/api/prelaunch-preview/poll': typeof ApiPrelaunchPreviewPollRoute
+  '/api/prelaunch-preview/signup': typeof ApiPrelaunchPreviewSignupRoute
   '/api/push/config': typeof ApiPushConfigRoute
   '/api/push/subscription': typeof ApiPushSubscriptionRoute
   '/api/referral/leaderboard': typeof ApiReferralLeaderboardRoute
@@ -452,6 +467,8 @@ export interface FileRoutesByTo {
   '/api/cron/verification-reminder': typeof ApiCronVerificationReminderRoute
   '/api/cron/verification-reminder-v2': typeof ApiCronVerificationReminderV2Route
   '/api/internal/native-confirmation': typeof ApiInternalNativeConfirmationRoute
+  '/api/prelaunch-preview/poll': typeof ApiPrelaunchPreviewPollRoute
+  '/api/prelaunch-preview/signup': typeof ApiPrelaunchPreviewSignupRoute
   '/api/push/config': typeof ApiPushConfigRoute
   '/api/push/subscription': typeof ApiPushSubscriptionRoute
   '/api/referral/leaderboard': typeof ApiReferralLeaderboardRoute
@@ -510,6 +527,8 @@ export interface FileRoutesById {
   '/api/cron/verification-reminder': typeof ApiCronVerificationReminderRoute
   '/api/cron/verification-reminder-v2': typeof ApiCronVerificationReminderV2Route
   '/api/internal/native-confirmation': typeof ApiInternalNativeConfirmationRoute
+  '/api/prelaunch-preview/poll': typeof ApiPrelaunchPreviewPollRoute
+  '/api/prelaunch-preview/signup': typeof ApiPrelaunchPreviewSignupRoute
   '/api/push/config': typeof ApiPushConfigRoute
   '/api/push/subscription': typeof ApiPushSubscriptionRoute
   '/api/referral/leaderboard': typeof ApiReferralLeaderboardRoute
@@ -569,6 +588,8 @@ export interface FileRouteTypes {
     | '/api/cron/verification-reminder'
     | '/api/cron/verification-reminder-v2'
     | '/api/internal/native-confirmation'
+    | '/api/prelaunch-preview/poll'
+    | '/api/prelaunch-preview/signup'
     | '/api/push/config'
     | '/api/push/subscription'
     | '/api/referral/leaderboard'
@@ -625,6 +646,8 @@ export interface FileRouteTypes {
     | '/api/cron/verification-reminder'
     | '/api/cron/verification-reminder-v2'
     | '/api/internal/native-confirmation'
+    | '/api/prelaunch-preview/poll'
+    | '/api/prelaunch-preview/signup'
     | '/api/push/config'
     | '/api/push/subscription'
     | '/api/referral/leaderboard'
@@ -682,6 +705,8 @@ export interface FileRouteTypes {
     | '/api/cron/verification-reminder'
     | '/api/cron/verification-reminder-v2'
     | '/api/internal/native-confirmation'
+    | '/api/prelaunch-preview/poll'
+    | '/api/prelaunch-preview/signup'
     | '/api/push/config'
     | '/api/push/subscription'
     | '/api/referral/leaderboard'
@@ -725,6 +750,8 @@ export interface RootRouteChildren {
   ApiCronVerificationReminderRoute: typeof ApiCronVerificationReminderRoute
   ApiCronVerificationReminderV2Route: typeof ApiCronVerificationReminderV2Route
   ApiInternalNativeConfirmationRoute: typeof ApiInternalNativeConfirmationRoute
+  ApiPrelaunchPreviewPollRoute: typeof ApiPrelaunchPreviewPollRoute
+  ApiPrelaunchPreviewSignupRoute: typeof ApiPrelaunchPreviewSignupRoute
   ApiPushConfigRoute: typeof ApiPushConfigRoute
   ApiPushSubscriptionRoute: typeof ApiPushSubscriptionRoute
   ApiReferralLeaderboardRoute: typeof ApiReferralLeaderboardRoute
@@ -1054,6 +1081,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalNativeConfirmationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/prelaunch-preview/poll': {
+      id: '/api/prelaunch-preview/poll'
+      path: '/api/prelaunch-preview/poll'
+      fullPath: '/api/prelaunch-preview/poll'
+      preLoaderRoute: typeof ApiPrelaunchPreviewPollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/prelaunch-preview/signup': {
+      id: '/api/prelaunch-preview/signup'
+      path: '/api/prelaunch-preview/signup'
+      fullPath: '/api/prelaunch-preview/signup'
+      preLoaderRoute: typeof ApiPrelaunchPreviewSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/push/config': {
       id: '/api/push/config'
       path: '/api/push/config'
@@ -1209,6 +1250,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCronVerificationReminderRoute: ApiCronVerificationReminderRoute,
   ApiCronVerificationReminderV2Route: ApiCronVerificationReminderV2Route,
   ApiInternalNativeConfirmationRoute: ApiInternalNativeConfirmationRoute,
+  ApiPrelaunchPreviewPollRoute: ApiPrelaunchPreviewPollRoute,
+  ApiPrelaunchPreviewSignupRoute: ApiPrelaunchPreviewSignupRoute,
   ApiPushConfigRoute: ApiPushConfigRoute,
   ApiPushSubscriptionRoute: ApiPushSubscriptionRoute,
   ApiReferralLeaderboardRoute: ApiReferralLeaderboardRoute,

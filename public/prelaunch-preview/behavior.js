@@ -1,29 +1,23 @@
 /* Preview behavior for the captured Prelaunch page.
-   No network calls: nothing here creates a customer, reservation, or payment. */
+   Email signup uses the WatchDive waitlist service. Survey, comments, and
+   login navigate to the official Prelaunch pages. This file does not call
+   Stripe, the Prelaunch reservation API, Cognito, or Notion. */
 (function () {
   var BASE = "/prelaunch-preview";
-  var EMAIL_KEY = "wd-prelaunch-preview-email";
+  var SIGNUP_URL = "/api/prelaunch-preview/signup";
+  var POLL_URL = "/api/prelaunch-preview/poll";
+  var OFFICIAL_SIGN_IN = "https://www.prelaunch.com/dashboard/sign-in?redirectURL=%2Fprojects%2Fwatchdive-watchdive-turn-your-smartwatch-into-a-dive-computer";
+  var OFFICIAL_DISCUSSION_SIGN_IN = "https://www.prelaunch.com/dashboard/sign-in?redirectURL=https%3A%2F%2Fwww.prelaunch.com%2Fprojects%2Fwatchdive-watchdive-turn-your-smartwatch-into-a-dive-computer%2Fdiscussions";
+  var OFFICIAL_DISCUSSIONS = "https://www.prelaunch.com/projects/watchdive-watchdive-turn-your-smartwatch-into-a-dive-computer/discussions";
+  var OFFICIAL_REGISTER = "https://www.prelaunch.com/auth/redirect?action=register&redirectURL=%2Fprojects%2Fwatchdive-watchdive-turn-your-smartwatch-into-a-dive-computer%2Fdiscussions&role=creator";
+  var OFFICIAL_SURVEY = "https://form.typeform.com/to/e3bObCO3";
+  var ERROR_MESSAGE = "Something went wrong. Please try again.";
+  var VERIFIED_MESSAGE = "You're signed up for WatchDive launch updates.";
+  var EXPIRED_MESSAGE = "This confirmation check expired. Submit the email again.";
+  var SAVING_MESSAGE = "Saving…";
 
   function labelOf(node) {
     return (node.textContent || "").replace(/\s+/g, " ").trim();
-  }
-
-  function rememberEmail(value) {
-    var email = (value || "").trim();
-    if (!email) return;
-    try {
-      sessionStorage.setItem(EMAIL_KEY, email);
-    } catch (error) {
-      /* Storage can be blocked. The address is not sent anywhere. */
-    }
-  }
-
-  function storedEmail() {
-    try {
-      return sessionStorage.getItem(EMAIL_KEY) || "";
-    } catch (error) {
-      return "";
-    }
   }
 
   function go(path) {
@@ -32,6 +26,164 @@
     params.delete("email");
     var query = params.toString();
     window.location.assign(path + (query ? "?" + query : ""));
+  }
+
+  function placement() {
+    return window.location.pathname.replace(/\/$/, "") === BASE + "/reservation" ? "offer" : "hero";
+  }
+
+  function attribution() {
+    var params = new URLSearchParams(window.location.search);
+    var fields = {
+      utm_source: "utmSource",
+      utm_medium: "utmMedium",
+      utm_campaign: "utmCampaign",
+      utm_content: "utmContent",
+      utm_term: "utmTerm",
+      fbclid: "fbclid",
+      gclid: "gclid",
+      gbraid: "gbraid",
+      wbraid: "wbraid",
+      ttclid: "ttclid",
+    };
+    var result = {};
+    Object.keys(fields).forEach(function (name) {
+      var value = params.get(name);
+      if (!value) return;
+      var max = name.indexOf("utm_") === 0 ? 200 : 255;
+      result[fields[name]] = value.slice(0, max);
+    });
+    return result;
+  }
+
+  function statusBox(anchor) {
+    var next = anchor.nextElementSibling;
+    if (next && next.getAttribute("data-wd-signup-status") !== null) return next;
+    var box = document.createElement("div");
+    box.setAttribute("data-wd-signup-status", "");
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    box.style.cssText = "margin-top:12px;padding:12px 14px;border-radius:12px;background:#f4f4f5;color:#18181b;font-size:14px;line-height:1.45";
+    anchor.insertAdjacentElement("afterend", box);
+    return box;
+  }
+
+  function showStatus(anchor, text) {
+    statusBox(anchor).textContent = text;
+  }
+
+  function nextPollDelayMs(attempt) {
+    var step = Math.max(1, attempt);
+    var base = Math.min(8000 * Math.pow(1.6, step - 1), 30000);
+    return Math.max(500, Math.round(base * (1 + (Math.random() - 0.5) * 0.5)));
+  }
+
+  function watchConfirmation(handle, anchor) {
+    var attempts = 0;
+    var timer = 0;
+    var stopped = false;
+    function stop() {
+      stopped = true;
+      if (timer) window.clearTimeout(timer);
+      timer = 0;
+    }
+    function schedule() {
+      if (stopped || timer || attempts >= 12 || document.visibilityState === "hidden") return;
+      timer = window.setTimeout(poll, nextPollDelayMs(attempts + 1));
+    }
+    function poll() {
+      timer = 0;
+      if (stopped || document.visibilityState === "hidden" || attempts >= 12) return;
+      attempts += 1;
+      fetch(POLL_URL, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ handle: handle }),
+      })
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          if (!data || stopped) return;
+          if (data.status === "verified") {
+            showStatus(anchor, data.message || VERIFIED_MESSAGE);
+            stop();
+            return;
+          }
+          if (data.status === "expired") {
+            showStatus(anchor, data.message || EXPIRED_MESSAGE);
+            stop();
+            return;
+          }
+          schedule();
+        })
+        .catch(function () {
+          schedule();
+        });
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") schedule();
+    });
+    schedule();
+  }
+
+  function submitSignup(email, anchor, honeypot) {
+    if (anchor.getAttribute("data-wd-busy") === "true") return;
+    anchor.setAttribute("data-wd-busy", "true");
+    showStatus(anchor, SAVING_MESSAGE);
+    fetch(SIGNUP_URL, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        email: email.trim(),
+        placement: placement(),
+        honeypot: honeypot || "",
+        attribution: attribution(),
+      }),
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          return { ok: response.ok, data: data };
+        });
+      })
+      .then(function (result) {
+        var data = result.data || {};
+        if (data.status === "pending") {
+          showStatus(anchor, data.message || ERROR_MESSAGE);
+          if (data.handle) watchConfirmation(data.handle, anchor);
+          return;
+        }
+        if (data.status === "invalid" || data.status === "closed" || data.status === "already_verified") {
+          showStatus(anchor, data.message || ERROR_MESSAGE);
+          return;
+        }
+        showStatus(anchor, data.message || ERROR_MESSAGE);
+      })
+      .catch(function () {
+        showStatus(anchor, ERROR_MESSAGE);
+      })
+      .then(function () {
+        anchor.removeAttribute("data-wd-busy");
+      });
+  }
+
+  function honeypotValue(form) {
+    var field = form.querySelector("[data-wd-hp]");
+    return field ? field.value : "";
+  }
+
+  function ensureHoneypot(form) {
+    if (form.querySelector("[data-wd-hp]")) return;
+    var input = document.createElement("input");
+    input.type = "text";
+    input.setAttribute("data-wd-hp", "");
+    input.tabIndex = -1;
+    input.autocomplete = "off";
+    input.setAttribute("aria-hidden", "true");
+    input.style.cssText = "position:absolute;left:-9999px;top:-9999px;height:0;width:0;opacity:0";
+    form.appendChild(input);
   }
 
   function setupMenu() {
@@ -217,15 +369,17 @@
   function setupForms() {
     document.querySelectorAll("form").forEach(function (form) {
       if (form.getAttribute("data-wd-signin") === "true") return;
+      if (form.getAttribute("data-wd-survey-form") === "true") return;
+      var email = form.querySelector("input[type='email']");
+      if (!email) return;
+      ensureHoneypot(form);
       form.addEventListener("submit", function (event) {
         event.preventDefault();
-        var email = form.querySelector("input[type='email']");
-        if (email && !email.checkValidity()) {
+        if (!email.checkValidity()) {
           email.reportValidity();
           return;
         }
-        if (email) rememberEmail(email.value);
-        go(BASE + "/reservation");
+        submitSignup(email.value, form, honeypotValue(form));
       });
     });
   }
@@ -233,19 +387,17 @@
   function setupReservation() {
     if (window.location.pathname.replace(/\/$/, "") !== BASE + "/reservation") return;
     var email = document.querySelector("input[type='email']");
-    var saved = storedEmail();
-    if (email && saved && !email.value) email.value = saved;
     document.querySelectorAll("button").forEach(function (button) {
       var text = labelOf(button);
       if (text === "Reserve Now") {
         button.addEventListener("click", function (event) {
           event.preventDefault();
-          if (email && !email.checkValidity()) {
-            email.reportValidity();
+          if (!email || !email.checkValidity() || !email.value.trim()) {
+            if (email) email.reportValidity();
+            showStatus(button, "Enter a valid email address.");
             return;
           }
-          if (email) rememberEmail(email.value);
-          go(BASE + "/thank-you");
+          submitSignup(email.value, button, "");
         });
       }
       if (text.indexOf("No thanks") === 0) {
@@ -262,31 +414,15 @@
       form.noValidate = true;
       form.addEventListener("submit", function (event) {
         event.preventDefault();
-        var note = document.querySelector("[data-wd-preview-note]");
         var password = form.querySelector("input[type='password']");
-        var username = form.querySelector("input[type='text']");
-        if ((username && !username.value.trim()) || (password && !password.value)) {
-          if (note) {
-            note.hidden = false;
-            note.textContent = "Enter a username and password. This preview still does not send them.";
-          }
-          return;
-        }
         if (password) password.value = "";
-        if (note) {
-          note.hidden = false;
-          note.textContent = "This preview does not create an account or send what you type.";
-        }
+        window.location.assign(OFFICIAL_SIGN_IN);
       });
     });
     document.querySelectorAll("[data-wd-no-account]").forEach(function (node) {
       node.addEventListener("click", function (event) {
         event.preventDefault();
-        var note = document.querySelector("[data-wd-preview-note]");
-        if (note) {
-          note.hidden = false;
-          note.focus();
-        }
+        window.location.assign(OFFICIAL_SIGN_IN);
       });
     });
   }
@@ -353,18 +489,16 @@
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e4e4e7;padding:12px 16px">' +
       '<img alt="Prelaunch" src="https://www.prelaunch.com/app-assets/logo.svg" style="height:32px;width:auto">' +
       '<div style="display:flex;align-items:center;gap:12px;font-size:14px">' +
-      '<a href="' + BASE + '/sign-in" style="color:#3f3f46;text-decoration:none">Become a creator</a>' +
-      '<a href="' + BASE + '/sign-in" style="border-radius:999px;background:#12b981;color:#fff;padding:6px 12px;text-decoration:none">Get Started for free</a>' +
-      '<a href="' + BASE + '/sign-in" style="color:#18181b;text-decoration:none">Login</a>' +
+      '<a href="' + OFFICIAL_REGISTER + '" style="color:#3f3f46;text-decoration:none">Become a creator</a>' +
+      '<a href="' + OFFICIAL_REGISTER + '" style="border-radius:999px;background:#12b981;color:#fff;padding:6px 12px;text-decoration:none">Get Started for free</a>' +
+      '<a href="' + OFFICIAL_SIGN_IN + '" style="color:#18181b;text-decoration:none">Login</a>' +
       '<button type="button" data-wd-survey-close aria-label="Close" style="border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer">×</button>' +
       "</div></div>" +
-      '<form data-wd-survey-form="true" style="margin:auto;width:min(640px,100%);padding:32px 20px 48px">' +
+      '<div style="margin:auto;width:min(640px,100%);padding:32px 20px 48px">' +
       '<h2 id="wd-survey-title" style="font-size:22px;font-weight:500">1&nbsp;&nbsp;Why did you reserve WatchDive?*</h2>' +
-      '<textarea aria-label="Why did you reserve WatchDive?" style="display:block;width:100%;margin-top:28px;border:0;border-bottom:1px solid #18181b;resize:vertical;min-height:48px;font:inherit" placeholder="Type your answer here..."></textarea>' +
-      '<p style="margin:8px 0 0;color:#71717a;font-size:13px">Shift ⇧ + Enter ↵ to make a line break</p>' +
-      '<button type="button" data-wd-survey-ok style="margin-top:22px;border:0;border-radius:6px;background:#12b981;color:#fff;padding:8px 16px;font-weight:600;cursor:pointer">OK</button>' +
-      '<p style="margin-top:16px;color:#52525b;font-size:13px">This preview does not save or send your answer.</p>' +
-      "</form></div>";
+      '<p style="margin-top:28px;color:#3f3f46;font-size:16px">The official survey opens on the next page. This page does not save your answer.</p>' +
+      '<a data-wd-survey-ok href="' + OFFICIAL_SURVEY + '" style="display:inline-block;margin-top:22px;border-radius:6px;background:#12b981;color:#fff;padding:8px 16px;font-weight:600;text-decoration:none">OK</a>' +
+      "</div></div>";
     document.body.appendChild(wrap);
     function closeSurvey() {
       var field = wrap.querySelector("textarea");
@@ -372,14 +506,6 @@
       wrap.remove();
     }
     wrap.querySelector("[data-wd-survey-close]").addEventListener("click", closeSurvey);
-    wrap.querySelector("[data-wd-survey-ok]").addEventListener("click", function (event) {
-      event.preventDefault();
-      closeSurvey();
-    });
-    wrap.querySelector("form").addEventListener("submit", function (event) {
-      event.preventDefault();
-      closeSurvey();
-    });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && document.body.contains(wrap)) closeSurvey();
     });
@@ -391,7 +517,7 @@
       if (text === "Reply" || text === "Let Us Know") {
         button.addEventListener("click", function (event) {
           event.preventDefault();
-          window.location.assign(text === "Reply" ? BASE + "/sign-in" : BASE + "/discussions");
+          window.location.assign(text === "Reply" ? OFFICIAL_DISCUSSION_SIGN_IN : OFFICIAL_DISCUSSIONS);
         });
       }
     });
