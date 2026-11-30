@@ -12,7 +12,7 @@ const DELIVERED_CLAIM = /we sent|enviamos|envoy[ée]|gesendeten|gestuurd|보냈|
 
 test("every locale has a missing-fragment verify state distinct from invalid", () => {
   const locales = Object.keys(FROZEN_LANDING_MESSAGES);
-  assert.equal(locales.length, 10);
+  assert.equal(locales.length, 11);
   for (const locale of locales) {
     const copy = FROZEN_LANDING_MESSAGES[locale as keyof typeof FROZEN_LANDING_MESSAGES].verify;
     assert.equal(typeof copy.missingTitle, "string", locale);

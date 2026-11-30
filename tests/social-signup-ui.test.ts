@@ -38,6 +38,7 @@ const OFFICIAL_CONTINUE: Record<Locale, { google: string; apple: string }> = {
   de: { google: "Weiter mit Google", apple: "Mit Apple fortfahren" },
   "pt-BR": { google: "Continuar com o Google", apple: "Continuar com a Apple" },
   nl: { google: "Doorgaan met Google", apple: "Ga door met Apple" },
+  it: { google: "Continua con Google", apple: "Continua con Apple" },
 };
 
 const CLAIM_DENYLIST = [
@@ -79,6 +80,7 @@ const HONEST_FALLBACK: Record<Locale, { email: string; selfOpen: string; noAutoO
   de: { email: "E-Mail", selfOpen: "selbst", noAutoOpen: "nicht für dich" },
   "pt-BR": { email: "e-mail", selfOpen: "você mesmo", noAutoOpen: "não abre esse navegador" },
   nl: { email: "e-mail", selfOpen: "zelf", noAutoOpen: "opent die browser niet voor je" },
+  it: { email: "email", selfOpen: "tu stesso", noAutoOpen: "non apre quel browser per te" },
 };
 
 const CHROME =

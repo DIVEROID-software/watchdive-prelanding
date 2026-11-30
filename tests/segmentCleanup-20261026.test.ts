@@ -20,6 +20,7 @@ const INTRO = {
   de: "Machen Sie die Apple Watch oder Galaxy Watch, die Sie schon haben, zum Tauchcomputer. Es muss kein Ultra sein.",
   "pt-BR": "Transforme o Apple Watch ou Galaxy Watch que você já tem em um computador de mergulho. Não precisa ser um Ultra.",
   nl: "Maak van de Apple Watch of Galaxy Watch die je al hebt een duikcomputer. Het hoeft geen Ultra te zijn.",
+  it: "Trasforma l’Apple Watch o il Galaxy Watch che hai già in un computer subacqueo. Non deve essere un Ultra.",
 } as const;
 
 test("both segments share the new intro and a logo token in the how title", () => {

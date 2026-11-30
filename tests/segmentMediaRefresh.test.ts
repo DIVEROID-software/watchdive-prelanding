@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { BETA_REVIEWS_DE } from "../src/data/beta-reviews.de.ts";
+import { BETA_REVIEWS_IT } from "../src/data/beta-reviews.it.ts";
 import { BETA_REVIEWS_NL } from "../src/data/beta-reviews.nl.ts";
 import { BETA_REVIEWS_ES } from "../src/data/beta-reviews.es.ts";
 import { BETA_REVIEWS_FR } from "../src/data/beta-reviews.fr.ts";
@@ -31,6 +32,7 @@ const DARK_TITLES: Record<Locale, string> = {
   de: "Sei von Anfang an dabei.",
   "pt-BR": "Seja um dos primeiros.",
   nl: "Wees er als eerste bij.",
+  it: "Sii tra i primi.",
 };
 
 const root = new URL("../", import.meta.url);
@@ -214,6 +216,7 @@ const LOCALIZED_BODIES = {
   de: BETA_REVIEWS_DE,
   "pt-BR": BETA_REVIEWS_PT_BR,
   nl: BETA_REVIEWS_NL,
+  it: BETA_REVIEWS_IT,
 } as const;
 
 test("segment routes load the approved review language and keep the allowlist", async () => {
@@ -254,6 +257,7 @@ const LAUNCH_BODIES: Record<Locale, string> = {
   de: "Wir senden dir den WatchDive-Link für den Kickstarter-Start per E-Mail.",
   "pt-BR": "Enviamos por e-mail o link de lançamento do WatchDive no Kickstarter.",
   nl: "Je krijgt de WatchDive-lanceringslink op Kickstarter per e-mail.",
+  it: "Ti inviamo per email il link di lancio di WatchDive su Kickstarter.",
 };
 
 const SEAL_BODIES: Record<Locale, string> = {
@@ -267,6 +271,7 @@ const SEAL_BODIES: Record<Locale, string> = {
   de: "Vor dem Tauchgang prüft das Gehäuse den Druck und zeigt das Ergebnis auf der Uhr.",
   "pt-BR": "Antes do mergulho, a caixa faz uma checagem de pressão e mostra o resultado no relógio.",
   nl: "Voor de duik doet de behuizing een drukcheck en toont het resultaat op het horloge.",
+  it: "Prima dell’immersione, la custodia fa un controllo di pressione e mostra il risultato sull’orologio.",
 };
 
 test("dark signup titles follow the root review and the launch bodies stay", () => {

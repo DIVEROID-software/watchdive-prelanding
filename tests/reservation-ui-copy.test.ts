@@ -123,6 +123,7 @@ test("every locale names the lowest launch price and a closed dispute", () => {
     de: /niedrigsten Startpreis/i,
     "pt-BR": /menor preço de lançamento/,
     nl: /laagste lanceringsprijs/,
+    it: /prezzo di lancio più basso/,
   };
   for (const locale of SUPPORTED_LOCALES) {
     const copy = reservationCopy(locale);

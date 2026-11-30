@@ -7,7 +7,8 @@ const read = (name: string) => readFileSync(new URL(`../src/components/segments/
 const sha = (source: string) => createHash("sha256").update(source).digest("hex");
 const production126bb825 = {
   "SegmentLanding.tsx": "726f3a63c3fb46f801aafa729a34491562cbc3564b607328cc96596af877919a",
-  "SegmentHeroMedia.tsx": "69fb89326a2b1e9d92efea32b16c82df6376b580aeef9e4444cae5351b7a056b",
+  // 2026-12-01: same 126bb825 control hero, plus the Italian pause label.
+  "SegmentHeroMedia.tsx": "0a16969a1a504af25af05c642a9a3d8880f77628f44d6296311f9a3ef116611b",
   "SegmentHeroJump.tsx": "cff160d25c03f20ebe63571fa05e7fcc204fe501e320be6cdc9c5178242271fe",
   "heroVideoPolicy.ts": "62a9e7a438e16e143630cbfd29ce616aa05cd50325176a00346bf46ac16af0b7"
 };

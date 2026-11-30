@@ -233,6 +233,7 @@ test("visible locale labels sit outside the action grid and native handlers pres
     "有効なメールアドレスを入力してください。", "Escribe un correo válido.",
     "Saisissez une adresse e-mail valide.", "Gib eine gültige E-Mail-Adresse ein.",
     "Digite um e-mail válido.", "Vul een geldig e-mailadres in.",
+    "Inserisci un indirizzo email valido.",
   ];
   for (const [index, locale] of SUPPORTED_LOCALES.entries()) {
     for (const props of [{ id: "hero", presentation }, { id: "offer" }, { id: "offer", domId: "entry-capture", compact: true, presentation }]) {

@@ -77,6 +77,7 @@ export const LAUNCH_TIME_ZONE: Record<Locale, { zone: string; label: string }> =
   de: { zone: "Europe/Berlin", label: "deutsche Zeit" },
   "pt-BR": { zone: "America/Sao_Paulo", label: "horário de Brasília" },
   nl: { zone: "Europe/Amsterdam", label: "Nederlandse tijd" },
+  it: { zone: "Europe/Rome", label: "ora italiana" },
 };
 
 /** The separator after a label in the plain-text part ("Launch time: …"). */
@@ -91,6 +92,7 @@ export const LABEL_SEPARATOR: Record<Locale, string> = {
   de: ": ",
   "pt-BR": ": ",
   nl: ": ",
+  it: ": ",
 };
 
 export const LAUNCH_COPY = {
@@ -636,6 +638,59 @@ export const LAUNCH_COPY = {
         "We sturen geen WatchDive-mails meer naar dit adres (lanceringsupdates en {program}).",
     },
   },
+  it: {
+    waves: {
+      "t-1d": {
+        subject: "WatchDive apre domani su Kickstarter",
+        preheader: "Ancora un messaggio un’ora prima, e il link nel momento in cui apre.",
+        heading: "Domani WatchDive apre su Kickstarter",
+        body: "La campagna va online alle {time}. Scriviamo ancora una volta un’ora prima, e inviamo il link nel momento in cui apre.",
+        price: "I primi 100 sostenitori ottengono WatchDive a US$149. Dopo i primi 100 il prezzo successivo parte da US$200.",
+        button: "Vedi la pagina Kickstarter",
+      },
+      "t-1h": {
+        subject: "Manca un’ora all’apertura di WatchDive su Kickstarter",
+        preheader: "US$149 è per i primi 100 sostenitori.",
+        heading: "Manca un’ora",
+        body: "WatchDive apre su Kickstarter alle {time}. Il link arriva nel momento in cui la campagna è online.",
+        price: "US$149 è per i primi 100 sostenitori. Dopo i primi 100 il prezzo successivo parte da US$200.",
+        button: "Vedi la pagina Kickstarter",
+      },
+      "t-0": {
+        subject: "WatchDive è online su Kickstarter",
+        preheader: "I primi 100 sostenitori ottengono US$149.",
+        heading: "WatchDive è online su Kickstarter",
+        body: "La campagna è appena aperta. Sostieni ora per avere una possibilità di essere tra i primi 100 sostenitori.",
+        price: "I primi 100 sostenitori ottengono WatchDive a US$149. Dopo i primi 100 il prezzo successivo parte da US$200.",
+        button: "Sostieni WatchDive su Kickstarter",
+      },
+    },
+    timeLabel: "Ora di apertura",
+    reason: "Ricevi questo messaggio perché hai confermato l’email per la lista d’attesa di WatchDive.",
+    unsubscribe: "Annulla l’iscrizione alle email di lancio",
+    help: "Domande? help@diveroid.com",
+    page: {
+      title: "Email di lancio — WatchDive",
+      confirmHeading: "Vuoi fermare le email di lancio di WatchDive?",
+      confirmBody: "Non riceverai più i messaggi di lancio rimanenti a questo indirizzo.",
+      confirmButton: "Annulla l’iscrizione",
+      doneHeading: "Iscrizione annullata",
+      doneBody: "Non invieremo più email di lancio di WatchDive a questo indirizzo.",
+      invalidHeading: "Questo link non funziona",
+      invalidBody: "Scrivi a help@diveroid.com e ti togliamo dalla lista a mano.",
+      unavailableHeading: "Non siamo riusciti a salvare ora",
+      unavailableBody: "Riprova tra un minuto, oppure scrivi a help@diveroid.com.",
+    },
+    programPage: {
+      title: "Email di WatchDive — WatchDive",
+      confirmHeading: "Vuoi fermare le email di WatchDive?",
+      confirmBody:
+        "Questo indirizzo non riceverà più email di WatchDive (aggiornamenti di lancio e {program}).",
+      doneHeading: "Iscrizione annullata",
+      doneBody:
+        "Non invieremo più email di WatchDive a questo indirizzo (aggiornamenti di lancio e {program}).",
+    },
+  },
 } as const satisfies Record<Locale, LaunchCopy>;
 
 /**
@@ -701,6 +756,11 @@ export const LAUNCH_REFERRAL_PRICE: Record<Locale, { price: string; preheader: s
     price:
       "Early bird US$149: de eerste 100 Kickstarter-backers, plus wachtlijstleden met een prijsreservering of Duikteam-status. Na de eerste 100 begint de volgende prijs bij US$200.",
     preheader: "Early bird US$149: de eerste 100 backers, prijsreserveringen en Duikteam.",
+  },
+  it: {
+    price:
+      "Early bird US$149: i primi 100 sostenitori su Kickstarter, più chi è in lista con una prenotazione di prezzo o lo stato Dive Team. Dopo i primi 100 il prezzo successivo parte da US$200.",
+    preheader: "Early bird US$149: i primi 100 sostenitori, prenotazioni di prezzo e Dive Team.",
   },
 };
 

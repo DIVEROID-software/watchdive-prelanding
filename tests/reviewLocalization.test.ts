@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { BETA_REVIEWS_DE } from "../src/data/beta-reviews.de.ts";
+import { BETA_REVIEWS_IT } from "../src/data/beta-reviews.it.ts";
 import { BETA_REVIEWS_NL } from "../src/data/beta-reviews.nl.ts";
 import { BETA_REVIEWS_ES } from "../src/data/beta-reviews.es.ts";
 import { BETA_REVIEWS_FR } from "../src/data/beta-reviews.fr.ts";
@@ -34,6 +35,7 @@ const localizedBodies = {
   de: BETA_REVIEWS_DE,
   "pt-BR": BETA_REVIEWS_PT_BR,
   nl: BETA_REVIEWS_NL,
+  it: BETA_REVIEWS_IT,
 } as const satisfies Record<Exclude<Locale, "en">, LocalizedBetaReviewBodies>;
 
 const expectedIds = PUBLISHABLE_REVIEWS.map(({ id }) => id).sort((left, right) => left - right);
@@ -76,6 +78,7 @@ test("review 100 stays explicitly framed as the reviewer's opinion", () => {
     de: /ich denke/i,
     "pt-BR": /acho que/i,
     nl: /ik denk/i,
+    it: /penso che/i,
   };
   for (const [locale, pattern] of Object.entries(opinionMarkers)) {
     assert.match(
@@ -118,6 +121,7 @@ test("every language displays an explicit translation notice", () => {
     de: /übersetzungshinweis/i,
     "pt-BR": /aviso de tradução/i,
     nl: /vertaalnotitie/i,
+    it: /nota di traduzione/i,
   };
   const nuancePatterns: Record<Locale, RegExp> = {
     en: /tone or nuance/i,
@@ -130,6 +134,7 @@ test("every language displays an explicit translation notice", () => {
     de: /Ton und Nuancen/,
     "pt-BR": /tom ou algumas nuances/i,
     nl: /toon en kleine nuances/i,
+    it: /tono o sfumature/i,
   };
   const heroMarkers: Record<Locale, RegExp> = {
     en: /translated/i,
@@ -142,6 +147,7 @@ test("every language displays an explicit translation notice", () => {
     de: /übersetzt/i,
     "pt-BR": /traduzidas/i,
     nl: /vertaald/i,
+    it: /tradott/i,
   };
 
   for (const [locale, pattern] of Object.entries(noticePatterns)) {

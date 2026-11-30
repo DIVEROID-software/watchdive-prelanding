@@ -329,9 +329,11 @@ test("GET only asks; POST records the opt-out once; bad tokens and a missing pro
 
 // --- the page while Buddy Invite is on --------------------------------------
 
-/** Every OFF page (4 states x 10 locales), pinned after the Dutch pages were added. */
+/** Every OFF page (4 states x 11 locales). Italian pages joined on 2026-12-01.
+ *  The previous 10-locale digest is 70ccb552d221f00758e8dad6e0cc38409bd7e00709410d6f3fe41a40945a4874.
+ */
 const LEGACY_UNSUBSCRIBE_PAGES_SHA256 =
-  "70ccb552d221f00758e8dad6e0cc38409bd7e00709410d6f3fe41a40945a4874";
+  "f7c0de9887cccb72830aadde2881bac86fe9ffa56c55ffcb796eeeb8a8203a2c";
 
 test("switch off: the unsubscribe pages are byte-identical to the pre-program pages", () => {
   const hash = createHash("sha256");

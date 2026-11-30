@@ -58,4 +58,9 @@ export const SIGNUP_CLARITY_COPY: Record<Locale, SignupClarityCopy> = {
     sender: "Het bericht komt van WatchDive <help@diveroid.com>.",
     invalidEmail: "Vul een geldig e-mailadres in.",
   },
+  it: {
+    pendingReservation: "La prenotazione facoltativa da $3 si apre dopo che confermi l’email.",
+    sender: "Il messaggio arriva da WatchDive <help@diveroid.com>.",
+    invalidEmail: "Inserisci un indirizzo email valido.",
+  },
 };

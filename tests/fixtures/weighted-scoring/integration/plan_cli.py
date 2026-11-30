@@ -105,7 +105,10 @@ def _connect_readonly(file: str) -> sqlite3.Connection:
     path = assert_ledger_path(file)
     if not path.is_file():
         raise LedgerError("ledger file is missing")
-    uri = f"file:{path.as_posix()}?mode=ro"
+    # Node checkpoints the ledger and removes the WAL sidecars. SQLite 3.51
+    # then refuses mode=ro until a writer recreates them. immutable=1 reads
+    # that checkpointed file and still cannot write.
+    uri = f"file:{path.as_posix()}?mode=ro&immutable=1"
     connection = sqlite3.connect(uri, uri=True)
     connection.row_factory = sqlite3.Row
     connection.execute("SELECT 1 FROM stage_observation").fetchone()

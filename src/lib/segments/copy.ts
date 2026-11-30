@@ -995,6 +995,78 @@ export const SEGMENT_COPY: Record<Locale, Record<DiveSegment, SegmentCopy>> = {
       "depthAnswer": "De aanbevolen gebruiksdiepte is 40 m. De behuizing heeft een waterdichtheidstest op 60 m voltooid; dit is geen onafhankelijke certificering en geen garantie voor elke omgeving. Duik binnen je opleiding en de omstandigheden.",
       "logImageAlt": "Scubalogboek in de DIVEROID-app"
     }
+  },
+  "it": {
+    "freediving": {
+      "modes": { "freediving": "Apnea", "scuba": "Immersione subacquea" },
+      "discover": "Guarda come funziona",
+      "howTitle": "Tieni l’orologio. Aggiungi {logo}.",
+      "howIntro": "La custodia misura profondità e temperatura dell’acqua. Lo smartwatch mostra i valori.",
+      "signupTitle": "Ricevi l’avviso di lancio di WatchDive.",
+      "signupBody": "Ricevi il link quando WatchDive apre su Kickstarter.",
+      "signupCta": "Avvisami al lancio",
+      "signupNote": "Conferma l’email per completare l’iscrizione.",
+      "priceNote": "Early bird · primi 100 sostenitori su Kickstarter",
+      "priceNoteHighlight": "primi 100",
+      "discountLabel": "SCONTO",
+      "includeNote": "Custodia + app. Smartwatch venduto a parte.",
+      "compatibility": "Controlla gli orologi compatibili",
+      "logTitle": "Le tue apnee, nel diario.",
+      "logBody": "Dopo l’immersione, sincronizza i profili di apnea con l’app DIVEROID e guardali lì.",
+      "cameraTitle": "I tuoi filmati, accanto all’immersione.",
+      "cameraBody": "Metti insieme i filmati di GoPro, Insta360, Canon e altri con il diario di immersione nell’app DIVEROID.",
+      "finalTitle": "Sii tra i primi.",
+      "finalBody": "Ti inviamo per email il link di lancio di WatchDive su Kickstarter.",
+      "questionTitle": "Qualche cosa da sapere.",
+      "noPayment": "Avviso di lancio senza pagamento.",
+      "switchPrompt": "Guarda l’altra modalità di immersione",
+      "title": "Il tuo smartwatch.\nIl tuo computer per l’apnea.",
+      "intro": "Trasforma l’Apple Watch o il Galaxy Watch che hai già in un computer subacqueo. Non deve essere un Ultra.",
+      "heroCaption": "Apnea con WatchDive",
+      "benefitTitle": "L’essenziale per la tua apnea.",
+      "benefits": [
+        { "title": "Vedi profondità, tempo e temperatura.", "body": "Controlla i valori di immersione sullo smartwatch che già conosci." },
+        { "title": "Conserva il profilo di immersione.", "body": "Sincronizza con l’app DIVEROID dopo l’immersione e rivedi la registrazione." },
+        { "title": "Continua a usare lo smartwatch.", "body": "Aggiungi la custodia WatchDive per immergerti. A terra l’orologio resta con te." }
+      ],
+      "depthAnswer": "La profondità d’uso consigliata è 40 m. La custodia ha completato un test di resistenza all’acqua a 60 m. Non è un riconoscimento indipendente e non promette lo stesso risultato in ogni ambiente. Immergiti entro la tua formazione e le condizioni.",
+      "logImageAlt": "Profili di apnea nell’app DIVEROID"
+    },
+    "scuba": {
+      "modes": { "freediving": "Apnea", "scuba": "Immersione subacquea" },
+      "discover": "Guarda come funziona",
+      "howTitle": "Tieni l’orologio. Aggiungi {logo}.",
+      "howIntro": "La custodia misura profondità e temperatura dell’acqua. Lo smartwatch mostra i valori.",
+      "signupTitle": "Ricevi l’avviso di lancio di WatchDive.",
+      "signupBody": "Ricevi il link quando WatchDive apre su Kickstarter.",
+      "signupCta": "Avvisami al lancio",
+      "signupNote": "Conferma l’email per completare l’iscrizione.",
+      "priceNote": "Early bird · primi 100 sostenitori su Kickstarter",
+      "priceNoteHighlight": "primi 100",
+      "discountLabel": "SCONTO",
+      "includeNote": "Custodia + app. Smartwatch venduto a parte.",
+      "compatibility": "Controlla gli orologi compatibili",
+      "logTitle": "Di nuovo in superficie. Nel diario.",
+      "logBody": "Sincronizza il profilo di immersione con l’app DIVEROID dopo l’immersione. Rivedi le immersioni in un solo posto.",
+      "cameraTitle": "I tuoi filmati, accanto all’immersione.",
+      "cameraBody": "Metti insieme i filmati di GoPro, Insta360, Canon e altri con il diario di immersione nell’app DIVEROID.",
+      "finalTitle": "Sii tra i primi.",
+      "finalBody": "Ti inviamo per email il link di lancio di WatchDive su Kickstarter.",
+      "questionTitle": "Qualche cosa da sapere.",
+      "noPayment": "Avviso di lancio senza pagamento.",
+      "switchPrompt": "Guarda l’altra modalità di immersione",
+      "title": "Il tuo smartwatch.\nIl tuo computer subacqueo.",
+      "intro": "Trasforma l’Apple Watch o il Galaxy Watch che hai già in un computer subacqueo. Non deve essere un Ultra.",
+      "heroCaption": "WatchDive in azione sott’acqua",
+      "benefitTitle": "I dati di immersione, al polso.",
+      "benefits": [
+        { "title": "Controlla il tempo senza decompressione.", "body": "Guarda il tempo senza decompressione sullo smartwatch che già conosci." },
+        { "title": "Trova la direzione.", "body": "Bussola, profondità, tempo di immersione e temperatura dell’acqua sullo smartwatch." },
+        { "title": "Rivedi l’immersione dopo.", "body": "Sincronizza il profilo di immersione con l’app DIVEROID quando sei di nuovo in superficie." }
+      ],
+      "depthAnswer": "La profondità d’uso consigliata è 40 m. La custodia ha completato un test di resistenza all’acqua a 60 m. Non è un riconoscimento indipendente e non promette lo stesso risultato in ogni ambiente. Immergiti entro la tua formazione e le condizioni.",
+      "logImageAlt": "Diario di immersione subacquea nell’app DIVEROID"
+    }
   }
 };
 

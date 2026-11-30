@@ -236,6 +236,28 @@ const MAIL_TONE: Record<Locale, MailTone> = {
       },
     },
   },
+  it: {
+    mail: {
+      welcomeHeading: "Sei nella lista!",
+      welcomeOutro: "Ti scriviamo quando WatchDive apre su Kickstarter.",
+      welcomeIntro: "Condividi il link o il codice qui sotto con i compagni che conosci.",
+      shareHeading: "Porta i tuoi compagni",
+      noticeHeading: "Un compagno è entrato dal tuo link!",
+      noticeBody: "Finora {count} compagni sono entrati dal tuo link e hanno confermato l’email.",
+    },
+    event: {
+      label: "In più!",
+      headline: "Invita i tuoi compagni e sblocca i premi",
+      subline: "I premi crescono man mano che più amici confermano l’email.",
+      benefits: {
+        first: "Ricevi l’email di lancio {hoursFirst} ora prima",
+        buddy: "Ricevi l’email di lancio {hoursBuddy} ore prima",
+        team: "Sostieni al prezzo early bird di {price}",
+        leader: "Ricevi una lampada subacquea · i primi {stock}",
+        top: "Ricevi un WatchDive",
+      },
+    },
+  },
 };
 
 export function buddyMailCopy(locale: Locale) {

@@ -59,6 +59,7 @@ test("the access country picks the locale, and a missing or unmapped country sta
     ["MX", "es", "/es/scuba"],
     ["BR", "pt-BR", "/pt-br/scuba"],
     ["NL", "nl", "/nl/scuba"],
+    ["IT", "it", "/it/scuba"],
   ];
   for (const [country, locale, path] of mapped) {
     expectRedirect(

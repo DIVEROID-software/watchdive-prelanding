@@ -125,4 +125,15 @@ export const PUSH_COPY: Record<Locale, PushCopy> = {
     off: "Meldingen staan uit in deze browser.",
     busy: "Opslaan…",
   },
+  it: {
+    title: "Avvisi di lancio su questo dispositivo",
+    body: "Notifiche facoltative del browser per il lancio di WatchDive. Puoi disattivarle qui o nelle impostazioni del browser. Questo non ti iscrive via email.",
+    enable: "Consenti gli avvisi di lancio",
+    disable: "Disattiva le notifiche",
+    enabled: "Le notifiche sono attive in questo browser.",
+    denied: "Le notifiche non sono state consentite. Puoi cambiare questa scelta nelle impostazioni del browser.",
+    failed: "Non è stato possibile salvare le notifiche. Riprova.",
+    off: "Le notifiche sono disattivate in questo browser.",
+    busy: "Salvataggio…",
+  },
 };

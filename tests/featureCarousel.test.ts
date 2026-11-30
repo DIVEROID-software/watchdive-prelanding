@@ -72,6 +72,7 @@ const ALERT_TOKENS: Record<Locale, RegExp> = {
   de: /Warnung/,
   "pt-BR": /Alertas/,
   nl: /Waarschuwing/,
+  it: /avviso/i,
 };
 
 const SUPPORT_TOKENS: Record<Locale, RegExp> = {
@@ -85,6 +86,7 @@ const SUPPORT_TOKENS: Record<Locale, RegExp> = {
   de: /Unterstützung/,
   "pt-BR": /Suporte/,
   nl: /Ondersteuning/,
+  it: /supporto/i,
 };
 
 const ALT_TOKENS: Record<Locale, { safety: RegExp; modes: RegExp; wrist: RegExp }> = {
@@ -98,6 +100,7 @@ const ALT_TOKENS: Record<Locale, { safety: RegExp; modes: RegExp; wrist: RegExp 
   de: { safety: /Boje/, modes: /Schlauch/, wrist: /Handgelenk/ },
   "pt-BR": { safety: /boia/i, modes: /mangueira/i, wrist: /pulso/i },
   nl: { safety: /boei/i, modes: /slang/i, wrist: /pols/i },
+  it: { safety: /boa/i, modes: /frusta/i, wrist: /polso/i },
 };
 
 function openGate(overrides: Partial<AutoplayGate> = {}): AutoplayGate {

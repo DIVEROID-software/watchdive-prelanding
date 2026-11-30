@@ -237,4 +237,27 @@ export const RETARGETING_COPY: Record<Locale, Copy> = {
       "Je e-mailadres is nog niet bevestigd. Gebruik de bevestigingslink in deze e-mail om de verificatie af te ronden.",
     sizes: "Selecteer je horlogemodel om de ondersteuning te controleren.",
   },
+  it: {
+    exitCta: "Ricevi gli aggiornamenti di lancio",
+    exitTitle: "Tieni d’occhio WatchDive.",
+    exitBody: "Ricevi l’email di lancio. Conferma l’indirizzo con il link che ti inviamo.",
+    decline: "No, grazie",
+    close: "Chiudi",
+    checkerTitle: "WatchDive funziona con il tuo orologio?",
+    checkerBody:
+      "Scegli il modello e chiedi per email il risultato di compatibilità attuale. Con la stessa email confermi l’iscrizione al lancio.",
+    model: "Modello di orologio",
+    choose: "Scegli il modello",
+    otherApple: "Apple Watch (tranne Ultra, Ultra 2 e Ultra 3)",
+    other: "Il mio modello non è in elenco",
+    request: "Inviami il risultato per email",
+    listed:
+      "In elenco per il lancio di custodia + app. La compatibilità finale resta legata all’elenco di lancio.",
+    planned:
+      "Il supporto solo tramite app è previsto. Questo modello non è nell’elenco di lancio di custodia + app.",
+    unconfirmed: "Non possiamo ancora confermare il supporto per questo modello.",
+    verify:
+      "Il tuo indirizzo email non è ancora confermato. Usa il link di conferma in questo messaggio per completare la verifica.",
+    sizes: "Seleziona il modello di orologio per controllare il supporto.",
+  },
 };

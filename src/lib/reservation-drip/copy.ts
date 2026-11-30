@@ -233,5 +233,28 @@ export const DRIP_COPY: Record<Locale, Followups> = {
       "sentence1": "Denk je nog aan WatchDive? Reserveer voor $3 en houd de laagste lanceringsprijs.",
       "sentence2": "Je krijgt $149, waar je ook in de rij staat."
     }
+  },
+  "it": {
+    "d1": {
+      "subject": "Il tuo orologio di ogni giorno. La tua prossima immersione.",
+      "preheader": "Funzioni da computer subacqueo, senza un abbonamento a parte.",
+      "headline": "Il tuo orologio. Un computer subacqueo.",
+      "sentence1": "Inserisci uno smartwatch compatibile in WatchDive e falla diventare un computer subacqueo.",
+      "sentence2": "Nessun abbonamento a parte: solo l’orologio che già conosci, pronto per la prossima immersione."
+    },
+    "d3": {
+      "subject": "Prima $149. Poi $200. Tieni il tuo prezzo.",
+      "preheader": "Una prenotazione da $3 tiene il prezzo di lancio a $149.",
+      "headline": "Prezzo successivo: $200. Il tuo: $149.",
+      "sentence1": "Dopo i primi 100 su Kickstarter, WatchDive passa a $200.",
+      "sentence2": "Prenota per $3 e tieni $149, in qualunque punto della fila."
+    },
+    "d7": {
+      "subject": "Pronto per la prossima immersione?",
+      "preheader": "Prenota per $3 e tieni il prezzo di lancio più basso.",
+      "headline": "La tua prossima immersione. Il tuo prezzo di $149.",
+      "sentence1": "Pensi ancora a WatchDive? Prenota per $3 e tieni il prezzo di lancio più basso.",
+      "sentence2": "Paghi $149, in qualunque punto della fila."
+    }
   }
 };

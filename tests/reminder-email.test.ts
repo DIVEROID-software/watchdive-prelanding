@@ -60,7 +60,7 @@ function sliceBetween(source: string, start: string, end: string): string {
 test("every signup locale has reminder copy, plaintext, and one verify button", () => {
   assert.deepEqual(
     [...SUPPORTED_LOCALES],
-    ["en", "ko", "zh-CN", "zh-TW", "ja", "es", "fr", "de", "pt-BR", "nl"],
+    ["en", "ko", "zh-CN", "zh-TW", "ja", "es", "fr", "de", "pt-BR", "nl", "it"],
   );
   for (const locale of SUPPORTED_LOCALES) {
     const url = verificationUrl(ORIGIN, tokenFor(locale));
@@ -221,7 +221,7 @@ test("reviewed copy, welcome markup and reminder routing in resend.ts stay fixed
         ),
       )
       .digest("hex"),
-    "9e1da13461230cb058a665fc2d97c8c04a2dc339165bfca5256dc3d7519f9ba0",
+    "eaa0103e399d1b50f6206a3d1c85ebd662a7181d88261bc7648423a75d31d62d",
   );
   // 2026-10-26 brutalism pass replaced the program-off welcome markup.
   // EMAIL_COPY above stays frozen. This hash is the new welcomeBody source.
