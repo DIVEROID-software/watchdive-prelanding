@@ -150,7 +150,7 @@ function RootShell({ children }: { children: ReactNode }) {
   const locale = localeFromPathname(pathname);
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={pathname === "/it/scuba" ? "it" : locale} suppressHydrationWarning>
       <head>
         <HeadContent />
         {/* Before every analytics bootstrap: keeps ?press_ref= and removes it from the URL. */}
