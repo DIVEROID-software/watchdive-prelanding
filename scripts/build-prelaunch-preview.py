@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import re
 import urllib.request
 from pathlib import Path
@@ -242,6 +243,7 @@ def finish_document(page: str, *, project_faq: bool, reservation_offer: bool) ->
         r"<footer\b[^>]*>.*?</footer>",
         '<footer class="border-t bg-zinc-50 mt-16">'
         '<nav aria-label="Legal" class="mx-auto flex max-w-[1200px] flex-wrap gap-4 px-5 py-6 text-sm">'
+        '<span>WatchDive is operated by DIVEROID LTD.</span>'
         '<a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a>'
         '</nav></footer>',
         page, flags=re.DOTALL,
@@ -252,6 +254,25 @@ def finish_document(page: str, *, project_faq: bool, reservation_offer: bool) ->
         offer = (SOURCE / "reservation-offer.html").read_text(encoding="utf-8").strip()
         page = re.sub(r"<main\b[^>]*>.*?</main>", lambda _: offer, page, count=1, flags=re.DOTALL)
         page = page.replace("<title>Prelaunch</title>", "<title>Reserve WatchDive in Black</title>")
+    operator = "DIVEROID LTD"
+    page = re.sub(r"<title>(.*?)</title>", lambda m:
+        "<title>" + m[1].replace(" | Prelaunch", "").replace("Prelaunch", "WatchDive") +
+        " | " + operator + "</title>", page, count=1)
+    page_url = "https://watchdive.diveroid.com" + PREVIEW
+    original_url = "https://www.prelaunch.com" + PROJECT
+    page = page.replace(f'<link rel="canonical" href="{original_url}"', f'<link rel="canonical" href="{page_url}"')
+    page = page.replace(f'property="og:url" content="{original_url}"', f'property="og:url" content="{page_url}"')
+    page = page.replace('property="og:site_name" content="Prelaunch.com"', f'property="og:site_name" content="{operator}"')
+
+    def update_website(match: re.Match[str]) -> str:
+        schema = json.loads(match[1])
+        if schema.get("@type") != "WebSite":
+            return match[0]
+        schema.update(url=page_url, discussionUrl=page_url + "/discussions",
+                      publisher={"@type": "Organization", "name": operator})
+        return '<script type="application/ld+json">' + json.dumps(schema, ensure_ascii=False) + '</script>'
+
+    page = re.sub(r'<script type="application/ld\+json">(.*?)</script>', update_website, page, flags=re.DOTALL)
     if 'name="robots"' not in page:
         page = page.replace(
             "<head>",

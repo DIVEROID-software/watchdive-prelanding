@@ -68,6 +68,8 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.doesNotMatch(index, /href="\/prelaunch-preview\/sign-in"/);
 
   for (const page of [index, reservation, discussions, thanks]) {
+    assert.match(page, /<footer\b[^>]*>[\s\S]*?WatchDive is operated by DIVEROID LTD\./);
+    assert.match(page, /DIVEROID LTD<\/title>/);
     assert.match(page, /alt="DIVEROID"/);
     assert.match(page, /src="\/brand\/reservation\/diveroid-wordmark-color-transparent\.png"/);
     assert.match(page, /href="\/favicon\.png"/);
@@ -76,6 +78,8 @@ test("captured pages keep the project wording and do not call live checkout", ()
     assert.doesNotMatch(page, /favicon-32\.png/);
     assert.doesNotMatch(page, /apple-touch-icon-256\.png/);
   }
+  assert.match(index, /property="og:site_name" content="DIVEROID LTD"/);
+  assert.match(index, /rel="canonical" href="https:\/\/watchdive\.diveroid\.com\/prelaunch-preview"/);
   assert.match(index, /39a141ae-6379-41c6-9fc5-8ea36fa9c230\.gif/);
   assert.match(reservation, /watchdive-black\.webp/);
 
