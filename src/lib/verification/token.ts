@@ -98,6 +98,11 @@ export type ParsedToken = {
   measurementConsent: boolean;
   /** Signed UI/email locale. Legacy v1 links resolve to English. */
   locale: Locale;
+  /**
+   * Present only on a v3 link, which is minted when the submit named an
+   * explicit marketing choice. v1 and v2 links omit the field.
+   */
+  emailMarketingConsent?: boolean;
 };
 
 /**
@@ -114,6 +119,14 @@ export type ParsedToken = {
  * The preceding v1 shape (`<leadId>.<expiry>.<consent>.<mac>`) remains
  * parseable so links already delivered before localization keep working. They
  * deterministically resolve to English.
+ *
+ * A submit that names `emailMarketingConsent` mints v3 instead:
+ * `v3.<leadId>.<expiry>.<measurement>.<locale>.<marketing 0|1>.<mac>`.
+ * Omitting that argument keeps the v2 bytes exactly. A reminder repeats a
+ * pending choice already stored for the attempt. A verified resend stays v2
+ * unless it carries an explicit opt-out, or an explicit opt-in for an empty
+ * historic cell or a grant that ownership has not committed yet. A stored
+ * decline is not turned into a grant by this token.
  */
 export function createVerificationToken(
   leadId: string,
@@ -121,6 +134,7 @@ export function createVerificationToken(
   measurementConsent: boolean,
   secret: string,
   locale: Locale = DEFAULT_LOCALE,
+  emailMarketingConsent?: boolean,
 ): string {
   if (!isLeadId(leadId)) throw new Error("Invalid lead id");
   const expiresAtSeconds = Math.floor(expiresAtMs / 1000);
@@ -128,28 +142,56 @@ export function createVerificationToken(
     throw new Error("Invalid token expiry");
   }
   if (!isLocale(locale)) throw new Error("Invalid token locale");
+  if (typeof emailMarketingConsent === "boolean") {
+    const payload = `v3.${leadId.toLowerCase()}.${expiresAtSeconds}.${consentFlag(measurementConsent)}.${locale}.${consentFlag(emailMarketingConsent)}`;
+    return `${payload}.${sign(secret, `verify:v3:${payload}`)}`;
+  }
   const payload = `v2.${leadId.toLowerCase()}.${expiresAtSeconds}.${consentFlag(measurementConsent)}.${locale}`;
   return `${payload}.${sign(secret, `verify:v2:${payload}`)}`;
 }
 
 type SplitVerificationToken = {
-  legacy: boolean;
+  version: "v1" | "v2" | "v3";
   leadId: string;
   expiresAtSeconds: string;
   consent: string;
   locale: Locale;
   mac: string;
+  marketing?: string;
 };
 
 function splitVerificationToken(token: string): SplitVerificationToken | undefined {
   if (!isVerificationTokenShape(token)) return undefined;
   const parts = token.split(".");
-  const legacy = parts.length === 4;
-  const [leadId, expiresAtSeconds, consent, locale, mac] = legacy
-    ? [parts[0], parts[1], parts[2], DEFAULT_LOCALE, parts[3]]
-    : [parts[1], parts[2], parts[3], parts[4], parts[5]];
+  if (parts.length === 4) {
+    const [leadId, expiresAtSeconds, consent, mac] = parts;
+    if (!leadId || !expiresAtSeconds || !consent || !mac) return undefined;
+    return {
+      version: "v1",
+      leadId,
+      expiresAtSeconds,
+      consent,
+      locale: DEFAULT_LOCALE,
+      mac,
+    };
+  }
+  if (parts[0] === "v3") {
+    const [, leadId, expiresAtSeconds, consent, locale, marketing, mac] = parts;
+    if (
+      !leadId ||
+      !expiresAtSeconds ||
+      !consent ||
+      !isLocale(locale) ||
+      (marketing !== CONSENT_GRANTED && marketing !== CONSENT_DENIED) ||
+      !mac
+    ) {
+      return undefined;
+    }
+    return { version: "v3", leadId, expiresAtSeconds, consent, locale, mac, marketing };
+  }
+  const [, leadId, expiresAtSeconds, consent, locale, mac] = parts;
   if (!leadId || !expiresAtSeconds || !consent || !isLocale(locale) || !mac) return undefined;
-  return { legacy, leadId, expiresAtSeconds, consent, locale, mac };
+  return { version: "v2", leadId, expiresAtSeconds, consent, locale, mac };
 }
 
 export type VerificationTokenRejection = "malformed" | "bad_signature" | "expired";
@@ -167,10 +209,13 @@ export function rejectVerificationToken(
 ): VerificationTokenRejection | undefined {
   const split = splitVerificationToken(token);
   if (!split) return "malformed";
-  const payload = split.legacy
-    ? `${split.leadId.toLowerCase()}.${split.expiresAtSeconds}.${split.consent}`
-    : `v2.${split.leadId.toLowerCase()}.${split.expiresAtSeconds}.${split.consent}.${split.locale}`;
-  if (!safeEqual(split.mac, sign(secret, `verify:${split.legacy ? "v1" : "v2"}:${payload}`))) {
+  const payload =
+    split.version === "v1"
+      ? `${split.leadId.toLowerCase()}.${split.expiresAtSeconds}.${split.consent}`
+      : split.version === "v2"
+        ? `v2.${split.leadId.toLowerCase()}.${split.expiresAtSeconds}.${split.consent}.${split.locale}`
+        : `v3.${split.leadId.toLowerCase()}.${split.expiresAtSeconds}.${split.consent}.${split.locale}.${split.marketing}`;
+  if (!safeEqual(split.mac, sign(secret, `verify:${split.version}:${payload}`))) {
     return "bad_signature";
   }
   const expiresAtMs = Number(split.expiresAtSeconds) * 1000;
@@ -192,6 +237,9 @@ export function parseVerificationToken(
     expiresAtMs: Number(split.expiresAtSeconds) * 1000,
     measurementConsent: split.consent === CONSENT_GRANTED,
     locale: split.locale,
+    ...(split.version === "v3"
+      ? { emailMarketingConsent: split.marketing === CONSENT_GRANTED }
+      : {}),
   };
 }
 

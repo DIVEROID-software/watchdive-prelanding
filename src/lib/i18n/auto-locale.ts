@@ -86,7 +86,7 @@ type WeightedLanguage = {
 };
 
 /** Parse only the small, standards-shaped subset needed for locale selection. */
-export function localeFromAcceptLanguage(value: string | null): Locale | undefined {
+export function localeFromAcceptLanguage(value: string | null, supported?: readonly Locale[]): Locale | undefined {
   if (!value || value.length > 4_096) return undefined;
 
   const weighted: WeightedLanguage[] = [];
@@ -111,7 +111,7 @@ export function localeFromAcceptLanguage(value: string | null): Locale | undefin
   weighted.sort((left, right) => right.quality - left.quality || left.order - right.order);
   for (const entry of weighted) {
     const locale = matchLocale(entry.tag);
-    if (locale) return locale;
+    if (locale && (!supported || supported.includes(locale))) return locale;
   }
   return undefined;
 }

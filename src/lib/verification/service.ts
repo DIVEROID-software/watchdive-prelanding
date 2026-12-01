@@ -100,6 +100,24 @@ import {
   noteStageSignup,
   noteStageVerified,
 } from "../stageScore/observe.ts";
+import {
+  attemptEmailMarketingConsent,
+  durableEmailMarketingConsent,
+  EmailMarketingConsentUnstored,
+  explicitMarketingRefusal,
+  marketingSendAllowed,
+  parseEmailMarketingConsent,
+  pendingEmailMarketingConsent,
+  promotedEmailMarketingConsent,
+} from "./emailMarketingConsent.ts";
+import {
+  isWelcomeProviderId,
+  parseWelcomeSchedule,
+  WELCOME_SCHEDULE_UNTRACKED,
+  welcomeScheduleCell,
+  welcomeScheduleTerminal,
+  WelcomeScheduleUnstored,
+} from "./welcomeSchedule.ts";
 
 /**
  * Meta cookies of the browser that produced a conversion. The click cookie is
@@ -193,6 +211,11 @@ export type RequestVerificationInput = {
   requireProviderSubject?: boolean;
   /** Well-formed press link reference (`?press_ref=`), kept on a new row only. */
   pressRef?: string;
+  /**
+   * Explicit marketing choice for this submit. Omitted means the caller is a
+   * historic route: do not write the cell. `false` is a refusal.
+   */
+  emailMarketingConsent?: boolean;
   /**
    * Native Instant Form confirmation only. Website callers omit it.
    * The mailer uses it only when it matches the stable ingester key.
@@ -517,10 +540,31 @@ export async function requestVerificationService(
       return floor(pendingResponse(decoyHandle()));
     const mailLocale = input.locale ?? DEFAULT_LOCALE;
     const repeatLeadId = isLeadId(existing.leadId) ? existing.leadId : mintLeadId();
-    const token = createVerificationToken(repeatLeadId, now.getTime() + VERIFICATION_TTL_MS,
-      false, secret, mailLocale);
+    // The cell stays as it is until this link is confirmed. An explicit
+    // decline is a new opt-out. An explicit grant is a new opt-in only when
+    // the cell is empty or the grant is still uncommitted, and the row is
+    // not already unsubscribed or suppressed. A stored decline has no
+    // resubscribe in this flow. A legacy resend mints no marketing bit.
+    const storedKind = parseEmailMarketingConsent(existing.emailMarketingConsent);
+    const freshOptIn =
+      input.emailMarketingConsent === true &&
+      !rowOptedOut(existing) &&
+      (storedKind === "absent" || storedKind === "pending-granted");
+    const optOut = input.emailMarketingConsent === false;
+    const scopedChoice = freshOptIn ? true : optOut ? false : undefined;
+    const repeatExpiresMs = now.getTime() + VERIFICATION_TTL_MS;
+    const token = createVerificationToken(
+      repeatLeadId,
+      repeatExpiresMs,
+      false,
+      secret,
+      mailLocale,
+      scopedChoice,
+    );
+    const signedExpiry = new Date(Math.floor(repeatExpiresMs / 1000) * 1000).toISOString();
     await store.noteVerificationSend(existing.pageId, { sends: existing.sends + 1, sentAt: now.toISOString(),
-      ...(!isLeadId(existing.leadId) ? {leadId:repeatLeadId} : {}) });
+      ...(!isLeadId(existing.leadId) ? {leadId:repeatLeadId} : {}),
+      ...(scopedChoice !== undefined ? { expiresAt: signedExpiry } : {}) });
     const fresh = await store.reread(existing.pageId);
     if (!fresh || fresh.status === "unsubscribed" || fresh.leadId !== repeatLeadId)
       return floor(pendingResponse(decoyHandle()));
@@ -628,12 +672,40 @@ export async function requestVerificationService(
       : newSignupCountry(input, now).signupCountry;
     const countryFill =
       observed?.countrySource === SIGNUP_COUNTRY_SOURCE_VERCEL ? observed : undefined;
+    if (typeof input.emailMarketingConsent === "boolean") {
+      // Persist the choice before rotating the lead id. A missed write must
+      // not kill the previous link or leave a historic blank that a later
+      // path could confirm.
+      try {
+        await syncEmailMarketingIntent(
+          store,
+          existing.pageId,
+          input.emailMarketingConsent,
+          existing,
+        );
+        const storedConsent = await store.reread(existing.pageId);
+        const storedKind = parseEmailMarketingConsent(storedConsent?.emailMarketingConsent);
+        const pending = pendingEmailMarketingConsent(input.emailMarketingConsent);
+        const held =
+          storedConsent?.emailMarketingConsent === pending ||
+          storedKind === "granted" ||
+          storedKind === "declined" ||
+          storedKind === "unrecognised";
+        if (!held) throw new EmailMarketingConsentUnstored();
+      } catch (error) {
+        if (error instanceof EmailMarketingConsentUnstored) throw error;
+        throw new EmailMarketingConsentUnstored();
+      }
+    }
     await store.startAttempt(existing.pageId, {
       leadId,
       expiresAt,
       sends: existing.sends + 1,
       ...(countryFill ? { signupCountry: countryFill } : {}),
     });
+    if (typeof input.emailMarketingConsent !== "boolean") {
+      await syncEmailMarketingIntent(store, existing.pageId, undefined, existing);
+    }
     record = existing;
   } else {
     record = await store.createPending({
@@ -657,6 +729,9 @@ export async function requestVerificationService(
         : MEASUREMENT_CONSENT_WITHHELD,
       ...newRowIdentity(input),
       ...pressOutboxField(input, now.toISOString(), input.suspect, env),
+      ...(typeof input.emailMarketingConsent === "boolean"
+        ? { emailMarketingConsent: pendingEmailMarketingConsent(input.emailMarketingConsent) }
+        : {}),
     });
     if (
       compatibility &&
@@ -702,12 +777,24 @@ export async function requestVerificationService(
     }
   }
 
+  let marketingChoice =
+    typeof input.emailMarketingConsent === "boolean" ? input.emailMarketingConsent : undefined;
+  if (typeof marketingChoice !== "boolean" && existing) {
+    try {
+      const freshConsent = await store.reread(record.pageId);
+      const carried = attemptEmailMarketingConsent(freshConsent?.emailMarketingConsent);
+      if (typeof carried === "boolean") marketingChoice = carried;
+    } catch {
+      // A missed reread does not invent a choice. Confirmation still reads the cell.
+    }
+  }
   const token = createVerificationToken(
     leadId,
     now.getTime() + VERIFICATION_TTL_MS,
     measurementOpen,
     secret,
     mailLocale,
+    marketingChoice,
   );
 
   // The attempt row is already durable. `Verification sent` is written only
@@ -755,6 +842,128 @@ export async function requestVerificationService(
  * un-confirms a confirmed address: `Welcome email` simply stays empty and the
  * next confirmation of the same link tries again.
  */
+/**
+ * Writes a pending choice after a new attempt. An omitted choice leaves a
+ * pending cell in place, so a later signed confirmation of that attempt
+ * still has the refusal or the grant. A verified row and a durable or
+ * unreadable cell are left alone: an anonymous submit is not proof.
+ */
+async function syncEmailMarketingIntent(
+  store: LeadStore,
+  pageId: string,
+  choice: boolean | undefined,
+  prior: LeadRecord | undefined,
+): Promise<void> {
+  if (!store.recordEmailMarketingConsent) return;
+  if (prior && (prior.status === "verified" || prior.emailVerified)) return;
+  if (typeof choice !== "boolean") return;
+  const fresh = await store.reread(pageId);
+  if (!fresh || fresh.status === "verified" || fresh.emailVerified) return;
+  const kind = parseEmailMarketingConsent(fresh.emailMarketingConsent);
+  if (kind === "granted" || kind === "declined" || kind === "unrecognised") return;
+  const next = pendingEmailMarketingConsent(choice);
+  if (fresh.emailMarketingConsent === next) return;
+  await store.recordEmailMarketingConsent(pageId, next);
+}
+
+function signedExpiryMatches(stored: string | undefined, tokenExpiresAtMs: number): boolean {
+  const storedMs = stored ? Date.parse(stored) : Number.NaN;
+  if (!Number.isFinite(storedMs) || !Number.isFinite(tokenExpiresAtMs)) return false;
+  return Math.floor(storedMs / 1000) === Math.floor(tokenExpiresAtMs / 1000);
+}
+
+/** Writes a durable choice and reads it back. A miss is not a confirmation. */
+async function writeDurableMarketingConsent(
+  store: LeadStore,
+  pageId: string,
+  choice: boolean,
+): Promise<string> {
+  if (!store.recordEmailMarketingConsent) throw new EmailMarketingConsentUnstored();
+  const value = durableEmailMarketingConsent(choice);
+  await store.recordEmailMarketingConsent(pageId, value);
+  const fresh = await store.reread(pageId);
+  if (fresh?.emailMarketingConsent !== value) throw new EmailMarketingConsentUnstored();
+  return value;
+}
+
+/**
+ * Promotes the attempt's choice to a durable cell before the row is marked
+ * verified. A signed bit wins over a pending cell from the same attempt.
+ * A durable or unreadable cell is kept. An older link with no bit preserves
+ * a pending refusal and does not commit a pending grant. A choice that
+ * cannot be stored throws, so the caller does not acknowledge confirmation.
+ */
+async function commitEmailMarketingConsent(
+  record: LeadRecord,
+  tokenChoice: boolean | undefined,
+  store: LeadStore,
+): Promise<string | undefined> {
+  const storedKind = parseEmailMarketingConsent(record.emailMarketingConsent);
+  if (storedKind === "granted" || storedKind === "declined" || storedKind === "unrecognised") {
+    return record.emailMarketingConsent;
+  }
+  if (typeof tokenChoice !== "boolean" && storedKind === "pending-granted") {
+    return record.emailMarketingConsent;
+  }
+  const next =
+    typeof tokenChoice === "boolean"
+      ? durableEmailMarketingConsent(tokenChoice)
+      : promotedEmailMarketingConsent(record.emailMarketingConsent);
+  if (!next) return record.emailMarketingConsent;
+  if (!store.recordEmailMarketingConsent) throw new EmailMarketingConsentUnstored();
+  try {
+    const fresh = await store.reread(record.pageId);
+    if (!fresh) throw new EmailMarketingConsentUnstored();
+    if (fresh.status === "verified" || fresh.emailVerified) return fresh.emailMarketingConsent;
+    const freshKind = parseEmailMarketingConsent(fresh.emailMarketingConsent);
+    if (freshKind === "granted" || freshKind === "declined" || freshKind === "unrecognised") {
+      return fresh.emailMarketingConsent;
+    }
+    if (typeof tokenChoice !== "boolean" && freshKind === "pending-granted") {
+      return fresh.emailMarketingConsent;
+    }
+    const freshNext =
+      typeof tokenChoice === "boolean"
+        ? durableEmailMarketingConsent(tokenChoice)
+        : (promotedEmailMarketingConsent(fresh.emailMarketingConsent) ?? next);
+    if (!freshNext) return fresh.emailMarketingConsent;
+    await store.recordEmailMarketingConsent(record.pageId, freshNext);
+    const stored = await store.reread(record.pageId);
+    if (stored?.emailMarketingConsent !== freshNext) throw new EmailMarketingConsentUnstored();
+    return freshNext;
+  } catch (error) {
+    if (error instanceof EmailMarketingConsentUnstored) throw error;
+    throw new EmailMarketingConsentUnstored();
+  }
+}
+
+/**
+ * A verified owner's later link may change the cell only when it is the
+ * latest one we issued. An explicit decline replaces a grant or an empty
+ * cell. An explicit grant commits an empty historic cell or a still-pending
+ * grant. A stored decline, an unreadable cell, and a global unsubscribe
+ * stay. A bit-less reconfirmation never reaches the write.
+ */
+async function applyReturningConsent(
+  record: LeadRecord,
+  tokenChoice: boolean | undefined,
+  tokenExpiresAtMs: number,
+  store: LeadStore,
+): Promise<string | undefined> {
+  if (typeof tokenChoice !== "boolean") return undefined;
+  if (!signedExpiryMatches(record.expiresAt, tokenExpiresAtMs)) return undefined;
+  const kind = parseEmailMarketingConsent(record.emailMarketingConsent);
+  if (tokenChoice === false) {
+    if (kind === "declined" || kind === "unrecognised") return undefined;
+    return writeDurableMarketingConsent(store, record.pageId, false);
+  }
+  if (rowOptedOut(record)) return undefined;
+  if (kind === "absent" || kind === "pending-granted") {
+    return writeDurableMarketingConsent(store, record.pageId, true);
+  }
+  return undefined;
+}
+
 async function scheduleWelcome(
   record: LeadRecord,
   dependencies: ServiceDependencies,
@@ -763,9 +972,15 @@ async function scheduleWelcome(
 ): Promise<void> {
   // Dedicated QA aliases skip delayed mail. The owner's primary inbox receives it.
   if (/^jay\+wdtest-[a-z0-9_-]+@diveroid\.com$/i.test(record.email.trim())) return;
+  // This row's own cell. Checked before any address lookup so the legacy
+  // welcome, with Buddy Invite off, still does not read other rows.
+  if (!marketingSendAllowed(record.emailMarketingConsent)) return;
   // Already handed over, no link to give, or the same abuse signals that
   // disqualify a conversion — an invite link is exactly what a farmer wants.
   if (record.welcomeAt || !record.refCode || conversionBlocked(record.flags)) return;
+  // A stored id, a finished cancel, or an untracked historical date already
+  // accounts for this welcome. A second send would be a second message.
+  if (parseWelcomeSchedule(record.welcomeSchedule).kind !== "absent") return;
 
   const env = (dependencies.env ?? process.env) as TokenEnvironment &
     Record<string, string | undefined>;
@@ -805,8 +1020,10 @@ async function scheduleWelcome(
   }
   const delay = guideLinks ? BUDDY_GUIDE_DELAY_MS : WELCOME_DELAY_MS;
   const scheduledAt = new Date(now.getTime() + delay).toISOString();
+  let acceptedId = "";
+  let idStored = false;
   try {
-    await dependencies.mailer.sendWelcome({
+    const accepted = await dependencies.mailer.sendWelcome({
       to: record.email,
       refCode: record.refCode,
       leadId: record.leadId,
@@ -817,9 +1034,177 @@ async function scheduleWelcome(
       ...(guideLinks && shareCode ? { shareCode } : {}),
       ...(guideLinks && record.signupCountry ? { signupCountry: record.signupCountry } : {}),
     });
-    await dependencies.store.markWelcomeScheduled(record.pageId, { scheduledAt });
+    const providerId = typeof accepted?.id === "string" ? accepted.id : "";
+    if (!isWelcomeProviderId(providerId)) {
+      // A double, or a success we cannot name, still counts as handed over.
+      // Recording the date blocks a second send. A later decline has no id.
+      await dependencies.store.markWelcomeScheduled(record.pageId, { scheduledAt }).catch(() => {});
+      return;
+    }
+    acceptedId = providerId;
+    idStored = await persistWelcomeSchedule(
+      record.pageId,
+      scheduledAt,
+      providerId,
+      dependencies,
+    );
+    if (!idStored) {
+      // The date fence stays. The id did not, so a later decline could not
+      // name this message. Cancel it now, while this call still holds the id.
+      await cancelUnstoredWelcome(record.pageId, providerId, dependencies);
+      return;
+    }
+    await cancelWelcomeAfterRefusal(record.pageId, providerId, dependencies);
   } catch {
-    // Best effort by design. The confirmation already succeeded.
+    // Confirmation already succeeded. Do not send a replacement. An id that
+    // was accepted and not confirmed stored is cancelled from this call.
+    if (acceptedId && !idStored) {
+      await cancelUnstoredWelcome(record.pageId, acceptedId, dependencies).catch(() => {});
+    }
+  }
+}
+
+/**
+ * Writes the date and the provider id. True only when a following read shows
+ * that same id. A missing column, a failed write, or a failed read is false:
+ * the date is kept when this call can still write it, and the caller cancels.
+ */
+async function persistWelcomeSchedule(
+  pageId: string,
+  scheduledAt: string,
+  providerId: string,
+  dependencies: ServiceDependencies,
+): Promise<boolean> {
+  try {
+    await dependencies.store.markWelcomeScheduled(pageId, { scheduledAt, providerId });
+  } catch (error) {
+    if (!(error instanceof WelcomeScheduleUnstored)) {
+      await dependencies.store.markWelcomeScheduled(pageId, { scheduledAt }).catch(() => {});
+    }
+    return false;
+  }
+  try {
+    const fresh = await dependencies.store.reread(pageId);
+    const parsed = parseWelcomeSchedule(fresh?.welcomeSchedule);
+    return parsed.kind === "scheduled" && parsed.id === providerId;
+  } catch {
+    return false;
+  }
+}
+
+/** Cancels one just-accepted welcome whose id was not confirmed stored. */
+async function cancelUnstoredWelcome(
+  pageId: string,
+  id: string,
+  dependencies: ServiceDependencies,
+): Promise<void> {
+  const mailer = dependencies.mailer;
+  let outcome: "cancelled" | "settled" | "uncertain" = "uncertain";
+  if (mailer.cancelScheduledWelcome) {
+    try {
+      const result = await mailer.cancelScheduledWelcome(id);
+      if (
+        result?.id === id &&
+        (result.outcome === "cancelled" || result.outcome === "settled" || result.outcome === "uncertain")
+      ) {
+        outcome = result.outcome;
+      }
+    } catch {
+      outcome = "uncertain";
+    }
+  }
+  if (outcome === "uncertain") {
+    console.error("[watchdive] welcome_cancel_uncertain", {
+      provider: "resend",
+      operation: "welcome_cancel",
+      outcome: "uncertain",
+      reason: "id_unstored",
+    });
+  }
+  await rememberWelcomeSchedule(pageId, welcomeScheduleCell(outcome, id), dependencies);
+}
+
+async function cancelWelcomeAfterRefusal(
+  pageId: string,
+  id: string,
+  dependencies: ServiceDependencies,
+): Promise<void> {
+  const fresh = await dependencies.store.reread(pageId).catch(() => undefined);
+  if (!fresh || !explicitMarketingRefusal(fresh.emailMarketingConsent)) return;
+  const parsed = parseWelcomeSchedule(fresh.welcomeSchedule);
+  if (parsed.kind === "scheduled" || parsed.kind === "uncertain") {
+    await releaseScheduledWelcome(fresh, dependencies);
+    return;
+  }
+  if (welcomeScheduleTerminal(parsed.kind)) return;
+  await cancelHeldWelcome(fresh, id, dependencies);
+}
+
+/**
+ * Stops the welcome this row owns after a proven marketing refusal.
+ * A missing id on a row that only has the old date is recorded as untracked
+ * and is not looked up. A duplicate row is left alone so a copied id cannot
+ * cancel the source message. Provider uncertainty stays on the cell and does
+ * not change the refusal.
+ */
+async function releaseScheduledWelcome(
+  record: LeadRecord,
+  dependencies: ServiceDependencies,
+): Promise<void> {
+  if (record.duplicate) return;
+  if (!explicitMarketingRefusal(record.emailMarketingConsent)) return;
+  const parsed = parseWelcomeSchedule(record.welcomeSchedule);
+  if (welcomeScheduleTerminal(parsed.kind) || parsed.kind === "unrecognised") return;
+  if ((parsed.kind === "scheduled" || parsed.kind === "uncertain") && parsed.id) {
+    await cancelHeldWelcome(record, parsed.id, dependencies);
+    return;
+  }
+  if (parsed.kind === "absent" && record.welcomeAt) {
+    await rememberWelcomeSchedule(record.pageId, WELCOME_SCHEDULE_UNTRACKED, dependencies);
+  }
+}
+
+async function cancelHeldWelcome(
+  record: LeadRecord,
+  id: string,
+  dependencies: ServiceDependencies,
+): Promise<void> {
+  const mailer = dependencies.mailer;
+  if (!mailer.cancelScheduledWelcome) {
+    await rememberWelcomeSchedule(record.pageId, welcomeScheduleCell("uncertain", id), dependencies);
+    return;
+  }
+  let outcome: "cancelled" | "settled" | "uncertain" = "uncertain";
+  try {
+    // Call on the mailer. A detached method loses `this` and would look like
+    // a provider failure, leaving a cancel that never reached Resend.
+    const result = await mailer.cancelScheduledWelcome(id);
+    if (
+      result?.id === id &&
+      (result.outcome === "cancelled" || result.outcome === "settled" || result.outcome === "uncertain")
+    ) {
+      outcome = result.outcome;
+    }
+  } catch {
+    outcome = "uncertain";
+  }
+  await rememberWelcomeSchedule(record.pageId, welcomeScheduleCell(outcome, id), dependencies);
+}
+
+async function rememberWelcomeSchedule(
+  pageId: string,
+  value: string,
+  dependencies: ServiceDependencies,
+): Promise<void> {
+  const store = dependencies.store;
+  if (!store.recordWelcomeSchedule) return;
+  try {
+    const current = parseWelcomeSchedule((await store.reread(pageId))?.welcomeSchedule);
+    if (welcomeScheduleTerminal(current.kind)) return;
+    await store.recordWelcomeSchedule(pageId, value);
+  } catch {
+    // The refusal is already stored. The previous cell remains, so a later
+    // confirmation can retry a cancel that is still scheduled or uncertain.
   }
 }
 
@@ -835,7 +1220,10 @@ async function addressOptedOut(record: LeadRecord, store: LeadStore): Promise<bo
   const key = optOutAddressKey(record.email);
   const rows = await store.listByAddress(canonicalEmail(record.email), record.email);
   return rows.some(
-    (row) => Boolean(row.email) && optOutAddressKey(row.email) === key && rowOptedOut(row),
+    (row) =>
+      Boolean(row.email) &&
+      optOutAddressKey(row.email) === key &&
+      (rowOptedOut(row) || explicitMarketingRefusal(row.emailMarketingConsent)),
   );
 }
 
@@ -888,6 +1276,17 @@ export async function completeSocialVerification(
   const secret = requireSecret(dependencies.env ?? process.env);
   const metaEventId = deterministicMetaEventId(fresh.leadId, secret);
   const verifiedAt = now.toISOString();
+  let emailMarketingConsent: string | undefined;
+  try {
+    emailMarketingConsent = await commitEmailMarketingConsent(fresh, undefined, dependencies.store);
+  } catch (error) {
+    // A pending refusal is already a hold. Social verification may finish.
+    // Anything else, including a grant that could not be stored, stops here.
+    if (!(error instanceof EmailMarketingConsentUnstored) || !explicitMarketingRefusal(fresh.emailMarketingConsent)) {
+      throw error;
+    }
+    emailMarketingConsent = fresh.emailMarketingConsent;
+  }
   await dependencies.store.markVerified(fresh.pageId, { verifiedAt, metaEventId });
   await recordStageVerified(fresh.email, verifiedAt, "oauth");
   await sendConversions(
@@ -899,7 +1298,12 @@ export async function completeSocialVerification(
     secret,
   );
   await scheduleWelcome(
-    { ...fresh, emailVerified: true, status: "verified" },
+    {
+      ...fresh,
+      emailVerified: true,
+      status: "verified",
+      ...(emailMarketingConsent ? { emailMarketingConsent } : {}),
+    },
     dependencies,
     now,
     welcomeLocale(fresh),
@@ -1018,6 +1422,7 @@ export async function confirmVerificationService(
   const metaEventId = deterministicMetaEventId(parsed.leadId, secret);
 
   const alreadyVerified = record.emailVerified || record.status === "verified";
+  let confirmed = record;
   if (!alreadyVerified) {
     // Notion is the authority on the attempt window, not the signed expiry.
     const expiresAt = record.expiresAt ? Date.parse(record.expiresAt) : Number.NaN;
@@ -1031,13 +1436,49 @@ export async function confirmVerificationService(
       };
     }
 
+    const emailMarketingConsent = await commitEmailMarketingConsent(
+      record,
+      parsed.emailMarketingConsent,
+      dependencies.store,
+    );
     await dependencies.store.markVerified(record.pageId, {
       verifiedAt: now.toISOString(),
       metaEventId,
     });
+    confirmed = {
+      ...record,
+      ...(emailMarketingConsent ? { emailMarketingConsent } : {}),
+    };
+  } else {
+    const emailMarketingConsent = await applyReturningConsent(
+      record,
+      parsed.emailMarketingConsent,
+      parsed.expiresAtMs,
+      dependencies.store,
+    );
+    if (emailMarketingConsent) {
+      confirmed = { ...record, emailMarketingConsent };
+    }
+    const refusal = explicitMarketingRefusal(emailMarketingConsent ?? confirmed.emailMarketingConsent);
+    if (refusal) {
+      try {
+        const fresh = await dependencies.store.reread(record.pageId);
+        const row = fresh
+          ? {
+              ...fresh,
+              ...(emailMarketingConsent ? { emailMarketingConsent } : {}),
+              welcomeSchedule: fresh.welcomeSchedule ?? record.welcomeSchedule,
+              welcomeAt: fresh.welcomeAt ?? record.welcomeAt,
+            }
+          : confirmed;
+        await releaseScheduledWelcome(row, dependencies);
+      } catch {
+        // The decline is already stored. A later confirmation retries.
+      }
+    }
   }
   const verified = {
-    ...record,
+    ...confirmed,
     emailVerified: true,
     status: "verified" as const,
     ...(alreadyVerified ? {} : { verifiedAt: now.toISOString(), metaEventId }),

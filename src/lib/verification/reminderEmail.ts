@@ -52,10 +52,10 @@ export type ReminderEmail = {
 export const REMINDER_EMAIL_COPY = {
   en: {
     subject: "WatchDive: Forgot to confirm your email?",
-    preheader: "Confirm your email to complete your signup for WatchDive launch updates.",
+    preheader: "Please confirm the email address you entered on WatchDive.",
     headline: "Forgot to confirm\nyour email?",
-    received: "Confirm your email to complete your signup for WatchDive launch updates.",
-    instruction: "Click the button below to finish signing up.",
+    received: "Please confirm the email address you entered on WatchDive.",
+    instruction: "Click the button below to confirm your address.",
     button: "Confirm my email",
     fallback: "If the button does not open, paste this address into your browser:",
     once: "This is the only reminder we send.",
@@ -113,11 +113,11 @@ export const REMINDER_EMAIL_COPY = {
   es: {
     subject: "WatchDive: ¿Olvidaste confirmar tu correo?",
     preheader:
-      "Debes confirmar tu correo para completar tu suscripción a los avisos de lanzamiento de WatchDive.",
+      "Confirma la dirección de correo que introdujiste en WatchDive.",
     headline: "¿Olvidaste confirmar\ntu correo?",
     received:
-      "Debes confirmar tu correo para completar tu suscripción a los avisos de lanzamiento de WatchDive.",
-    instruction: "Pulsa el botón de abajo para completar tu suscripción.",
+      "Confirma la dirección de correo que introdujiste en WatchDive.",
+    instruction: "Pulsa el botón de abajo para confirmar tu dirección.",
     button: "Confirmar mi correo",
     fallback: "Si el botón no se abre, pega esta dirección en el navegador:",
     once: "Este es el único recordatorio que enviamos.",
@@ -127,11 +127,11 @@ export const REMINDER_EMAIL_COPY = {
   fr: {
     subject: "WatchDive : avez-vous oublié de confirmer votre e-mail ?",
     preheader:
-      "Vous devez confirmer votre adresse e-mail pour finaliser votre inscription aux annonces de lancement de WatchDive.",
+      "Veuillez confirmer l’adresse e-mail que vous avez saisie sur WatchDive.",
     headline: "Vous avez oublié de\nconfirmer votre e-mail ?",
     received:
-      "Vous devez confirmer votre adresse e-mail pour finaliser votre inscription aux annonces de lancement de WatchDive.",
-    instruction: "Cliquez sur le bouton ci-dessous pour finaliser votre inscription.",
+      "Veuillez confirmer l’adresse e-mail que vous avez saisie sur WatchDive.",
+    instruction: "Cliquez sur le bouton ci-dessous pour confirmer votre adresse.",
     button: "Confirmer mon e-mail",
     fallback: "Si le bouton ne s’ouvre pas, collez cette adresse dans votre navigateur :",
     once: "Ceci est le seul rappel que nous envoyons.",
@@ -181,11 +181,11 @@ export const REMINDER_EMAIL_COPY = {
   it: {
     subject: "WatchDive: hai dimenticato di confermare la tua email?",
     preheader:
-      "Conferma la tua email per completare l’iscrizione alle novità sul lancio di WatchDive.",
+      "Conferma l’indirizzo email che hai inserito su WatchDive.",
     headline: "Hai dimenticato di\nconfermare la tua email?",
     received:
-      "Conferma la tua email per completare l’iscrizione alle novità sul lancio di WatchDive.",
-    instruction: "Premi il pulsante qui sotto per completare l’iscrizione.",
+      "Conferma l’indirizzo email che hai inserito su WatchDive.",
+    instruction: "Premi il pulsante qui sotto per confermare il tuo indirizzo.",
     button: "Conferma la mia email",
     fallback: "Se il pulsante non si apre, incolla questo indirizzo nel browser:",
     once: "Questo è l’unico promemoria che inviamo.",

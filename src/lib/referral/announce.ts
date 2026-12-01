@@ -1,6 +1,15 @@
 import { createHash } from "node:crypto";
 import { normalizeRefCode } from "./eligibility.ts";
-import { optedOutAddresses, optOutAddressKey, rowOptedOut } from "./notices.ts";
+import {
+  marketingDeclinedAddresses,
+  optedOutAddresses,
+  optOutAddressKey,
+  rowOptedOut,
+} from "./notices.ts";
+import {
+  explicitMarketingRefusal,
+  uncommittedMarketingGrant,
+} from "../verification/emailMarketingConsent.ts";
 import { REFERRAL_PROGRAM_ID, referralProgramEnabled } from "./program.ts";
 import { DEFAULT_LOCALE, localeFromPathname, matchLocale, type Locale } from "../i18n/locale.ts";
 // The announcement IS the welcome guide: one renderer, one footer, one set of
@@ -36,6 +45,8 @@ export type AnnounceRow = {
   /** Raw opt-out cells (`unsubscribed …` markers). */
   launchMail?: string;
   reservationMail?: string;
+  /** Raw `Email marketing consent`. Absent when the cell is empty. */
+  emailMarketingConsent?: string;
 };
 
 export type SkipReason =
@@ -51,7 +62,9 @@ export type SkipReason =
   | "no_opt_out"
   | "unsubscribed_address"
   | "duplicate_address"
-  | "not_selected";
+  | "not_selected"
+  | "marketing_declined"
+  | "marketing_uncommitted";
 
 /** Null means eligible. `ignoreRelease` is only for the --only self-test. */
 export function announceSkipReason(
@@ -60,6 +73,8 @@ export function announceSkipReason(
   ignoreRelease = false,
 ): SkipReason | null {
   if (rowOptedOut(row)) return "unsubscribed";
+  if (explicitMarketingRefusal(row.emailMarketingConsent)) return "marketing_declined";
+  if (uncommittedMarketingGrant(row.emailMarketingConsent)) return "marketing_uncommitted";
   if (row.status !== "verified" || !row.emailVerified) return "not_verified";
   if (row.suspect) return "suspect";
   if (conversionBlocked(row.flags ?? [])) return "blocked_flag";
@@ -190,6 +205,7 @@ export async function runAnnounce(options: AnnounceOptions, deps: AnnounceDeps):
   const queue: { row: AnnounceRow; locale: Locale; key: string }[] = [];
   // An opt-out on any row of an address holds every row of it.
   const optedOut = optedOutAddresses(deps.rows);
+  const marketingHeld = marketingDeclinedAddresses(deps.rows);
   // One announcement per address, not one per row of a repeat sign-up.
   const queuedAddresses = new Set<string>();
   // Markers cover every duplicate row of an inbox, including ineligible rows.
@@ -210,6 +226,10 @@ export async function runAnnounce(options: AnnounceOptions, deps: AnnounceDeps):
     }
     if (optedOut.has(optOutAddressKey(row.email))) {
       result.skipped.unsubscribed_address = (result.skipped.unsubscribed_address ?? 0) + 1;
+      continue;
+    }
+    if (marketingHeld.has(optOutAddressKey(row.email))) {
+      result.skipped.marketing_declined = (result.skipped.marketing_declined ?? 0) + 1;
       continue;
     }
     if (queuedAddresses.has(optOutAddressKey(row.email))) {

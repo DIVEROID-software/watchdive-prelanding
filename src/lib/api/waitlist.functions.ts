@@ -294,6 +294,9 @@ export const joinWaitlist = createServerFn({ method: "POST" })
       // The browser's measurement choice, captured now and carried signed
       // through the token so the confirming browser cannot widen it.
       measurementConsent: z.boolean().default(false),
+      // Optional so an already-open marketing tab keeps historic eligibility.
+      // Preview always sends a boolean. A present boolean is the person's choice.
+      emailMarketingConsent: z.boolean().optional(),
       // Email and confirmation-page language. It is signed into the
       // verification token rather than added to the CRM schema. Defaulting to
       // English keeps older clients and already-open tabs compatible.
@@ -451,6 +454,9 @@ export const joinWaitlist = createServerFn({ method: "POST" })
           flags,
           suspect: flags.length > 0,
           measurementConsent: data.measurementConsent,
+          ...(typeof data.emailMarketingConsent === "boolean"
+            ? { emailMarketingConsent: data.emailMarketingConsent }
+            : {}),
           googleClientId: data.googleClientId,
           // Kept with the lead only when measurement was allowed, so the
           // confirmation — usually opened in a mail app — can name the click.

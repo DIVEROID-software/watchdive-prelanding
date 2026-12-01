@@ -37,3 +37,31 @@ test('binding uses Stripe customer email, does not mutate session or claim email
 test('session status requires browser proof and does not reveal payment to another browser',async()=>{
  const res=await handleDirectReservation(request({action:'status',nonce,sessionId:'cs_test_someoneelse'}),{env,fetchImpl:async()=>Response.json({id:'cs_test_someoneelse',status:'open',payment_status:'unpaid',amount_total:300,currency:'usd',mode:'payment',metadata:{entry_flow:DIRECT_FLOW,browser_proof:'b'.repeat(64)},expires_at:2000000000,created:1800000000,livemode:false})});assert.equal(res.status,404);
 });
+
+test('a localized guest retry preserves the first hosted language, fee, return URLs and idempotency key',async()=>{
+  const f = fake();
+  for (const locale of ['it','fr']) {
+    const body = { ...payload, nonce: `v2:it:${nonce}`, locale };
+    const result = await handleDirectReservation(request(body), { env, fetchImpl: f.fetchImpl });
+    assert.equal(result.status, 200);
+  }
+  const creates = f.calls.filter(({url}) => url.endsWith('/checkout/sessions'));
+  assert.equal(creates.length, 2);
+  assert.equal(creates[0].params.toString(), creates[1].params.toString());
+  assert.equal(creates[0].key, creates[1].key);
+  assert.match(creates[0].key ?? '', /^wd_direct_v2_/);
+  const params = creates[0].params;
+  assert.equal(params.get('locale'), 'it');
+  assert.equal(params.get('line_items[0][price_data][product_data][name]'), 'Quota di prenotazione WatchDive');
+  assert.equal(params.get('metadata[mail_locale]'), 'it');
+  assert.equal(params.get('line_items[0][price_data][unit_amount]'), '300');
+  assert.match(params.get('success_url') ?? '', /lang=it&session_id=\{CHECKOUT_SESSION_ID\}/);
+  assert.match(params.get('cancel_url') ?? '', /lang=it&canceled=1/);
+
+  const legacy = fake();
+  await handleDirectReservation(request({...payload,locale:'it'}),{env,fetchImpl:legacy.fetchImpl});
+  const first = legacy.calls[0];
+  assert.match(first.key ?? '', /^wd_direct_v1_/);
+  assert.equal(first.params.has('locale'), false);
+  assert.equal(first.params.get('success_url'), origin+'/reservation?direct=1&session_id={CHECKOUT_SESSION_ID}');
+});

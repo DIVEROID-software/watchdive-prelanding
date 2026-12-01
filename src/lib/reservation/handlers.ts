@@ -9,13 +9,15 @@ import {
   reservationEmailHash,
   startReservationCheckout,
 } from "./checkout.ts";
-import { TERMS_VERSION } from "./constants.ts";
+import { ENV_PUBLIC_ORIGIN, TERMS_VERSION } from "./constants.ts";
 import {
   readReservationConfig,
   type EnvSource,
   type ReservationConfigResult,
 } from "./config.ts";
 import { verifyReservationInvite, type ReservationInvite } from "./invite.ts";
+import { deliverPaidReservationGuide, sessionForPaidGuide } from "./paidGuide.ts";
+import { parsePaidGuideLocale } from "./paidGuideLocale.ts";
 import {
   createReservationNotionMirror,
   readReservationNotionMirrorConfig,
@@ -223,6 +225,7 @@ export async function handleReservationCheckout(
     termsVersion?: unknown;
     measurementConsent?: unknown;
     googleClientId?: unknown;
+    locale?: unknown;
   };
   if (typeof body.inviteToken !== "string") return json(400, { error: "invalid_invite" });
   if (body.acceptedTerms !== true || body.termsVersion !== TERMS_VERSION) {
@@ -277,6 +280,7 @@ export async function handleReservationCheckout(
       config: config.value,
       stripe: stripeFor(config.value.secretKey, config.value.livemode, deps),
       nowMs,
+      mailLocale: parsePaidGuideLocale(body.locale),
     });
     if (decision.kind === "url") {
       if (!isHostedCheckoutUrl(decision.url)) return json(502, { error: "stripe_contract_mismatch" });
@@ -396,16 +400,31 @@ export async function handleReservationWebhook(
   if (Buffer.byteLength(rawBody, "utf8") > 1_000_000) {
     return json(413, { error: "payload_too_large" });
   }
+  const stripe = stripeFor(config.value.secretKey, config.value.livemode, deps);
   try {
     const result = await processReservationWebhook({
       rawBody,
       signatureHeader: request.headers.get("stripe-signature"),
       config: config.value,
-      stripe: stripeFor(config.value.secretKey, config.value.livemode, deps),
+      stripe,
       nowMs: deps.nowMs ?? Date.now(),
       mirror: reservationMirror(deps),
       onPaidSnapshot: (snapshot, email) => deliverPaidSnapshot(deps, snapshot, email),
       measure: (deps.measurement ?? reservationMeasurement(envOf(deps), deps.fetchImpl))?.completed,
+      paidGuide: ({ snapshot, rawEmail, inspected, eventType, eventObjectId, chargeCreated }) =>
+        deliverPaidReservationGuide({
+          env: envOf(deps),
+          fetchImpl: deps.fetchImpl,
+          stripe,
+          snapshot,
+          session: sessionForPaidGuide(inspected, snapshot),
+          to: rawEmail,
+          origin: envOf(deps)[ENV_PUBLIC_ORIGIN] ?? null,
+          nowMs: deps.nowMs ?? Date.now(),
+          eventType,
+          eventObjectId,
+          chargeCreated,
+        }),
     });
     return json(result.httpStatus, result.body);
   } catch (error) {

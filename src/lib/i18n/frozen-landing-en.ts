@@ -353,7 +353,7 @@ export const EN_FROZEN_LANDING_MESSAGES = {
     confirmButton: "Confirm my email",
     verifiedTitle: "Your waitlist email is confirmed",
     verifiedBody:
-      "You're on the list. We'll email you the Kickstarter link the moment the campaign opens in December.",
+      "If you chose to receive WatchDive launch emails, we'll send you the Kickstarter link when the campaign opens in December.",
     buddyTitle: "Bring a buddy",
     buddyBody: "Send your link to the divers who'd want this.",
     backHome: "Back to WatchDive",

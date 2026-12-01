@@ -29,6 +29,7 @@
 //
 // Kept free of path-alias imports so `npm test` can load it directly.
 import type { LeadRecord } from "./contracts.ts";
+import { attemptEmailMarketingConsent } from "./emailMarketingConsent.ts";
 import { reviewFlags, VERIFICATION_MAX_SENDS, VERIFICATION_TTL_MS } from "./contracts.ts";
 import { classifyDeliveryFailure, type VerificationMailer } from "./resend.ts";
 import {
@@ -338,10 +339,17 @@ export async function runVerificationReminders(
       const locale = reminderLocale(fresh);
       let outcome: string;
       try {
-        // The reminder link is minted without a consent bit, so opening it
-        // cannot grant measurement. Consent already stored on the row still
-        // converts at confirmation; a withdrawal on the row still blocks it.
-        const token = createVerificationToken(fresh.leadId, expiresAtMs, false, secret, locale);
+        // The reminder link carries no measurement grant. A pending marketing
+        // choice already stored for this attempt is repeated on the link so
+        // confirmation keeps that decline or grant. An empty cell stays v2.
+        const token = createVerificationToken(
+          fresh.leadId,
+          expiresAtMs,
+          false,
+          secret,
+          locale,
+          attemptEmailMarketingConsent(fresh.emailMarketingConsent),
+        );
         await dependencies.mailer.send({
           to: fresh.email,
           token,

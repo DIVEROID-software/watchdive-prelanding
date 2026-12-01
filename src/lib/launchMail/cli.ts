@@ -143,8 +143,8 @@ export async function main(
       return 2;
     }
     const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-    send = async (message: LaunchMessage) =>
-      deliver(config, fetch, sleep, message.idempotencyKey, "launch_mail", {
+    send = async (message: LaunchMessage) => {
+      await deliver(config, fetch, sleep, message.idempotencyKey, "launch_mail", {
         to: [message.to],
         subject: message.subject,
         html: message.html,
@@ -152,6 +152,7 @@ export async function main(
         headers: message.headers,
         tags: message.tags,
       });
+    };
     options.unsubscribeMailto = config.replyTo || "help@diveroid.com";
   }
 

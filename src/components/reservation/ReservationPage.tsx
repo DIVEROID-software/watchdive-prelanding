@@ -207,7 +207,7 @@ export function ReservationPage({ search }: { search: string }) {
     setSubmitting(true);
     setCheckoutError(false);
     setCheckoutConflict(false);
-    const result = await requestReservationCheckout(inviteToken);
+    const result = await requestReservationCheckout(inviteToken, fetch, view.locale);
     if (!result.ok) {
       submitLock.current.end();
       setSubmitting(false);

@@ -2,7 +2,9 @@
 //
 // Duplicate protection is a deterministic Idempotency-Key of
 // canonical-inbox + offer + spent attempt. The key does not include a lead
-// id or a token jti, and the Stripe parameters for that key do not either.
+// id, a token jti, or the page locale. A new session may carry the hosted
+// locale and localized product text. A different body for the same key is a
+// conflict, and the open session already stored is reused.
 // Customer and session lists are reads used to choose the attempt and to
 // reuse or expire sessions. They are not an atomic lock. An unknown Stripe
 // error does not advance the attempt. Notion is not a lock.
@@ -38,6 +40,13 @@ import {
 } from "./constants.ts";
 import type { EnabledReservationConfig } from "./config.ts";
 import { verifyReservationInvite, type ReservationInvite } from "./invite.ts";
+import { setHostedCheckoutLocale } from "./hostedLocale.ts";
+import {
+  META_MAIL_LOCALE,
+  META_PAID_GUIDE_ORIGIN,
+  PAID_GUIDE_ORIGIN,
+  type PaidGuideLocale,
+} from "./paidGuideLocale.ts";
 import {
   isIdempotencyConflict,
   type StripeApi,
@@ -70,7 +79,7 @@ export function reservationEmailHash(email: string): string {
   return createHash("sha256").update(`reservation-email:v1:${email}`).digest("hex");
 }
 
-/** One key per canonical inbox, offer, and spent attempt. Lead and jti are not inputs. */
+/** One key per canonical inbox, offer, and spent attempt. Lead, jti, and locale are not inputs. */
 export function reservationIdempotencyKey(emailSha256: string, attempt: number): string {
   return `wdres_v1_${emailSha256}_${RESERVATION_OFFER_VERSION}_a${attempt}`;
 }
@@ -370,15 +379,54 @@ async function createSession(
 }
 
 /**
- * Starts checkout or returns the existing open URL. Never creates a session
- * when this inbox already has a paid, refunded, partially refunded,
- * refund-pending, or disputed reservation for this offer.
+ * Writes a missing page locale and the paid-guide origin onto an open session.
+ * An existing mail_locale stays, so a later visit keeps the language recorded
+ * when the session was created. Hosted Stripe locale and product text are set
+ * only on create. Success and cancel URLs stay free of lang. A failed stamp
+ * does not block payment. A missing locale falls back to English at send time.
+ * A missing origin means a later settled charge is mailed only when its charge
+ * time is after the paid-guide cutover.
  */
+export async function stampMailLocale(
+  stripe: StripeApi,
+  session: StripeCheckoutSession,
+  locale: PaidGuideLocale | null,
+): Promise<void> {
+  if (session.status !== "open") return;
+  const metadata: Record<string, string> = {};
+  if (session.metadata[META_PAID_GUIDE_ORIGIN] !== PAID_GUIDE_ORIGIN) {
+    metadata[META_PAID_GUIDE_ORIGIN] = PAID_GUIDE_ORIGIN;
+  }
+  if (locale && !session.metadata[META_MAIL_LOCALE]) {
+    metadata[META_MAIL_LOCALE] = locale;
+  }
+  if (Object.keys(metadata).length === 0) return;
+  const update = stripe.updateCheckoutSessionMetadata;
+  if (!update) return;
+  try {
+    await update.call(stripe, session.id, metadata);
+  } catch {
+    console.error("[reservation] mail locale stamp failed");
+  }
+}
+
+async function decideOpenUrl(
+  stripe: StripeApi,
+  keeper: StripeCheckoutSession | null,
+  locale: PaidGuideLocale | null,
+): Promise<CheckoutDecision> {
+  if (!keeper || !isHostedCheckoutUrl(keeper.url)) return { kind: "in_progress" };
+  await stampMailLocale(stripe, keeper, locale);
+  return { kind: "url", url: keeper.url };
+}
+
 export async function startReservationCheckout(input: {
   inviteToken: string;
   config: EnabledReservationConfig;
   stripe: StripeApi;
   nowMs: number;
+  /** Page locale for a newly created hosted Checkout. An open session keeps its own. */
+  mailLocale?: PaidGuideLocale | null;
 }): Promise<CheckoutDecision> {
   const secret = input.config.tokenSecret;
   const origin = input.config.origin;
@@ -386,7 +434,14 @@ export async function startReservationCheckout(input: {
   const invite = verifyReservationInvite(input.inviteToken, secret, input.nowMs);
   if (!invite) return { kind: "invalid_invite" };
   try {
-    return await checkoutForInvite(invite, origin, input.config.livemode, input.stripe, input.nowMs);
+    return await checkoutForInvite(
+      invite,
+      origin,
+      input.config.livemode,
+      input.stripe,
+      input.nowMs,
+      input.mailLocale ?? null,
+    );
   } catch (error) {
     if (isIdempotencyConflict(error)) return { kind: "in_progress" };
     console.error(
@@ -412,12 +467,13 @@ async function afterConflict(
   email: string,
   livemode: boolean,
   nowMs: number,
+  locale: PaidGuideLocale | null,
 ): Promise<CheckoutDecision> {
   const again = await loadReservationState(stripe, email, livemode, nowMs);
   if (blockingError(again.snapshot.status)) return blockedDecision(stripe, again, nowMs);
   if (again.snapshot.status === "open") {
     const keeper = await collapseOpenSessions(stripe, again.inspected);
-    if (isHostedCheckoutUrl(keeper?.url)) return { kind: "url", url: keeper.url };
+    return decideOpenUrl(stripe, keeper, locale);
   }
   return { kind: "in_progress" };
 }
@@ -429,6 +485,7 @@ async function acceptCreated(
   origin: string,
   livemode: boolean,
   nowMs: number,
+  locale: PaidGuideLocale | null,
 ): Promise<CheckoutDecision> {
   if (!isHostedCheckoutUrl(created.url) || created.livemode !== livemode || created.status !== "open") {
     if (created.status === "open") await expireSessions(stripe, [created]);
@@ -452,8 +509,7 @@ async function acceptCreated(
   const refreshed = await loadReservationState(stripe, invite.email, livemode, nowMs);
   if (blockingError(refreshed.snapshot.status)) return blockedDecision(stripe, refreshed, nowMs);
   const keeper = await collapseOpenSessions(stripe, refreshed.inspected);
-  if (isHostedCheckoutUrl(keeper?.url)) return { kind: "url", url: keeper.url };
-  return { kind: "in_progress" };
+  return decideOpenUrl(stripe, keeper, locale);
 }
 
 async function checkoutForInvite(
@@ -462,6 +518,7 @@ async function checkoutForInvite(
   livemode: boolean,
   stripe: StripeApi,
   nowMs: number,
+  locale: PaidGuideLocale | null,
 ): Promise<CheckoutDecision> {
   const emailSha256 = reservationEmailHash(invite.email);
   let loaded = await loadReservationState(stripe, invite.email, livemode, nowMs);
@@ -488,8 +545,7 @@ async function checkoutForInvite(
 
   if (loaded.snapshot.status === "open") {
     const keeper = await collapseOpenSessions(stripe, loaded.inspected);
-    if (isHostedCheckoutUrl(keeper?.url)) return { kind: "url", url: keeper.url };
-    return { kind: "in_progress" };
+    return decideOpenUrl(stripe, keeper, locale);
   }
 
   const customer =
@@ -502,9 +558,13 @@ async function checkoutForInvite(
     customerId: customer.id,
     emailSha256,
   });
+  // Product name, terms, and Stripe locale are fixed on the created session.
+  // The idempotency key stays inbox + offer + attempt. A different body for
+  // that key conflicts, and afterConflict reuses the open session.
+  if (locale) setHostedCheckoutLocale(params, locale);
   const attempt = spentAttempts(loaded.inspected) + 1;
   let created = await createSession(stripe, params, emailSha256, attempt);
-  if (created === "conflict") return afterConflict(stripe, invite.email, livemode, nowMs);
+  if (created === "conflict") return afterConflict(stripe, invite.email, livemode, nowMs, locale);
 
   if (created.status === "complete" || created.paymentStatus === "paid") {
     const settled = await loadReservationState(stripe, invite.email, livemode, nowMs);
@@ -518,10 +578,10 @@ async function checkoutForInvite(
     const next = spentAttempts(reloaded.inspected) + 1;
     if (next === attempt) return { kind: "in_progress" };
     const retried = await createSession(stripe, params, emailSha256, next);
-    if (retried === "conflict") return afterConflict(stripe, invite.email, livemode, nowMs);
+    if (retried === "conflict") return afterConflict(stripe, invite.email, livemode, nowMs, locale);
     if (sessionExpired(retried, nowMs) || retried.status === "complete") return { kind: "in_progress" };
     created = retried;
   }
 
-  return acceptCreated(stripe, created, invite, origin, livemode, nowMs);
+  return acceptCreated(stripe, created, invite, origin, livemode, nowMs, locale);
 }

@@ -1,5 +1,7 @@
 import { PRESS_REF_BOOTSTRAP } from "../pressRef";
-import { prelaunchPreviewPage, type PrelaunchPreviewPage } from "./paths";
+import { applyPreviewCopy } from "./copy";
+import { decidePreviewRequest, rewritePreviewLinks } from "./locale";
+import type { PrelaunchPreviewPage } from "./paths";
 import indexPage from "./pages/index.html?raw";
 import reservationPage from "./pages/reservation.html?raw";
 import discussionsPage from "./pages/discussions.html?raw";
@@ -19,41 +21,49 @@ const HEADERS = {
 } as const;
 
 /** Standalone HTML. This does not render inside the marketing site shell. */
-export function prelaunchPreviewResponse(request: Request, offerEmail?: string): Response {
-  const page = prelaunchPreviewPage(new URL(request.url).pathname);
-  if (!page) {
+export function prelaunchPreviewResponse(request: Request, offerEmail?: string, offerOptIn = false): Response {
+  const decision = decidePreviewRequest(request);
+  if (decision.type === "missing") {
     return new Response(request.method === "HEAD" ? null : "Not found", {
       status: 404,
       headers: { ...HEADERS, "content-type": "text/plain; charset=utf-8" },
     });
   }
-  if (page === "sign-in") {
+  if (decision.type === "redirect") {
+    return new Response(null, {
+      status: 302,
+      headers: { ...HEADERS, location: decision.location },
+    });
+  }
+  if (decision.type === "sign-in") {
+    if (!decision.search) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: "/prelaunch-preview/discussions#ask",
+          "cache-control": "private, no-store",
+          "x-robots-tag": "noindex, nofollow, noarchive",
+        },
+      });
+    }
     return new Response(null, {
       status: 302,
       headers: {
-        location: "/prelaunch-preview/discussions#ask",
+        location: `/prelaunch-preview/discussions${decision.search}#ask`,
         "cache-control": "private, no-store",
         "x-robots-tag": "noindex, nofollow, noarchive",
       },
     });
   }
-  const url = new URL(request.url);
-  const safe = new URL(url);
-  for (const [key, value] of url.searchParams) {
-    if (!/^(utm_(source|medium|campaign|content|term|id)|fbclid|gclid|gbraid|wbraid|ttclid|press_ref)$/i.test(key) || value.includes("@")) {
-      safe.searchParams.delete(key);
-    }
-  }
-  if (safe.search !== url.search) return new Response(null, {
-    status: 302, headers: { ...HEADERS, location: safe.pathname + safe.search },
-  });
   const entry = import.meta.env.DEV ? "/src/lib/prelaunchPreview/measurement.dev.ts" : "/prelaunch-preview/measurement.js";
-  let html = DOCUMENTS[page];
-  if (page === "reservation" && offerEmail) {
+  let html = applyPreviewCopy(DOCUMENTS[decision.page], decision.locale, decision.page);
+  html = rewritePreviewLinks(html, decision.url, decision.locale);
+  if (decision.page === "reservation" && offerEmail) {
     const escaped = offerEmail.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
       .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     html = html.replace('data-clarity-mask="true" value=""', () =>
       `data-clarity-mask="true" value="${escaped}"`);
+    if (offerOptIn) html = html.replace('name="emailMarketingConsent"', 'name="emailMarketingConsent" checked data-wd-prefilled-choice');
   }
   const document = html.replace("</head>", `<script>${PRESS_REF_BOOTSTRAP}</script><script type="module" src="${entry}"></script></head>`);
   return new Response(request.method === "HEAD" ? null : document, {

@@ -19,6 +19,7 @@ import {
   FIELD_VERIFICATION_STATUS,
   FIELD_VERIFIED_AT,
 } from "../verification/contracts.ts";
+import { FIELD_EMAIL_MARKETING_CONSENT } from "../verification/emailMarketingConsent.ts";
 import type { NotionRequest } from "../verification/notionLead.ts";
 import {
   FIELD_BROWSER_LANGUAGE,
@@ -108,6 +109,7 @@ export function toReservationRow(page: Record<string, unknown>): ReservationRow 
   const explicitLocale = matchLocale(plain(properties[FIELD_SIGNUP_LOCALE]));
   const signupCountry = savedCountry(plain(properties[FIELD_SIGNUP_COUNTRY]));
   const verifiedAt = dateStart(properties[FIELD_VERIFIED_AT]);
+  const emailMarketingConsent = plain(properties[FIELD_EMAIL_MARKETING_CONSENT]);
   return {
     pageId,
     email: plain(properties.Email).trim(),
@@ -123,6 +125,7 @@ export function toReservationRow(page: Record<string, unknown>): ReservationRow 
     ...(launchMail ? { launchMail } : {}),
     ...(reservationMail ? { reservationMail } : {}),
     ...(verifiedAt ? { verifiedAt } : {}),
+    ...(emailMarketingConsent ? { emailMarketingConsent } : {}),
     payment: readReservationPayment(properties),
   };
 }

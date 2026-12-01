@@ -353,7 +353,7 @@ export const IT_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     confirmButton: "Conferma il mio indirizzo",
     verifiedTitle: "L’email della lista d’attesa è confermata",
     verifiedBody:
-      "Sei nella lista. Ti inviamo il link di Kickstarter nel momento in cui la campagna apre a dicembre.",
+      "Se hai scelto di ricevere le email sul lancio di WatchDive, ti invieremo il link a Kickstarter quando la campagna inizierà a dicembre.",
     buddyTitle: "Porta un compagno",
     buddyBody: "Invia il tuo link ai subacquei a cui può interessare.",
     backHome: "Torna a WatchDive",

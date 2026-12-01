@@ -71,11 +71,13 @@ export class FakeLeadStore implements LeadStore {
       ...(record.expiresAt ? { expiresAt: record.expiresAt } : {}),
       ...(record.verifiedAt ? { verifiedAt: record.verifiedAt } : {}),
       ...(record.welcomeAt ? { welcomeAt: record.welcomeAt } : {}),
+      ...(record.welcomeSchedule ? { welcomeSchedule: record.welcomeSchedule } : {}),
       ...(record.launchMail ? { launchMail: record.launchMail } : {}),
       ...(record.reservationMail ? { reservationMail: record.reservationMail } : {}),
       ...(record.reminder ? { reminder: record.reminder } : {}),
       ...(record.landingPath ? { landingPath: record.landingPath } : {}),
       ...(record.measurementConsent ? { measurementConsent: record.measurementConsent } : {}),
+      ...(record.emailMarketingConsent ? { emailMarketingConsent: record.emailMarketingConsent } : {}),
       ...(record.metaFbc ? { metaFbc: record.metaFbc } : {}),
       ...(record.signupCountry ? { signupCountry: record.signupCountry } : {}),
       ...(record.signupCountrySource ? { signupCountrySource: record.signupCountrySource } : {}),
@@ -143,6 +145,7 @@ export class FakeLeadStore implements LeadStore {
       sends: 1,
       ...(input.metaFbc ? { metaFbc: input.metaFbc } : {}),
       ...(input.measurementState ? { measurementConsent: input.measurementState } : {}),
+      ...(input.emailMarketingConsent ? { emailMarketingConsent: input.emailMarketingConsent } : {}),
       ...(input.signupCountry
         ? {
             signupCountry: input.signupCountry.country,
@@ -196,10 +199,19 @@ export class FakeLeadStore implements LeadStore {
     this.reconfirmations.push({pageId, at});
   }
 
-  async noteVerificationSend(pageId: string, input: { sends: number; sentAt: string; leadId?: string }): Promise<void> {
+  async noteVerificationSend(
+    pageId: string,
+    input: { sends: number; sentAt: string; leadId?: string; expiresAt?: string },
+  ): Promise<void> {
     const row = this.rows.get(pageId);
     if (!row) return;
-    this.rows.set(pageId, { ...row, sends: input.sends, sentAt: input.sentAt, ...(input.leadId ? {leadId:input.leadId} : {}) });
+    this.rows.set(pageId, {
+      ...row,
+      sends: input.sends,
+      sentAt: input.sentAt,
+      ...(input.leadId ? { leadId: input.leadId } : {}),
+      ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
+    });
   }
 
   measurementFbcs: { pageId: string; metaFbc: string }[] = [];
@@ -291,17 +303,46 @@ export class FakeLeadStore implements LeadStore {
   async markWelcomeScheduled(pageId: string, input: MarkWelcomeInput): Promise<void> {
     this.markWelcomeCalls += 1;
     const row = this.rows.get(pageId);
-    if (row) this.rows.set(pageId, { ...row, welcomeAt: input.scheduledAt });
+    if (!row) return;
+    const welcomeSchedule =
+      input.providerId && /^[A-Za-z0-9][A-Za-z0-9._~-]{0,255}$/.test(input.providerId)
+        ? `WD-WELCOME-SCHEDULE-V1:scheduled:${input.providerId}`
+        : row.welcomeSchedule;
+    this.rows.set(pageId, {
+      ...row,
+      welcomeAt: input.scheduledAt,
+      ...(welcomeSchedule ? { welcomeSchedule } : {}),
+    });
+  }
+
+  async recordWelcomeSchedule(pageId: string, value: string): Promise<void> {
+    const row = this.rows.get(pageId);
+    if (!row) return;
+    this.rows.set(pageId, { ...row, welcomeSchedule: value });
   }
 
   async reread(pageId: string): Promise<LeadRecord | undefined> {
     return this.rows.get(pageId);
+  }
+
+  async recordEmailMarketingConsent(pageId: string, value: string): Promise<void> {
+    const row = this.rows.get(pageId);
+    if (!row) return;
+    if (!value) {
+      const { emailMarketingConsent: _drop, ...rest } = row;
+      this.rows.set(pageId, rest);
+      return;
+    }
+    this.rows.set(pageId, { ...row, emailMarketingConsent: value });
   }
 }
 
 export class FakeMailer implements VerificationMailer {
   sent: VerificationMail[] = [];
   welcomes: WelcomeMail[] = [];
+  cancels: string[] = [];
+  /** Shifted on each cancel. Empty means the cancel is accepted. */
+  cancelResults: Array<"cancelled" | "settled" | "uncertain" | "throw"> = [];
   fail = false;
   failWelcome = false;
 
@@ -310,9 +351,20 @@ export class FakeMailer implements VerificationMailer {
     this.sent.push(input);
   }
 
-  async sendWelcome(input: WelcomeMail): Promise<void> {
+  async sendWelcome(input: WelcomeMail): Promise<{ id: string }> {
     if (this.failWelcome) throw new Error("Resend delivery failed (503)");
     this.welcomes.push(input);
+    return { id: `welcome-${input.leadId}` };
+  }
+
+  async cancelScheduledWelcome(id: string): Promise<{
+    outcome: "cancelled" | "settled" | "uncertain";
+    id: string;
+  }> {
+    this.cancels.push(id);
+    const next = this.cancelResults.shift() ?? "cancelled";
+    if (next === "throw") throw new Error("Resend cancel failed");
+    return { outcome: next, id };
   }
 
   /** Fails every send until cleared, for provider-outage paths. */

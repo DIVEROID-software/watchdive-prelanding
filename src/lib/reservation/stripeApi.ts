@@ -124,6 +124,22 @@ export type StripeApi = {
   retrieveCharge(id: string): Promise<StripeCharge>;
   listRefunds(chargeId: string): Promise<StripeRefund[]>;
   listDisputes(chargeId: string): Promise<StripeDispute[]>;
+  /**
+   * Merges metadata on an open Checkout Session. Optional so older fakes
+   * keep working. The paid-guide locale stamp uses it and ignores failure.
+   */
+  updateCheckoutSessionMetadata?(
+    id: string,
+    metadata: StripeMetadata,
+  ): Promise<StripeCheckoutSession>;
+  /**
+   * Merges metadata on a PaymentIntent after the fee is paid. Checkout
+   * Session metadata cannot be updated once the session is complete.
+   */
+  updatePaymentIntentMetadata?(
+    id: string,
+    metadata: StripeMetadata,
+  ): Promise<StripePaymentIntent>;
 };
 
 const LIST_PAGE_LIMIT = 10;
@@ -436,6 +452,20 @@ export function createStripeClient(options: {
     },
     listDisputes(chargeId) {
       return readList(getList, "/v1/disputes", { charge: chargeId }, parseDispute);
+    },
+    async updateCheckoutSessionMetadata(id, metadata) {
+      const params: Record<string, string> = {};
+      for (const [key, value] of Object.entries(metadata)) params[`metadata[${key}]`] = value;
+      return parseSession(
+        await call("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}`, params),
+      );
+    },
+    async updatePaymentIntentMetadata(id, metadata) {
+      const params: Record<string, string> = {};
+      for (const [key, value] of Object.entries(metadata)) params[`metadata[${key}]`] = value;
+      return parsePaymentIntent(
+        await call("POST", `/v1/payment_intents/${encodeURIComponent(id)}`, params),
+      );
     },
   };
 }

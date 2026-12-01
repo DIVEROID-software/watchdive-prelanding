@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
-@source "../src";
+/* The captured preview HTML ships its own stylesheet with HTML-escaped classes. */
+@source "./**/*.{js,jsx,ts,tsx}";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));

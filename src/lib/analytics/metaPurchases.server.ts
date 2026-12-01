@@ -58,6 +58,7 @@ export function createMetaPurchases(
       sessionId: string,
       occurredAt: number | null,
       allowed: () => Promise<boolean>,
+      contextSubject = email,
     ): Promise<Delivery> {
       if (!store || !sender || !epoch) return "disabled";
       if (
@@ -84,11 +85,11 @@ export function createMetaPurchases(
       let posted = false;
       try {
         if (!(await allowed())) {
-          await store.forget(subject(email));
+          await store.forget(subject(contextSubject));
           return "skipped";
         }
         await requireStoreEpoch(store, epoch);
-        const context = await store.context(subject(email));
+        const context = await store.context(subject(contextSubject));
         if (!context || context.capturedAt > now() || now() - context.capturedAt > 7 * 86400000)
           return "skipped";
         eventKey = key("Purchase", sessionId);
@@ -104,11 +105,11 @@ export function createMetaPurchases(
           return (await store.status(eventKey)) === "accepted" ? "duplicate" : "uncertain";
         claimed = true;
         if (!(await allowed())) {
-          await store.forget(subject(email));
+          await store.forget(subject(contextSubject));
           await store.release(eventKey);
           return "skipped";
         }
-        if (!(await store.context(subject(email)))) {
+        if (!(await store.context(subject(contextSubject)))) {
           await store.release(eventKey);
           return "skipped";
         }

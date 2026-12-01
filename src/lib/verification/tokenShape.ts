@@ -21,13 +21,27 @@ export const VERIFICATION_TOKEN_V2_PATTERN = new RegExp(
   `^v2\\.${UUID}\\.${EXPIRY}\\.${CONSENT}\\.${LOCALE}\\.${MAC}$`,
 );
 
+/**
+ * Same fields as v2, plus one signed marketing bit. Minted only when the
+ * submit named an explicit marketing choice. v2 links stay valid and carry
+ * no marketing bit.
+ */
+export const VERIFICATION_TOKEN_V3_PATTERN = new RegExp(
+  `^v3\\.${UUID}\\.${EXPIRY}\\.${CONSENT}\\.${LOCALE}\\.${CONSENT}\\.${MAC}$`,
+);
+
 export function isVerificationTokenShape(value: unknown): value is string {
   return (
     typeof value === "string" &&
-    (LEGACY_VERIFICATION_TOKEN_PATTERN.test(value) || VERIFICATION_TOKEN_V2_PATTERN.test(value))
+    (LEGACY_VERIFICATION_TOKEN_PATTERN.test(value) ||
+      VERIFICATION_TOKEN_V3_PATTERN.test(value) ||
+      VERIFICATION_TOKEN_V2_PATTERN.test(value))
   );
 }
 
+const EMBEDDED_V3 = new RegExp(
+  `v3\\.${UUID}\\.${EXPIRY}\\.${CONSENT}\\.${LOCALE}\\.${CONSENT}\\.${MAC}`,
+);
 const EMBEDDED_V2 = new RegExp(`v2\\.${UUID}\\.${EXPIRY}\\.${CONSENT}\\.${LOCALE}\\.${MAC}`);
 const EMBEDDED_LEGACY = new RegExp(`${UUID}\\.${EXPIRY}\\.${CONSENT}\\.${MAC}`);
 const MAIL_NOISE = /[\u0000-\u001F\u007F\u00A0\u200B-\u200D\u2060\uFEFF\s]/g;
@@ -56,6 +70,8 @@ export function verificationTokenFromFragment(hash: string): string | undefined 
   if (nested >= 0) raw = raw.slice(nested + 1).replace(MAIL_NOISE, "");
   if (raw.startsWith("token=")) raw = raw.slice("token=".length);
   if (isVerificationTokenShape(raw as unknown)) return raw;
+  const versioned = raw.match(EMBEDDED_V3);
+  if (versioned && isVerificationTokenShape(versioned[0])) return versioned[0];
   const current = raw.match(EMBEDDED_V2);
   if (current && isVerificationTokenShape(current[0])) return current[0];
   const legacy = raw.match(EMBEDDED_LEGACY);
@@ -70,5 +86,8 @@ export function verificationTokenFromFragment(hash: string): string | undefined 
 export function verificationTokenLocale(token: string): Locale | undefined {
   if (!isVerificationTokenShape(token)) return undefined;
   const parts = token.split(".");
-  return parts.length === 6 && isLocale(parts[4]) ? parts[4] : DEFAULT_LOCALE;
+  // Locale stays at parts[4] for v2 (6 parts) and v3 (7 parts). A hyphenated
+  // tag such as zh-CN is one part, so length is a reliable version check.
+  if ((parts[0] === "v2" || parts[0] === "v3") && isLocale(parts[4])) return parts[4];
+  return DEFAULT_LOCALE;
 }

@@ -35,6 +35,8 @@ export type ReservationCopy = {
   checkingOut: string;
   checkAgain: string;
   checkingStatus: string;
+  guestCheckoutDetails: string;
+  guestPaymentPending: string;
   checkoutHintUnread: string;
   checkoutHintUnaccepted: string;
   checkoutHintPending: string;
@@ -72,6 +74,8 @@ const product = PRODUCT_PRICE_USD;
 const total = TOTAL_BEFORE_SHIPPING_TAX_USD;
 
 const english: ReservationCopy = {
+  guestCheckoutDetails: "Enter your email and payment details securely on Stripe.",
+  guestPaymentPending: "Checking payment status. Please do not pay again.",
   metaTitle: "Reserve the lowest launch price of $149 for $3",
   metaDescription: `The ${fee} reservation fee is separate from the ${product} product price. Together they are ${total} before shipping and tax.`,
   languageLabel: "Language",
@@ -150,6 +154,8 @@ const english: ReservationCopy = {
 };
 
 const korean: ReservationCopy = {
+  guestCheckoutDetails: "이메일과 결제 정보는 Stripe의 안전한 결제창에서 입력합니다.",
+  guestPaymentPending: "결제 상태를 확인하고 있습니다. 다시 결제하지 마세요.",
   metaTitle: "지금 $3로 최저 출시가 $149를 보장받으세요",
   metaDescription: `예약금 ${fee}는 제품 가격 ${product}와 별도입니다. 둘을 더한 금액은 배송비와 세금 전 ${total}입니다.`,
   languageLabel: "언어",
@@ -227,6 +233,8 @@ const korean: ReservationCopy = {
 };
 
 const chineseSimplified: ReservationCopy = {
+  guestCheckoutDetails: "请在 Stripe 的安全支付页面输入您的电子邮箱和付款信息。",
+  guestPaymentPending: "正在确认付款状态。请勿重复付款。",
   metaTitle: "现在用 $3 锁定最低发布价 $149",
   metaDescription: `预约金 ${fee} 与产品价格 ${product} 分开计算。两者合计为运费和税费前的 ${total}。`,
   languageLabel: "语言",
@@ -299,6 +307,8 @@ const chineseSimplified: ReservationCopy = {
 };
 
 const chineseTraditional: ReservationCopy = {
+  guestCheckoutDetails: "請在 Stripe 的安全付款頁面輸入電子郵件地址和付款資料。",
+  guestPaymentPending: "正在確認付款狀態，請勿重複付款。",
   metaTitle: "現在用 $3 鎖定最低上市價 $149",
   metaDescription: `預約金 ${fee} 與產品價格 ${product} 分開計算。兩者合計為運費和稅費前的 ${total}。`,
   languageLabel: "語言",
@@ -371,6 +381,8 @@ const chineseTraditional: ReservationCopy = {
 };
 
 const japanese: ReservationCopy = {
+  guestCheckoutDetails: "メールアドレスとお支払い情報は、Stripeの安全な決済画面で入力してください。",
+  guestPaymentPending: "お支払い状況を確認しています。再度お支払いをしないでください。",
   metaTitle: "今 $3 で最低発売価格 $149 を確保",
   metaDescription: `予約金 ${fee} は製品価格 ${product} とは別です。合計 ${total} には、適用される送料と税金は含まれません。`,
   languageLabel: "言語",
@@ -448,6 +460,8 @@ const japanese: ReservationCopy = {
 };
 
 const spanish: ReservationCopy = {
+  guestCheckoutDetails: "Introduce tu correo electrónico y tus datos de pago en la página segura de Stripe.",
+  guestPaymentPending: "Estamos comprobando el estado del pago. No vuelvas a pagar.",
   metaTitle: "Reserva el precio de lanzamiento más bajo de $149 por $3",
   metaDescription: `La reserva de ${fee} es aparte del precio del producto de ${product}. Juntas son ${total} antes de envío e impuestos.`,
   languageLabel: "Idioma",
@@ -526,6 +540,8 @@ const spanish: ReservationCopy = {
 };
 
 const french: ReservationCopy = {
+  guestCheckoutDetails: "Saisissez votre adresse e-mail et vos informations de paiement sur la page sécurisée de Stripe.",
+  guestPaymentPending: "Nous vérifions votre paiement. Veuillez ne pas payer une deuxième fois.",
   metaTitle: "Réservez le prix de lancement le plus bas de $149 pour $3",
   metaDescription: `Les ${fee} de réservation sont distincts du prix du produit de ${product}. Ensemble, ils font ${total} avant livraison et taxes.`,
   languageLabel: "Langue",
@@ -607,6 +623,8 @@ const french: ReservationCopy = {
 };
 
 const german: ReservationCopy = {
+  guestCheckoutDetails: "Gib deine E-Mail-Adresse und deine Zahlungsdaten auf der sicheren Zahlungsseite von Stripe ein.",
+  guestPaymentPending: "Deine Zahlung wird geprüft. Bitte zahle nicht erneut.",
   metaTitle: "Niedrigsten Startpreis von $149 jetzt für $3 sichern",
   metaDescription: `Die Reservierung von ${fee} ist vom Produktpreis ${product} getrennt. Zusammen sind das ${total} vor Versand und Steuer.`,
   languageLabel: "Sprache",
@@ -687,6 +705,8 @@ const german: ReservationCopy = {
 };
 
 const portuguese: ReservationCopy = {
+  guestCheckoutDetails: "Informe seu e-mail e os dados de pagamento na página segura da Stripe.",
+  guestPaymentPending: "Estamos verificando o pagamento. Não pague novamente.",
   metaTitle: "Garanta o menor preço de lançamento de $149 por $3",
   metaDescription: `A reserva de ${fee} é separada do preço do produto de ${product}. Juntas, são ${total} antes do frete e dos impostos.`,
   languageLabel: "Idioma",
@@ -765,6 +785,8 @@ const portuguese: ReservationCopy = {
 };
 
 const dutch: ReservationCopy = {
+  guestCheckoutDetails: "Vul je e-mailadres en betaalgegevens in op de beveiligde betaalpagina van Stripe.",
+  guestPaymentPending: "We controleren je betaling. Betaal niet opnieuw.",
   metaTitle: "Reserveer de laagste lanceringsprijs van $149 voor $3",
   metaDescription: `De reserveringskosten van ${fee} staan apart van de productprijs van ${product}. Samen zijn ze ${total} vóór verzending en belasting.`,
   languageLabel: "Taal",
@@ -843,6 +865,8 @@ const dutch: ReservationCopy = {
 };
 
 const italian: ReservationCopy = {
+  guestCheckoutDetails: "Inserisci la tua email e i dati di pagamento nella pagina sicura di Stripe.",
+  guestPaymentPending: "Stiamo verificando il pagamento. Non pagare una seconda volta.",
   metaTitle: "Riserva il prezzo di lancio più basso di $149 per $3",
   metaDescription: `La quota di prenotazione di ${fee} sta a parte dal prezzo del prodotto di ${product}. Insieme sono ${total} prima di spedizione e imposte.`,
   languageLabel: "Lingua",

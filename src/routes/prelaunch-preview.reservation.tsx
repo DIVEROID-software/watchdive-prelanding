@@ -11,9 +11,10 @@ export const Route = createFileRoute("/prelaunch-preview/reservation")({
           !request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) {
           return new Response(null, { status: 403 });
         }
-        const value = (await request.formData()).get("email");
+        const form = await request.formData();
+        const value = form.get("email");
         const email = typeof value === "string" && value.length <= 320 ? value : undefined;
-        return prelaunchPreviewResponse(request, email);
+        return prelaunchPreviewResponse(request, email, form.get("emailMarketingConsent") === "true");
       },
       HEAD: ({ request }) => prelaunchPreviewResponse(request),
     },

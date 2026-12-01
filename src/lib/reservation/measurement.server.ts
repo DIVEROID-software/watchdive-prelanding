@@ -1,5 +1,6 @@
 import type { LeadRecord } from "../verification/contracts.ts";
 import { validGoogleClientId } from "../analytics/contract.ts";
+import { directHash, hasDirectCheckoutProof } from "./directIdentity.ts";
 import { createMetaPurchases } from "../analytics/metaPurchases.server.ts";
 import { canonicalEmail } from "../api/abuse.ts";
 import {
@@ -30,6 +31,7 @@ function cleanPaidFee(snapshot: ReservationSnapshot): boolean {
 export type PurchaseRefund = {
   sessionId: string;
   refundId: string;
+  directCheckout?: true;
   amountCents: number;
   currency: string;
 };
@@ -116,6 +118,7 @@ export function refundsFromInspections(inspected: InspectedSession[]): PurchaseR
       rows.push({
         sessionId: item.session.id,
         refundId: refund.id,
+        ...(hasDirectCheckoutProof(item.session) ? { directCheckout: true } : {}),
         amountCents: refund.amount,
         currency: refund.currency,
       });
@@ -156,6 +159,12 @@ export function reservationMeasurement(env: Record<string, string | undefined>, 
   );
 }
 
+// A guest has no authenticated address before Stripe. Keep that visit’s consent
+// under its own Checkout Session so a different purchase cannot inherit it.
+function guestContextSubject(sessionId: string) {
+  return `guest-checkout:${directHash(sessionId)}`;
+}
+
 export function createReservationMeasurement(
   google: ReturnType<typeof createGoogleConversions>,
   meta: ReturnType<typeof createMetaPurchases>,
@@ -182,6 +191,12 @@ export function createReservationMeasurement(
     if (failures.length > 0) throw failures[0];
   };
   return {
+    async captureDirect(sessionId: string, clientId: unknown, permitted: boolean) {
+      const subject = guestContextSubject(sessionId);
+      if (!permitted) return dropBoth(subject);
+      await google.capture(subject, clientId, true);
+      await meta.capture(subject, true);
+    },
     async capture(email: string, clientId: unknown, permitted: boolean) {
       // A missing/denied choice or GPC never inherits checkout terms as consent.
       const row = await find(email);
@@ -205,6 +220,7 @@ export function createReservationMeasurement(
       snapshot: ReservationSnapshot,
       occurredAt: number | null = null,
       refunds: PurchaseRefund[] = [],
+      directCheckout = false,
     ): Promise<Delivery> {
       const event = purchaseEvent(snapshot);
       const metaSessionId = cleanPaidFee(snapshot) ? snapshot.sessionId : null;
@@ -233,11 +249,13 @@ export function createReservationMeasurement(
           results.push("skipped");
           continue;
         }
-        results.push(await google.send(row.email, correction, () => allowed(email)));
+        const refundSubject = refund.directCheckout ? guestContextSubject(refund.sessionId) : row.email;
+        results.push(await google.send(refundSubject, correction, () => allowed(email)));
       }
-      if (event) results.push(await google.send(row.email, event, () => allowed(email)));
+      const contextSubject = directCheckout && snapshot.sessionId ? guestContextSubject(snapshot.sessionId) : row.email;
+      if (event) results.push(await google.send(contextSubject, event, () => allowed(email)));
       if (metaSessionId) {
-        results.push(await meta.send(row.email, metaSessionId, occurredAt, () => allowed(email)));
+        results.push(await meta.send(row.email, metaSessionId, occurredAt, () => allowed(email), contextSubject));
       }
       return combineDeliveryResults(results);
     },

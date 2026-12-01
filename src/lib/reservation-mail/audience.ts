@@ -18,6 +18,10 @@ import { localeFromCountry } from "../i18n/auto-locale.ts";
 import { DEFAULT_LOCALE, matchLocale, parseLocalePath, type Locale } from "../i18n/locale.ts";
 import { parseLaunchMarker } from "../launchMail/audience.ts";
 import { reservationCanonicalEmail } from "../reservation/emailIdentity.ts";
+import {
+  explicitMarketingRefusal,
+  uncommittedMarketingGrant,
+} from "../verification/emailMarketingConsent.ts";
 import { isLeadId } from "../verification/token.ts";
 import { parseReservationMarker } from "./campaign.ts";
 import { delaySkipReason, type MailSchedule } from "./schedule.ts";
@@ -62,6 +66,8 @@ export type ReservationRow = {
    * `unreadable` fails closed for this row. `test` does not suppress.
    */
   payment?: ReservationPaymentState;
+  /** Raw `Email marketing consent`. Absent when the cell is empty. */
+  emailMarketingConsent?: string;
 };
 
 export type ReservationPaymentState = "absent" | "unpaid" | "test" | "live" | "unreadable";
@@ -91,7 +97,10 @@ export type SkipReason =
   | "cutoff_unconfigured"
   | "paid_live"
   | "paid_live_address"
-  | "paid_unreadable";
+  | "paid_unreadable"
+  | "marketing_declined"
+  | "marketing_declined_address"
+  | "marketing_uncommitted";
 
 export type Recipient = { row: ReservationRow; locale: Locale };
 
@@ -108,10 +117,12 @@ const ADDRESS_POISON: Partial<Record<SkipReason, SkipReason>> = {
   held: "held_address",
   unrecognised_marker: "unrecognised_address",
   paid_live: "paid_live_address",
+  marketing_declined: "marketing_declined_address",
 };
 
 const POISON_RANK: Partial<Record<SkipReason, number>> = {
-  unsubscribed: 7,
+  unsubscribed: 9,
+  marketing_declined: 8,
   paid_live: 6,
   suppressed: 5,
   suspect: 4,
@@ -136,6 +147,8 @@ export function reservationSkipReason(row: ReservationRow): SkipReason | undefin
   if (launch.kind === "unknown" || reservation.kind === "unknown") return "unrecognised_marker";
   if (reservation.kind === "hold") return "held";
   if (reservation.kind === "sent") return "already_sent";
+  if (explicitMarketingRefusal(row.emailMarketingConsent)) return "marketing_declined";
+  if (uncommittedMarketingGrant(row.emailMarketingConsent)) return "marketing_uncommitted";
   if (!isLeadId(row.leadId)) return "no_lead_id";
   return undefined;
 }
@@ -211,14 +224,19 @@ export function selectAudience(
     return delaySkipReason(row, selection.schedule);
   });
   const poison = new Map<string, SkipReason>();
-  rows.forEach((row, index) => {
-    const reason = own[index];
-    if (!reason || ADDRESS_POISON[reason] === undefined) return;
-    const address = addressOf(row);
+  const notePoison = (address: string, reason: SkipReason) => {
+    if (ADDRESS_POISON[reason] === undefined) return;
     const current = poison.get(address);
     if (!current || (POISON_RANK[reason] ?? 0) > (POISON_RANK[current] ?? 0)) {
       poison.set(address, reason);
     }
+  };
+  rows.forEach((row, index) => {
+    const reason = own[index];
+    const address = addressOf(row);
+    if (reason) notePoison(address, reason);
+    // `not_verified` is not a poison. An explicit refusal on that row still is.
+    if (explicitMarketingRefusal(row.emailMarketingConsent)) notePoison(address, "marketing_declined");
   });
 
   const groups = new Map<string, ReservationRow[]>();

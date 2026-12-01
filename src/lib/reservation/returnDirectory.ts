@@ -33,6 +33,7 @@ export function toReturnAccount(page: Record<string, unknown>): ReturnAccount | 
     ...(row.signupCountry ? { signupCountry: row.signupCountry } : {}),
     ...(row.verifiedAt ? { verifiedAt: row.verifiedAt } : {}),
     payment: row.payment ?? "absent",
+    ...(row.emailMarketingConsent ? { emailMarketingConsent: row.emailMarketingConsent } : {}),
     mirrorStatus: mirror.status,
     refundedCents: mirror.refundedCents,
     refundPendingCents: mirror.refundPendingCents,

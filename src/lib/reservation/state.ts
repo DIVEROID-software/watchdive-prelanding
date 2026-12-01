@@ -316,6 +316,23 @@ export function aggregateInspections(items: InspectedSession[]): ReservationSnap
   return EMPTY;
 }
 
+/**
+ * The clean fee on one inspected session. aggregateInspections can name an
+ * older fee for the same address. The receipt uses this session instead.
+ * duplicatePaid stays false here; Purchase dedup reads the aggregate.
+ */
+export function cleanPaidSnapshot(item: InspectedSession): ReservationSnapshot | null {
+  if (item.kind !== "paid") return null;
+  if (item.refundState !== "none" || item.dispute !== "none") return null;
+  return snapshotFrom("paid", item.session, {
+    paid: true,
+    amountRefunded: 0,
+    amountRefundPending: 0,
+    duplicatePaid: false,
+    paidAtSeconds: item.chargeCreated,
+  });
+}
+
 function paymentMatches(intent: StripePaymentIntent, charge: StripeCharge): boolean {
   return (
     intent.amount === RESERVATION_FEE_CENTS &&

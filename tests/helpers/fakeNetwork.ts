@@ -50,6 +50,7 @@ export const LIVE_WAITLIST_SCHEMA: Record<string, ColumnType> = {
   "Lead ID": "rich_text",
   "Meta Event ID": "rich_text",
   "Welcome email": "date",
+  "Welcome email id": "rich_text",
   "Verification reminder": "rich_text",
   "Measurement consent": "rich_text",
   "Conversion experiment": "rich_text",

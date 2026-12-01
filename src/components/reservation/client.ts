@@ -1,4 +1,5 @@
 import { googleBrowserContext } from "../../lib/analytics/browserContext.ts";
+import { parsePaidGuideLocale } from "../../lib/reservation/paidGuideLocale.ts";
 import {
   CHECKOUT_PATH,
   checkoutPayload,
@@ -76,6 +77,7 @@ export function createReservationSubmitLock(): { tryBegin(): boolean; end(): voi
 export async function requestReservationCheckout(
   inviteToken: string,
   fetchImpl: FetchLike = fetch,
+  locale?: string,
 ): Promise<
   | { ok: true; url: string }
   | { ok: false; reason: "invalid_invite" | "network" | "bad_response" | "conflict" }
@@ -83,10 +85,15 @@ export async function requestReservationCheckout(
   const token = normalizeInviteToken(inviteToken);
   if (!token) return { ok: false, reason: "invalid_invite" };
   try {
+    const mailLocale = parsePaidGuideLocale(locale);
     const response = await fetchImpl(
       CHECKOUT_PATH,
       sameOriginJson("POST", {
-        body: JSON.stringify({ ...checkoutPayload(token), ...googleBrowserContext() }),
+        body: JSON.stringify({
+          ...checkoutPayload(token),
+          ...googleBrowserContext(),
+          ...(mailLocale ? { locale: mailLocale } : {}),
+        }),
       }),
     );
     if (response.status === 409) return { ok: false, reason: "conflict" };
