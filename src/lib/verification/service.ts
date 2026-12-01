@@ -1021,6 +1021,7 @@ async function scheduleWelcome(
   const delay = guideLinks ? BUDDY_GUIDE_DELAY_MS : WELCOME_DELAY_MS;
   const scheduledAt = new Date(now.getTime() + delay).toISOString();
   let acceptedId = "";
+  let idStored = false;
   try {
     const accepted = await dependencies.mailer.sendWelcome({
       to: record.email,
@@ -1041,39 +1042,101 @@ async function scheduleWelcome(
       return;
     }
     acceptedId = providerId;
-    let stored = false;
-    try {
-      await dependencies.store.markWelcomeScheduled(record.pageId, {
-        scheduledAt,
-        providerId,
-      });
-      stored = true;
-    } catch (error) {
-      if (!(error instanceof WelcomeScheduleUnstored)) throw error;
-      // The date landed and the id did not. Do not send again.
+    idStored = await persistWelcomeSchedule(
+      record.pageId,
+      scheduledAt,
+      providerId,
+      dependencies,
+    );
+    if (!idStored) {
+      // The date fence stays. The id did not, so a later decline could not
+      // name this message. Cancel it now, while this call still holds the id.
+      await cancelUnstoredWelcome(record.pageId, providerId, dependencies);
+      return;
     }
-    await cancelWelcomeAfterRefusal(record.pageId, providerId, stored, dependencies);
+    await cancelWelcomeAfterRefusal(record.pageId, providerId, dependencies);
   } catch {
-    // The confirmation already succeeded. If this send was accepted and the
-    // owner has since refused, cancel that one id. Do not send a replacement.
-    if (acceptedId) {
-      await cancelWelcomeAfterRefusal(record.pageId, acceptedId, false, dependencies).catch(() => {});
+    // Confirmation already succeeded. Do not send a replacement. An id that
+    // was accepted and not confirmed stored is cancelled from this call.
+    if (acceptedId && !idStored) {
+      await cancelUnstoredWelcome(record.pageId, acceptedId, dependencies).catch(() => {});
     }
   }
+}
+
+/**
+ * Writes the date and the provider id. True only when a following read shows
+ * that same id. A missing column, a failed write, or a failed read is false:
+ * the date is kept when this call can still write it, and the caller cancels.
+ */
+async function persistWelcomeSchedule(
+  pageId: string,
+  scheduledAt: string,
+  providerId: string,
+  dependencies: ServiceDependencies,
+): Promise<boolean> {
+  try {
+    await dependencies.store.markWelcomeScheduled(pageId, { scheduledAt, providerId });
+  } catch (error) {
+    if (!(error instanceof WelcomeScheduleUnstored)) {
+      await dependencies.store.markWelcomeScheduled(pageId, { scheduledAt }).catch(() => {});
+    }
+    return false;
+  }
+  try {
+    const fresh = await dependencies.store.reread(pageId);
+    const parsed = parseWelcomeSchedule(fresh?.welcomeSchedule);
+    return parsed.kind === "scheduled" && parsed.id === providerId;
+  } catch {
+    return false;
+  }
+}
+
+/** Cancels one just-accepted welcome whose id was not confirmed stored. */
+async function cancelUnstoredWelcome(
+  pageId: string,
+  id: string,
+  dependencies: ServiceDependencies,
+): Promise<void> {
+  const mailer = dependencies.mailer;
+  let outcome: "cancelled" | "settled" | "uncertain" = "uncertain";
+  if (mailer.cancelScheduledWelcome) {
+    try {
+      const result = await mailer.cancelScheduledWelcome(id);
+      if (
+        result?.id === id &&
+        (result.outcome === "cancelled" || result.outcome === "settled" || result.outcome === "uncertain")
+      ) {
+        outcome = result.outcome;
+      }
+    } catch {
+      outcome = "uncertain";
+    }
+  }
+  if (outcome === "uncertain") {
+    console.error("[watchdive] welcome_cancel_uncertain", {
+      provider: "resend",
+      operation: "welcome_cancel",
+      outcome: "uncertain",
+      reason: "id_unstored",
+    });
+  }
+  await rememberWelcomeSchedule(pageId, welcomeScheduleCell(outcome, id), dependencies);
 }
 
 async function cancelWelcomeAfterRefusal(
   pageId: string,
   id: string,
-  stored: boolean,
   dependencies: ServiceDependencies,
 ): Promise<void> {
   const fresh = await dependencies.store.reread(pageId).catch(() => undefined);
   if (!fresh || !explicitMarketingRefusal(fresh.emailMarketingConsent)) return;
-  if (stored) {
+  const parsed = parseWelcomeSchedule(fresh.welcomeSchedule);
+  if (parsed.kind === "scheduled" || parsed.kind === "uncertain") {
     await releaseScheduledWelcome(fresh, dependencies);
     return;
   }
+  if (welcomeScheduleTerminal(parsed.kind)) return;
   await cancelHeldWelcome(fresh, id, dependencies);
 }
 

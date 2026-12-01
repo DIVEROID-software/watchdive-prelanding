@@ -16,6 +16,7 @@ import {
 import {
   parseWelcomeSchedule,
   welcomeScheduleCell,
+  WelcomeScheduleUnstored,
   WELCOME_SCHEDULE_UNTRACKED,
 } from "../src/lib/verification/welcomeSchedule.ts";
 import {
@@ -220,6 +221,93 @@ test("a refusal that lands while the welcome is accepted cancels that id", async
   assert.equal(parseWelcomeSchedule(row?.welcomeSchedule).kind, "cancelled");
   assert.equal(box.mailer.welcomes.length, 1);
   assert.equal(box.mailer.cancels.length, 1);
+});
+
+test("a granted welcome whose id cannot be stored is cancelled before a later decline", async () => {
+  const box = harness();
+  const original = box.store.markWelcomeScheduled.bind(box.store);
+  box.store.markWelcomeScheduled = async (pageId, input) => {
+    await original(pageId, { scheduledAt: input.scheduledAt });
+    if (input.providerId) throw new WelcomeScheduleUnstored();
+  };
+  box.store.recordWelcomeSchedule = async () => {
+    throw new WelcomeScheduleUnstored();
+  };
+  await requestVerificationService(submit(true, "fr"), box.deps());
+  const confirmed = await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
+  assert.equal(confirmed.status, "verified");
+  const row = [...box.store.rows.values()][0];
+  const owned = `welcome-${row?.leadId}`;
+  assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  assert.equal(row?.welcomeAt, new Date(NOW + WELCOME_DELAY_MS).toISOString());
+  assert.equal(row?.welcomeSchedule, undefined);
+  assert.deepEqual(box.mailer.cancels, [owned]);
+  assert.equal(box.mailer.welcomes.length, 1);
+  box.advance(61_000);
+  await requestVerificationService(submit(false, "it"), box.deps());
+  const declined = await confirmVerificationService(box.mailer.sent.at(-1)!.token, box.deps());
+  assert.equal(declined.status, "already_verified");
+  assert.equal([...box.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+  assert.equal(box.mailer.welcomes.length, 1);
+  assert.deepEqual(box.mailer.cancels, [owned]);
+});
+
+test("an unreadable schedule read cancels the granted welcome and keeps the date", async () => {
+  const box = harness();
+  let blockRead = false;
+  const read = box.store.reread.bind(box.store);
+  box.store.reread = async (pageId) => {
+    if (blockRead) throw new Error("notion down");
+    return read(pageId);
+  };
+  const original = box.store.markWelcomeScheduled.bind(box.store);
+  box.store.markWelcomeScheduled = async (pageId, input) => {
+    await original(pageId, input);
+    if (input.providerId) blockRead = true;
+  };
+  await requestVerificationService(submit(true), box.deps());
+  await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
+  const row = [...box.store.rows.values()][0];
+  assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  assert.equal(row?.welcomeAt, new Date(NOW + WELCOME_DELAY_MS).toISOString());
+  assert.deepEqual(box.mailer.cancels, [`welcome-${row?.leadId}`]);
+  assert.equal(box.mailer.welcomes.length, 1);
+  await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
+  assert.equal(box.mailer.welcomes.length, 1);
+  assert.equal(box.mailer.cancels.length, 1);
+});
+
+test("a cancel that fails after a lost id is logged without the address or the id", async () => {
+  const box = harness();
+  box.mailer.cancelResults.push("uncertain");
+  const original = box.store.markWelcomeScheduled.bind(box.store);
+  box.store.markWelcomeScheduled = async (pageId, input) => {
+    await original(pageId, { scheduledAt: input.scheduledAt });
+    if (input.providerId) throw new WelcomeScheduleUnstored();
+  };
+  const logged: unknown[][] = [];
+  const write = console.error;
+  console.error = (...args: unknown[]) => {
+    logged.push(args);
+  };
+  try {
+    await requestVerificationService(submit(true), box.deps());
+    await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
+  } finally {
+    console.error = write;
+  }
+  const row = [...box.store.rows.values()][0];
+  const owned = `welcome-${row?.leadId}`;
+  assert.deepEqual(box.mailer.cancels, [owned]);
+  assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  const lines = logged.filter(
+    (args) => args[0] === "[watchdive] welcome_cancel_uncertain",
+  );
+  assert.equal(lines.length, 1);
+  const detail = JSON.stringify(lines[0]);
+  assert.equal(detail.includes(EMAIL), false);
+  assert.equal(detail.includes(owned), false);
+  assert.equal(detail.includes("id_unstored"), true);
 });
 
 test("a missing welcome id column still stores the date and does not drop the send", async () => {

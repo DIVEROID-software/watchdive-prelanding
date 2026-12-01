@@ -113,6 +113,9 @@ test("every signup locale has reminder copy, plaintext, and one verify button", 
     assert.equal(mail.html.includes("diveroid-wordmark"), false);
     assert.ok(mail.html.includes(`alt="${escapeHtml(copy.imageAlt)}"`));
     const prose = `${mail.subject}\n${copy.preheader}\n${copy.headline}\n${copy.received}\n${copy.instruction}\n${copy.button}\n${copy.once}\n${copy.ignore}`;
+    if (["en", "fr", "it", "es"].includes(locale)) {
+      assert.doesNotMatch(prose, /launch updates|annonces de lancement|novità sul lancio|avisos de lanzamiento/i);
+    }
     for (const pattern of BANNED) {
       assert.equal(pattern.test(prose), false, `${locale} matched ${pattern}`);
     }
