@@ -205,6 +205,13 @@ export const SIGNUP_COUNTRY_SOURCE_UNKNOWN = "unknown";
 
 export const STATUS_PENDING = "pending";
 export const STATUS_VERIFIED = "verified";
+
+export const COUNTABLE_STATUS_FILTER = {
+  or: [
+    { property: FIELD_VERIFICATION_STATUS, select: { equals: STATUS_VERIFIED } },
+    { property: FIELD_VERIFICATION_STATUS, select: { is_empty: true } },
+  ],
+} as const;
 export const STATUS_UNSUBSCRIBED = "unsubscribed";
 /** Existing live option used only for non-operational synthetic tombstones. */
 export const STATUS_SUPPRESSED = "suppressed";

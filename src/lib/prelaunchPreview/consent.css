@@ -1,0 +1,3 @@
+/* The standalone document mounts the shared consent controls inside a shadow root. */
+@import "tailwindcss" source(none);
+@source "../../components/cookie-choice-bar.tsx";

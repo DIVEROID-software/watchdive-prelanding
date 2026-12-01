@@ -48,7 +48,7 @@ export function prelaunchPreviewResponse(request: Request, offerEmail?: string):
   if (safe.search !== url.search) return new Response(null, {
     status: 302, headers: { ...HEADERS, location: safe.pathname + safe.search },
   });
-  const entry = import.meta.env.DEV ? "/src/lib/prelaunchPreview/measurement.tsx" : "/prelaunch-preview/measurement.js";
+  const entry = import.meta.env.DEV ? "/src/lib/prelaunchPreview/measurement.dev.ts" : "/prelaunch-preview/measurement.js";
   let html = DOCUMENTS[page];
   if (page === "reservation" && offerEmail) {
     const escaped = offerEmail.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
