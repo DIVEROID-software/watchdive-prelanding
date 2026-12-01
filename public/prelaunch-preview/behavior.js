@@ -24,7 +24,7 @@
     return (node.textContent || "").replace(/\s+/g, " ").trim();
   }
 
-  function go(path) {
+  function go(path, offerEmail) {
     var params = new URLSearchParams(window.location.search);
     params.delete("userEmail");
     params.delete("email");
@@ -34,7 +34,23 @@
     if (window.location.pathname + window.location.search + window.location.hash !== current) {
       history.replaceState(null, "", current);
     }
-    window.location.assign(path + (query ? "?" + query : ""));
+    var destination = path + (query ? "?" + query : "");
+    if (!offerEmail) {
+      window.location.assign(destination);
+      return;
+    }
+    // Same-origin navigation pre-fills the offer without an email in the URL or web storage.
+    var transfer = document.createElement("form");
+    transfer.method = "post";
+    transfer.action = destination;
+    transfer.hidden = true;
+    var field = document.createElement("input");
+    field.type = "hidden";
+    field.name = "email";
+    field.value = offerEmail;
+    transfer.append(field);
+    document.body.append(transfer);
+    transfer.submit();
   }
 
   function placement() {
@@ -167,7 +183,7 @@
           if (placement() === "hero") {
             var field = anchor.querySelector ? anchor.querySelector("input[type='email']") : null;
             if (field) field.value = "";
-            go(BASE + "/reservation");
+            go(BASE + "/reservation", email.trim());
             return;
           }
           showStatus(anchor, data.message || VERIFIED_MESSAGE);
