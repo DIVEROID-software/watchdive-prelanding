@@ -81,6 +81,7 @@ test("captured pages keep the project wording and do not call live checkout", ()
 
   for (const page of [index, reservation, discussions, thanks]) {
     assert.match(page, /name="robots" content="noindex, nofollow"/);
+    assert.doesNotMatch(page, /facebook\.com\/tr[/?]|googletagmanager\.com\/ns\.html|CybotCookiebotOffscreenIframe/i);
     assert.match(page, /\/prelaunch-preview\/behavior\.js/);
     assert.doesNotMatch(page, /\/api\/reservation/);
     assert.doesNotMatch(page, /js\.stripe\.com/);
