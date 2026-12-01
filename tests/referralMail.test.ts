@@ -169,7 +169,7 @@ test("switch on: confirmation schedules the guide 30 minutes out with signed sta
   assert.equal(sent.rulesUrl, `${TEST_ORIGIN}/ko/buddy-rules`);
 });
 
-test("owner verification QA confirms without scheduling legacy or Buddy welcome mail", async () => {
+test("dedicated QA aliases skip welcome mail while the primary owner inbox receives it", async () => {
   for (const enabled of [false, true]) {
     for (const email of ["jay@diveroid.com", "JAY@diveroid.com", "jay+wdtest-us-20261114@diveroid.com"]) {
       const env = { ...TEST_ENV, ...(enabled ? { WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1" } : {}) };
@@ -177,15 +177,16 @@ test("owner verification QA confirms without scheduling legacy or Buddy welcome 
       assert.equal((await confirmVerificationService(token, deps)).status, "verified");
       assert.equal((await confirmVerificationService(token, deps)).status, "already_verified");
       assert.equal(deps.store.markVerifiedCalls, 1, "first verification is preserved");
-      assert.equal(mailer.welcomes.length, 0, "no delayed promotion for a QA inbox");
-      assert.equal(deps.store.markWelcomeCalls, 0, "do not invent a scheduled-mail record");
+      const expected = email.toLowerCase() === "jay@diveroid.com" ? 1 : 0;
+      assert.equal(mailer.welcomes.length, expected);
+      assert.equal(deps.store.markWelcomeCalls, expected);
     }
   }
 });
 
-test("social verification uses the same owner QA welcome exclusion", async () => {
+test("social verification uses the same dedicated QA alias exclusion", async () => {
   const { deps, mailer, confirmedAt } = confirmable(
-    { ...TEST_ENV, WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1" }, "en", "jay@diveroid.com",
+    { ...TEST_ENV, WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1" }, "en", "jay+wdtest-social@diveroid.com",
   );
   const record = [...deps.store.rows.values()][0]!;
   assert.equal(await completeSocialVerification(record, deps, {}, confirmedAt), "verified");
