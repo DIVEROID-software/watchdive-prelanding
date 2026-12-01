@@ -32,10 +32,11 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(index, /Yes\. WatchDive can be used as your primary dive computer\./);
   assert.match(index, /41–49 mm/);
   assert.match(index, /Discussions<span class="ml-2 inline-flex">\(5\)<\/span>/);
-  assert.match(reservation, /Reserve Now/);
-  assert.match(reservation, />\$149</);
-  assert.match(reservation, /What is the reservation deposit\?/);
-  assert.match(reservation, /By leaving a small deposit/);
+  assert.match(reservation, /Reserve WatchDive in Black/);
+  assert.match(reservation, /\$152 USD before any applicable shipping and tax/);
+  assert.match(reservation, /refund the \$3 fee only if we cancel the launch/);
+  assert.match(reservation, /href="\/reservation\?lang=en"/);
+  assert.doesNotMatch(reservation, /Money-Back Guarantee|refundable deposit|alt="White"|>White</);
   assert.match(discussions, /Jignesh Bathiya/);
   assert.match(discussions, /I’m Jay, founder and CEO of DIVEROID/);
   assert.match(thanks, /Thank You/);
@@ -43,7 +44,6 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(thanks, /We.ll be in touch soon/);
   assert.match(thanks, /Jignesh Bathiya/);
   assert.match(thanks, /Real Farms/);
-  assert.match(reservation, />White</);
   assert.match(behavior, /This page does not save your answer/);
   assert.match(behavior, /https:\/\/form\.typeform\.com\/to\/e3bObCO3/);
   assert.match(behavior, /\/api\/prelaunch-preview\/signup/);
@@ -77,7 +77,7 @@ test("captured pages keep the project wording and do not call live checkout", ()
     assert.doesNotMatch(page, /apple-touch-icon-256\.png/);
   }
   assert.match(index, /39a141ae-6379-41c6-9fc5-8ea36fa9c230\.gif/);
-  assert.match(reservation, /e9e93efa-5b8c-4695-a845-1fd6cc8c4488\.png/);
+  assert.match(reservation, /watchdive-black\.webp/);
 
   for (const page of [index, reservation, discussions, thanks, signIn]) {
     assert.match(page, /name="robots" content="noindex, nofollow"/);
