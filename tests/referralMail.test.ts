@@ -1058,8 +1058,9 @@ test("welcome sender renders the supplied public code only in the ON guide", asy
   }
 });
 
-test("email marketing consent: a token-less confirm schedules only an absent or granted cell", async () => {
+test("a signed confirmation without a marketing choice schedules a welcome only for absent or granted consent", async () => {
   const cases = [
+    { cell: undefined, after: undefined, schedules: true },
     { cell: EMAIL_MARKETING_CONSENT_DECLINED, after: EMAIL_MARKETING_CONSENT_DECLINED, schedules: false },
     {
       cell: EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
