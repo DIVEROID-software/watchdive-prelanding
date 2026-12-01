@@ -182,8 +182,12 @@
        </div>
       </div>
       <form class="flex flex-col gap-2" method="post" action="/prelaunch-preview/reservation">
-       <label class="text-sm font-semibold" for="reservation-signup-email">Get WatchDive launch updates by email</label>
+       <label class="text-sm font-semibold" for="reservation-signup-email">Email address</label>
        <input id="reservation-signup-email" type="email" name="email" autocomplete="email" required maxlength="254" data-clarity-mask="true" value="" placeholder="Your email address" class="w-full rounded-lg border px-3 py-3 text-base">
+       <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="emailMarketingConsent" class="h-4 w-4 rounded border-zinc-400">
+        Email me WatchDive launch updates.
+       </label>
        <button type="submit" class="w-full rounded-lg border px-4 py-3 font-semibold">Send confirmation email</button>
        <noscript>Enable JavaScript to request your confirmation email.</noscript>
       </form>

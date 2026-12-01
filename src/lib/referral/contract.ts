@@ -86,6 +86,8 @@ export type ReferralRow = {
    */
   launchMail?: string;
   reservationMail?: string;
+  /** Raw `Email marketing consent`. Absent when the cell is empty. */
+  emailMarketingConsent?: string;
   email: string;
   /**
    * Memorable share code, uppercase. Absent when the column is empty or the

@@ -48,6 +48,8 @@ export type ReturnAccount = {
   refundPendingCents: number | null;
   /** Live `Reservation dispute` select. Null when absent. */
   dispute: string | null;
+  /** Raw `Email marketing consent`. Absent when the cell is empty. */
+  emailMarketingConsent?: string;
 };
 
 export type ReturnRowDecision = "send" | "poison" | "skip";
@@ -80,6 +82,8 @@ export function returnRowDecision(row: ReturnAccount): ReturnRowDecision {
   if (row.dispute === "open") return "poison";
   if (row.suspect) return "poison";
   if (conversionBlocked(row.flags)) return "poison";
+  // A requested link is transactional. A marketing refusal does not poison it.
+  // Unsolicited reservation invites and drips apply that refusal separately.
   if (row.status !== "verified" || row.emailVerified !== true) return "skip";
   if (row.duplicate) return "skip";
   if (!isLeadId(row.leadId)) return "skip";

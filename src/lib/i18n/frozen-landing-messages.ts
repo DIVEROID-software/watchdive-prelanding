@@ -2342,7 +2342,7 @@ const es: FrozenLandingMessages = {
     confirmButton: "Confirmar mi correo",
     verifiedTitle: "Tu correo está confirmado",
     verifiedBody:
-      "Ya estás en la lista. Te enviaremos el enlace de Kickstarter en cuanto la campaña abra en diciembre.",
+      "Si has elegido recibir novedades de WatchDive por correo, te enviaremos el enlace de Kickstarter cuando comience la campaña en diciembre.",
     buddyTitle: "Trae a tu compañero",
     buddyBody: "Pasa tu enlace a los buceadores con los que te metes al agua.",
     backHome: "Volver a WatchDive",
@@ -2827,7 +2827,7 @@ const fr: FrozenLandingMessages = {
     confirmButton: "Confirmer mon e-mail",
     verifiedTitle: "L’e-mail de votre liste est confirmé",
     verifiedBody:
-      "Vous êtes sur la liste. Nous vous envoyons le lien Kickstarter dès l’ouverture de la campagne en décembre.",
+      "Si vous avez choisi de recevoir les actualités de WatchDive par e-mail, nous vous enverrons le lien Kickstarter à l’ouverture de la campagne en décembre.",
     buddyTitle: "Invitez votre binôme",
     buddyBody: "Transmettez votre lien aux plongeurs avec qui vous descendez.",
     backHome: "Retour à WatchDive",

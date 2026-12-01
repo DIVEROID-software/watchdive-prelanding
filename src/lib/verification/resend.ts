@@ -341,7 +341,7 @@ const EMAIL_COPY = {
       subject: "Confirm your WatchDive waitlist email",
       heading: "Confirm your WatchDive waitlist email",
       intro:
-        "Open the link below to confirm the email address for your WatchDive pre-launch updates.",
+        "Open the link below to confirm the email address you entered on WatchDive.",
       button: "Confirm my email",
       fallback: "If the button does not work, paste this link into your browser:",
       expires: "The link expires in 24 hours.",
@@ -441,7 +441,7 @@ const EMAIL_COPY = {
       subject: "Confirma tu correo para la lista de espera de WatchDive",
       heading: "Confirma tu correo",
       intro:
-        "Abre el enlace de abajo para confirmar la dirección en la que quieres recibir novedades de prelanzamiento de WatchDive.",
+        "Abre el enlace para confirmar la dirección de correo que has indicado en WatchDive.",
       button: "Confirmar mi correo",
       fallback: "Si el botón no funciona, pega este enlace en tu navegador:",
       expires: "El enlace caduca en 24 horas.",
@@ -462,7 +462,7 @@ const EMAIL_COPY = {
       subject: "Confirmez votre adresse e-mail pour la liste d’attente WatchDive",
       heading: "Confirmez votre adresse e-mail",
       intro:
-        "Ouvrez le lien ci-dessous pour confirmer l’adresse à laquelle vous souhaitez recevoir les actualités de pré-lancement de WatchDive.",
+        "Ouvrez le lien ci-dessous pour confirmer l’adresse e-mail que vous avez indiquée sur WatchDive.",
       button: "Confirmer mon adresse",
       fallback: "Si le bouton ne fonctionne pas, collez ce lien dans votre navigateur :",
       expires: "Ce lien expire dans 24 heures.",
@@ -548,7 +548,7 @@ const EMAIL_COPY = {
       subject: "Conferma la tua email per la lista d’attesa WatchDive",
       heading: "Conferma il tuo indirizzo email",
       intro:
-        "Apri il link qui sotto per confermare l’indirizzo a cui vuoi ricevere le novità di pre-lancio di WatchDive.",
+        "Apri il link qui sotto per confermare l’indirizzo email che hai inserito su WatchDive.",
       button: "Conferma il mio indirizzo",
       fallback: "Se il pulsante non funziona, incolla questo link nel browser:",
       expires: "Il link scade tra 24 ore.",
@@ -1340,7 +1340,8 @@ export async function deliver(
     | "referral_notice"
     | "referral_announce"
     | "launch_mail"
-    | "reservation_mail",
+    | "reservation_mail"
+    | "paid_guide",
   payload: Record<string, unknown>,
   policy?: DeliveryPolicy,
 ): Promise<void> {

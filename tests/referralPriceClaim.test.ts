@@ -109,7 +109,7 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   );
   assert.equal(
     sha256(FROZEN_LANDING_MESSAGES),
-    "3b1f12652019d6140224a22227d124d51c2d46df91ee0d87e463612cf959f341",
+    "297cfb3813d4d10c102bc4dc05024c4fbb3dc0c6f48528084f34e3d60c049a40",
   );
   assert.equal(
     sha256(conversionCopy),

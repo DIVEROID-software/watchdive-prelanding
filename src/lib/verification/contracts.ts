@@ -273,6 +273,12 @@ export type LeadRecord = {
    */
   measurementConsent?: string;
   /**
+   * Raw `Email marketing consent` cell. Absent when empty or when the column
+   * is not on the page. Empty means a historic signup: marketing eligibility
+   * is unchanged. This flow does not backfill those rows.
+   */
+  emailMarketingConsent?: string;
+  /**
    * Meta click cookie value (`fb.1.<ms>.<fbclid>`), stored only once measurement
    * was allowed and only when `NOTION_META_FBC_PROPERTY` names the column. It is
    * what lets the confirmation, usually opened in a different browser than the
@@ -404,6 +410,12 @@ export type CreatePendingInput = {
   metaFbc?: string;
   /** Initial `Measurement consent` state: granted, or withheld. */
   measurementState?: string;
+  /**
+   * Pending `Email marketing consent` value for a new row. Omitted when the
+   * submit named no choice. A missing column is dropped and the row is still
+   * created; confirmation then writes the durable value from the signed link.
+   */
+  emailMarketingConsent?: string;
   /** New consented, non-suspect row only; never rewritten on resend. */
   experiment?: ExperimentContext;
   /** New rows only. A resend goes through `startAttempt` and does not write this. */
@@ -477,6 +489,12 @@ export interface LeadStore {
   markWelcomeScheduled(pageId: string, input: MarkWelcomeInput): Promise<void>;
   /** Writes only the `Measurement consent` cell. */
   recordMeasurementState(pageId: string, state: string): Promise<void>;
+  /**
+   * Writes only `Email marketing consent`. Empty clears a pending choice.
+   * Optional so a store double that predates the column still typechecks.
+   * Callers treat a missing method as "this choice was not persisted".
+   */
+  recordEmailMarketingConsent?(pageId: string, value: string): Promise<void>;
   /** Writes only the click-cookie column, when it is configured. */
   recordMeasurementFbc(pageId: string, metaFbc: string): Promise<void>;
   /** `Measurement consent` = withdrawn, adds the withdrawal flag, clears the click cookie. */
@@ -499,7 +517,10 @@ export interface LeadStore {
   /** Checkbox only. A missing column must not verify the loser. */
   markDuplicate?(pageId: string): Promise<void>;
   /** Send counter and sent time only. Does not replace Lead ID or Verified at. */
-  noteVerificationSend?(pageId: string, input: { sends: number; sentAt: string; leadId?: string }): Promise<void>;
+  noteVerificationSend?(
+    pageId: string,
+    input: { sends: number; sentAt: string; leadId?: string; expiresAt?: string },
+  ): Promise<void>;
   /** Latest signed-link reconfirmation; never overwrites original Verified at. */
   noteReconfirmation?(pageId: string, at: string): Promise<void>;
 }

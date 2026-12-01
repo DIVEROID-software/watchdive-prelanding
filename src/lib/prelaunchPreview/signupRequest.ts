@@ -1,13 +1,14 @@
 import { withoutClickIds } from "../attribution.ts";
 import { z } from "zod";
+import { localizeKnownFeedback, previewFeedback } from "./copy.ts";
+import { resolveSignupLocale, type PreviewLocale } from "./locale.ts";
 
 /** Same public sentences as the marketing signup. Pending text comes from the service. */
-export const PREVIEW_SIGNUP_ERROR = "Something went wrong. Please try again.";
-export const PREVIEW_SIGNUP_INVALID_EMAIL = "Enter a valid email address.";
-export const PREVIEW_SIGNUP_VERIFIED = "You're signed up for WatchDive launch updates.";
-export const PREVIEW_SIGNUP_EXPIRED = "This confirmation check expired. Submit the email again.";
-export const PREVIEW_SIGNUP_ALREADY_VERIFIED =
-  "You’re already signed up for launch updates. We won’t send another verification email.";
+export const PREVIEW_SIGNUP_ERROR = previewFeedback("en", "error");
+export const PREVIEW_SIGNUP_INVALID_EMAIL = previewFeedback("en", "invalidEmail");
+export const PREVIEW_SIGNUP_VERIFIED = previewFeedback("en", "verified");
+export const PREVIEW_SIGNUP_EXPIRED = previewFeedback("en", "expired");
+export const PREVIEW_SIGNUP_ALREADY_VERIFIED = previewFeedback("en", "already");
 
 const ATTRIBUTION = z
   .object({
@@ -30,12 +31,19 @@ const BODY = z
     email: z.string().trim().email().max(320),
     pressRef: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional().catch(undefined),
     measurementConsent: z.boolean().optional(),
+    // Launch-updates choice. Omitted means the preview form refused marketing.
+    // A string is rejected with the rest of the body and grants nothing.
+    emailMarketingConsent: z.boolean().optional(),
     googleClientId: z.string().regex(/^\d{1,20}\.\d{1,20}$/).optional().catch(undefined),
     submitEventId: z.string().regex(/^[A-Za-z0-9._:-]{8,64}$/).optional().catch(undefined),
     fbp: z.string().regex(/^fb\.\d+\.\d+\.[0-9]+$/).max(287).optional().catch(undefined),
     fbc: z.string().regex(/^fb\.\d+\.\d+\.[A-Za-z0-9_-]+$/).max(287).optional().catch(undefined),
     placement: z.enum(["hero", "offer"]),
     honeypot: z.string().max(200).optional(),
+    locale: z.preprocess(
+      (value) => (value === "en" || value === "fr" || value === "it" || value === "es" ? value : undefined),
+      z.enum(["en", "fr", "it", "es"]).optional(),
+    ),
     attribution: z.unknown().optional(),
   })
   .strip();
@@ -46,11 +54,13 @@ export type PreviewSignupJoinInput = {
   honeypot?: string;
   pressRef?: string;
   measurementConsent: boolean;
+  /** Always set. An omitted checkbox is a refusal, never a historic blank. */
+  emailMarketingConsent: boolean;
   googleClientId?: string;
   submitEventId?: string;
   fbp?: string;
   fbc?: string;
-  locale: "en";
+  locale: PreviewLocale;
   attribution?: z.infer<typeof ATTRIBUTION> & { landingPath: string };
 };
 
@@ -110,14 +120,14 @@ function landingPath(request: Request): string {
   }
 }
 
-function publicSignup(result: { status?: string; message?: string; handle?: string }) {
+function publicSignup(result: { status?: string; message?: string; handle?: string }, locale: PreviewLocale) {
   if (result.status === "closed") {
     return {
       status: 200,
       body: {
         ok: true,
         status: "closed",
-        message: result.message || PREVIEW_SIGNUP_ERROR,
+        message: localizeKnownFeedback(locale, "closed", result.message),
       },
     };
   }
@@ -127,7 +137,7 @@ function publicSignup(result: { status?: string; message?: string; handle?: stri
       body: {
         ok: true,
         status: "already_verified",
-        message: result.message || PREVIEW_SIGNUP_ALREADY_VERIFIED,
+        message: previewFeedback(locale, "already"),
       },
     };
   }
@@ -138,20 +148,20 @@ function publicSignup(result: { status?: string; message?: string; handle?: stri
       body: {
         ok: true,
         status: "pending",
-        message: result.message,
+        message: localizeKnownFeedback(locale, "pending", result.message),
         ...(handle ? { handle } : {}),
       },
     };
   }
-  return { status: 500, body: { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR } };
+  return { status: 500, body: { ok: false, status: "error", message: previewFeedback(locale, "error") } };
 }
 
-export function publicPoll(result: { status?: string }) {
+export function publicPoll(result: { status?: string }, locale: PreviewLocale = "en") {
   if (result.status === "verified") {
-    return { ok: true, status: "verified", message: PREVIEW_SIGNUP_VERIFIED };
+    return { ok: true, status: "verified", message: previewFeedback(locale, "verified") };
   }
   if (result.status === "pending") return { ok: true, status: "pending" };
-  return { ok: true, status: "expired", message: PREVIEW_SIGNUP_EXPIRED };
+  return { ok: true, status: "expired", message: previewFeedback(locale, "expired") };
 }
 
 /**
@@ -162,35 +172,37 @@ export async function previewSignupResponse(
   request: Request,
   join: PreviewSignupJoin,
 ): Promise<Response> {
+  const early = previewFeedback(resolveSignupLocale(request), "error");
   if (!previewMutationAllowed(request)) {
-    return json(403, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(403, { ok: false, status: "error", message: early });
   }
   const type = (request.headers.get("content-type") ?? "").toLowerCase();
   if (!type.startsWith("application/json")) {
-    return json(415, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(415, { ok: false, status: "error", message: early });
   }
   let text: string;
   try {
     text = await request.text();
   } catch {
-    return json(400, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(400, { ok: false, status: "error", message: early });
   }
   if (text.length > JSON_LIMIT) {
-    return json(413, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(413, { ok: false, status: "error", message: early });
   }
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    return json(400, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(400, { ok: false, status: "error", message: early });
   }
+  const locale = resolveSignupLocale(request, raw);
   const parsed = BODY.safeParse(raw);
   if (!parsed.success) {
     const emailIssue = parsed.error.issues.some((issue) => issue.path[0] === "email");
     return json(400, {
       ok: false,
       status: emailIssue ? "invalid" : "error",
-      message: emailIssue ? PREVIEW_SIGNUP_INVALID_EMAIL : PREVIEW_SIGNUP_ERROR,
+      message: previewFeedback(locale, emailIssue ? "invalidEmail" : "error"),
     });
   }
   const attribution = ATTRIBUTION.safeParse(parsed.data.attribution);
@@ -201,9 +213,10 @@ export async function previewSignupResponse(
     email: parsed.data.email.toLowerCase(),
     source: parsed.data.placement,
     measurementConsent: consent,
+    emailMarketingConsent: parsed.data.emailMarketingConsent === true,
     ...(parsed.data.pressRef ? { pressRef: parsed.data.pressRef } : {}),
     ...(consent ? { googleClientId, submitEventId, ...(fbp && { fbp }), ...(fbc && { fbc }) } : {}),
-    locale: "en",
+    locale,
     ...(parsed.data.honeypot ? { honeypot: parsed.data.honeypot } : {}),
     attribution: {
       ...(consent ? firstTouch : withoutClickIds(firstTouch)),
@@ -211,36 +224,38 @@ export async function previewSignupResponse(
     },
   };
   try {
-    const outcome = publicSignup(await join(input));
+    const outcome = publicSignup(await join(input), locale);
     return json(outcome.status, outcome.body);
   } catch {
-    return json(500, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(500, { ok: false, status: "error", message: previewFeedback(locale, "error") });
   }
 }
 
 export async function previewPollResponse(request: Request, poll: PreviewPoll): Promise<Response> {
+  const early = previewFeedback(resolveSignupLocale(request), "error");
   if (!previewMutationAllowed(request)) {
-    return json(403, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(403, { ok: false, status: "error", message: early });
   }
   const type = (request.headers.get("content-type") ?? "").toLowerCase();
   if (!type.startsWith("application/json")) {
-    return json(415, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(415, { ok: false, status: "error", message: early });
   }
   let raw: unknown;
   try {
     const text = await request.text();
-    if (text.length > JSON_LIMIT) return json(413, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    if (text.length > JSON_LIMIT) return json(413, { ok: false, status: "error", message: early });
     raw = JSON.parse(text);
   } catch {
-    return json(400, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(400, { ok: false, status: "error", message: early });
   }
+  const locale = resolveSignupLocale(request, raw);
   const handle = raw && typeof raw === "object" && "handle" in raw ? (raw as { handle?: unknown }).handle : "";
   if (typeof handle !== "string" || !HANDLE.test(handle)) {
-    return json(200, publicPoll({ status: "expired" }));
+    return json(200, publicPoll({ status: "expired" }, locale));
   }
   try {
-    return json(200, publicPoll(await poll(handle)));
+    return json(200, publicPoll(await poll(handle), locale));
   } catch {
-    return json(500, { ok: false, status: "error", message: PREVIEW_SIGNUP_ERROR });
+    return json(500, { ok: false, status: "error", message: previewFeedback(locale, "error") });
   }
 }

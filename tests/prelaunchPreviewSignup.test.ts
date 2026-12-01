@@ -47,6 +47,7 @@ test("preview signup reuses the waitlist result and does not call the join twice
       assert.equal(input.source, "hero");
       assert.equal(input.locale, "en");
       assert.equal(input.measurementConsent, true);
+      assert.equal(input.emailMarketingConsent, false);
       assert.equal(input.attribution?.utmSource, "qa");
       assert.equal(input.attribution?.fbclid, "click");
       assert.equal(input.attribution?.landingPath, "/prelaunch-preview");
@@ -173,19 +174,18 @@ test("production routes call the waitlist service and the copy matches the marke
   const respond = read("src/lib/prelaunchPreview/respond.ts");
   const behavior = read("public/prelaunch-preview/behavior.js");
   const contracts = read("src/lib/verification/contracts.ts");
-  const already = read("src/lib/i18n/already-verified.ts");
   const social = read("src/lib/socialAuthResultCopy.ts");
   const toasts = read("src/lib/i18n/frozen-landing-en.ts");
   assert.match(signup, /joinWaitlist\(\{ data: input \}\)/);
   assert.match(poll, /pollVerification\(\{ data: \{ handle \} \}\)/);
   assert.doesNotMatch(signup + poll + behavior, /stripe|createPending\(|notion\.so|\/api\/reservation/);
   assert.match(contracts, /If this address can receive email, a confirmation link is on its way\. Open it to confirm\./);
-  assert.ok(already.includes(PREVIEW_SIGNUP_ALREADY_VERIFIED));
+  assert.equal(PREVIEW_SIGNUP_ALREADY_VERIFIED, "Your email address is already confirmed.");
   assert.match(social, /You're signed up for WatchDive launch updates\./);
   assert.match(toasts, /Something went wrong\. Please try again\./);
   assert.ok(respond.includes('location: "/prelaunch-preview/discussions#ask"'));
   assert.match(respond, /status: 302/);
-  assert.match(behavior, /You're signed up for WatchDive launch updates\./);
+  assert.match(behavior, /Your email is confirmed\./);
 });
 
 

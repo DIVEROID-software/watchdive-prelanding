@@ -25,6 +25,12 @@ import {
 } from "../src/lib/verification/reminder.ts";
 import { createResendMailer } from "../src/lib/verification/resend.ts";
 import { confirmVerificationService } from "../src/lib/verification/service.ts";
+import {
+  EMAIL_MARKETING_CONSENT_DECLINED,
+  EMAIL_MARKETING_CONSENT_GRANTED,
+  EMAIL_MARKETING_CONSENT_PENDING_DECLINED,
+  EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
+} from "../src/lib/verification/emailMarketingConsent.ts";
 import { createVerificationToken, parseVerificationToken } from "../src/lib/verification/token.ts";
 import { FakeLeadStore, FakeMailer, TEST_ENV, TEST_ORIGIN, TEST_SECRET } from "./helpers/fakes.ts";
 
@@ -207,6 +213,48 @@ test("the refreshed reminder confirms after the original link expires", async ()
   // No measurement consent travelled with the reminder, so no pixel payload.
   assert.equal(viaReminder.browserLead, undefined);
   assert.equal(store.rows.get(row.pageId)!.emailVerified, true);
+});
+
+test("a reminder repeats the pending marketing choice and confirmation keeps it", async () => {
+  const declined = seedPending({
+    emailMarketingConsent: EMAIL_MARKETING_CONSENT_PENDING_DECLINED,
+  });
+  await runVerificationReminders(deps());
+  const declinedToken = mailer.sent[0]!.token;
+  assert.equal(
+    parseVerificationToken(declinedToken, TEST_SECRET, clock.getTime())?.emailMarketingConsent,
+    false,
+  );
+  const declinedConfirm = await confirmVerificationService(declinedToken, {
+    store,
+    mailer,
+    env: TEST_ENV,
+    now: () => clock,
+  });
+  assert.equal(declinedConfirm.status, "verified");
+  assert.equal(store.rows.get(declined.pageId)?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+  assert.equal(mailer.welcomes.length, 0);
+
+  mailer.sent.length = 0;
+  mailer.welcomes.length = 0;
+  const granted = seedPending({
+    emailMarketingConsent: EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
+  });
+  await runVerificationReminders(deps());
+  const grantedToken = mailer.sent.at(-1)!.token;
+  assert.equal(
+    parseVerificationToken(grantedToken, TEST_SECRET, clock.getTime())?.emailMarketingConsent,
+    true,
+  );
+  const grantedConfirm = await confirmVerificationService(grantedToken, {
+    store,
+    mailer,
+    env: TEST_ENV,
+    now: () => clock,
+  });
+  assert.equal(grantedConfirm.status, "verified");
+  assert.equal(store.rows.get(granted.pageId)?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  assert.equal(mailer.welcomes.length, 1);
 });
 
 test("an original link that is still valid survives a reminder", async () => {

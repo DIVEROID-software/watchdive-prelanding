@@ -76,6 +76,7 @@ export class FakeLeadStore implements LeadStore {
       ...(record.reminder ? { reminder: record.reminder } : {}),
       ...(record.landingPath ? { landingPath: record.landingPath } : {}),
       ...(record.measurementConsent ? { measurementConsent: record.measurementConsent } : {}),
+      ...(record.emailMarketingConsent ? { emailMarketingConsent: record.emailMarketingConsent } : {}),
       ...(record.metaFbc ? { metaFbc: record.metaFbc } : {}),
       ...(record.signupCountry ? { signupCountry: record.signupCountry } : {}),
       ...(record.signupCountrySource ? { signupCountrySource: record.signupCountrySource } : {}),
@@ -143,6 +144,7 @@ export class FakeLeadStore implements LeadStore {
       sends: 1,
       ...(input.metaFbc ? { metaFbc: input.metaFbc } : {}),
       ...(input.measurementState ? { measurementConsent: input.measurementState } : {}),
+      ...(input.emailMarketingConsent ? { emailMarketingConsent: input.emailMarketingConsent } : {}),
       ...(input.signupCountry
         ? {
             signupCountry: input.signupCountry.country,
@@ -196,10 +198,19 @@ export class FakeLeadStore implements LeadStore {
     this.reconfirmations.push({pageId, at});
   }
 
-  async noteVerificationSend(pageId: string, input: { sends: number; sentAt: string; leadId?: string }): Promise<void> {
+  async noteVerificationSend(
+    pageId: string,
+    input: { sends: number; sentAt: string; leadId?: string; expiresAt?: string },
+  ): Promise<void> {
     const row = this.rows.get(pageId);
     if (!row) return;
-    this.rows.set(pageId, { ...row, sends: input.sends, sentAt: input.sentAt, ...(input.leadId ? {leadId:input.leadId} : {}) });
+    this.rows.set(pageId, {
+      ...row,
+      sends: input.sends,
+      sentAt: input.sentAt,
+      ...(input.leadId ? { leadId: input.leadId } : {}),
+      ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
+    });
   }
 
   measurementFbcs: { pageId: string; metaFbc: string }[] = [];
@@ -296,6 +307,17 @@ export class FakeLeadStore implements LeadStore {
 
   async reread(pageId: string): Promise<LeadRecord | undefined> {
     return this.rows.get(pageId);
+  }
+
+  async recordEmailMarketingConsent(pageId: string, value: string): Promise<void> {
+    const row = this.rows.get(pageId);
+    if (!row) return;
+    if (!value) {
+      const { emailMarketingConsent: _drop, ...rest } = row;
+      this.rows.set(pageId, rest);
+      return;
+    }
+    this.rows.set(pageId, { ...row, emailMarketingConsent: value });
   }
 }
 

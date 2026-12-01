@@ -198,9 +198,11 @@ test("a Stripe return restores the stored language and keeps the invite out of t
   assert.match(script, /location\.replace/);
   assert.match(script, /sessionStorage/);
   assert.doesNotMatch(script, /invite=/);
-  for (const locale of ["en", "ko", "zh-CN", "zh-TW", "ja", "es", "fr", "de", "pt-BR"]) {
-    assert.ok(script.includes(locale));
+  for (const locale of ["en", "ko", "zh-CN", "zh-TW", "ja", "es", "fr", "de", "pt-BR", "nl", "it"]) {
+    assert.ok(script.includes(locale), locale);
   }
+  assert.match(script, /language==="it"/);
+  assert.match(script, /language==="nl"/);
   const page = readFileSync(
     new URL("../src/components/reservation/ReservationPage.tsx", import.meta.url),
     "utf8",

@@ -10,6 +10,10 @@
 //
 // Kept free of path-alias imports so `npm test` can load it directly.
 import { DEFAULT_LOCALE, matchLocale, parseLocalePath, type Locale } from "../i18n/locale.ts";
+import {
+  explicitMarketingRefusal,
+  uncommittedMarketingGrant,
+} from "../verification/emailMarketingConsent.ts";
 import { isLeadId } from "../verification/token.ts";
 
 export const LAUNCH_WAVES = ["t-1d", "t-1h", "t-0"] as const;
@@ -78,6 +82,8 @@ export type LaunchRow = {
   landingPath?: string;
   browserLanguage?: string;
   launchMail?: string;
+  /** Raw `Email marketing consent`. Absent when the cell is empty. */
+  emailMarketingConsent?: string;
 };
 
 export type LaunchSkipReason =
@@ -90,7 +96,9 @@ export type LaunchSkipReason =
   | "unrecognised_marker"
   | "no_address"
   | "no_lead_id"
-  | "duplicate_address";
+  | "duplicate_address"
+  | "marketing_declined"
+  | "marketing_uncommitted";
 
 const EMAIL_SHAPE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 
@@ -115,6 +123,8 @@ export function launchSkipReason(row: LaunchRow, wave: LaunchWave): LaunchSkipRe
   if (!EMAIL_SHAPE.test(row.email.trim())) return "no_address";
   // The unsubscribe link and the idempotency key both hang off the Lead ID.
   if (!isLeadId(row.leadId)) return "no_lead_id";
+  if (explicitMarketingRefusal(row.emailMarketingConsent)) return "marketing_declined";
+  if (uncommittedMarketingGrant(row.emailMarketingConsent)) return "marketing_uncommitted";
   return undefined;
 }
 
@@ -150,6 +160,7 @@ const ADDRESS_WIDE: ReadonlySet<LaunchSkipReason> = new Set([
   "already_sent",
   "later_wave_recorded",
   "unrecognised_marker",
+  "marketing_declined",
 ]);
 
 /**
@@ -171,7 +182,11 @@ export function selectAudience(rows: readonly LaunchRow[], wave: LaunchWave): Au
   const seen = new Set<string>();
   rows.forEach((row, index) => {
     const reason = reasons[index];
-    if (reason && ADDRESS_WIDE.has(reason)) seen.add(addressOf(row));
+    // An unverified refusal's own reason is `not_verified`, which is not
+    // address-wide. The cell still holds every other row of that inbox.
+    if ((reason && ADDRESS_WIDE.has(reason)) || explicitMarketingRefusal(row.emailMarketingConsent)) {
+      seen.add(addressOf(row));
+    }
   });
   for (const [index, row] of rows.entries()) {
     const reason = reasons[index];

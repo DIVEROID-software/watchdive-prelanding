@@ -158,7 +158,7 @@ test("checkout stays card-free and anonymous entry collects email only in Stripe
   assert.doesNotMatch(route, /sms|PhoneOptIn|metaPixel|conversionExperiment/i);
   assert.equal(page.match(/requestReservationCheckout/g)?.length, 2);
   assert.equal(page.match(/tryBegin\(/g)?.length, 1);
-  assert.ok(page.indexOf("tryBegin()") < page.indexOf("requestReservationCheckout(inviteToken)"));
+  assert.ok(page.indexOf("tryBegin()") < page.indexOf("requestReservationCheckout(inviteToken, fetch, view.locale)"));
   assert.match(page, /rememberReservationEntry/);
   assert.match(page, /isTerminalReservationStatus/);
   assert.match(page, /writeInvalidInviteFlag/);

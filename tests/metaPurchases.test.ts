@@ -462,3 +462,31 @@ test("a refusal that cannot clear stored consent fails closed", async () => {
   await assert.rejects(() => measurement.capture(EMAIL, "123.456", false));
   assert.equal(h.store.contexts.size, 1);
 });
+
+test("guest Purchase requires this Checkout Session's consent and a still-verified, consenting signup", async () => {
+  const h = harness();
+  const gaBodies: { client_id: string }[] = [];
+  const ga = createGoogleConversions({
+    env: { ...ENV, WATCHDIVE_GA4_CONVERSIONS_ENABLED: "true", VITE_GA4_SERVER_CONVERSIONS_ENABLED: "true", VITE_GA_MEASUREMENT_ID: "G-TEST123456", GA4_API_SECRET: "fixture" },
+    store: new Store(), now: () => NOW,
+    fetchImpl: async (_url, init) => { gaBodies.push(JSON.parse(String(init?.body))); return new Response(null, { status: 204 }); },
+  });
+  const row = { email: EMAIL, emailVerified: true, status: "verified", flags: [], measurementConsent: MEASUREMENT_CONSENT_GRANTED } as unknown as LeadRecord;
+  const measure = createReservationMeasurement(ga, h.meta, async () => row);
+  const sessionId = paid.sessionId!;
+  await measure.capture(EMAIL, "111.111", true);
+  assert.equal(await measure.completed(EMAIL, paid, PAID_AT, [], true), "skipped");
+  await measure.captureDirect(sessionId, "222.222", true);
+  assert.equal(await measure.completed(EMAIL, { ...paid, sessionId: sessionId + "Other" }, PAID_AT, [], true), "skipped");
+  await measure.captureDirect(sessionId, undefined, false);
+  assert.equal(await measure.completed(EMAIL, paid, PAID_AT, [], true), "skipped");
+  await measure.captureDirect(sessionId, "333.333", true);
+  assert.equal(await measure.completed(EMAIL, paid, PAID_AT, [], true), "accepted");
+  await measure.completed(EMAIL, paid, PAID_AT, [], true);
+  row.measurementConsent = MEASUREMENT_CONSENT_WITHDRAWN;
+  const next = { ...paid, sessionId: sessionId + "Next" };
+  await measure.captureDirect(next.sessionId, "444.444", true);
+  assert.equal(await measure.completed(EMAIL, next, PAID_AT, [], true), "skipped");
+  assert.deepEqual(gaBodies.map(body => body.client_id), ["333.333"]);
+  assert.equal(h.bodies.length, 1);
+});

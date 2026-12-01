@@ -247,6 +247,9 @@ def finish_document(page: str, *, project_faq: bool, reservation_offer: bool, di
     # and verified server events should report conversions.
     page = re.sub(r"<noscript\b[^>]*>.*?</noscript>", "", page, flags=re.DOTALL | re.IGNORECASE)
     page = re.sub(r'<iframe\b[^>]*class="CybotCookiebot[^"]*"[^>]*>.*?</iframe>', "", page, flags=re.DOTALL)
+    page = re.sub(r'(<input type="checkbox")([^>]*>)\s*Get the latest innovations straight to your inbox',
+                  r'\1 name="emailMarketingConsent"\2Email me WatchDive launch updates.', page)
+    page = page.replace("Dive Computer. We'll be in touch soon.", "Dive Computer.")
     page = strip_typeform_shell(page)
     page = rewrite_assets(page)
     page = rewrite_links(page)

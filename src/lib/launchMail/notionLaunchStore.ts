@@ -11,7 +11,8 @@ import {
   FIELD_VERIFICATION_STATUS,
   STATUS_VERIFIED,
 } from "../verification/contracts.ts";
-import type { NotionRequest } from "../verification/notionLead.ts";
+import { FIELD_EMAIL_MARKETING_CONSENT } from "../verification/emailMarketingConsent.ts";
+import { NotionRequestError, type NotionRequest } from "../verification/notionLead.ts";
 import {
   FIELD_BROWSER_LANGUAGE,
   FIELD_DUPLICATE,
@@ -80,6 +81,7 @@ export function toLaunchRow(page: Record<string, unknown>): LaunchRow | undefine
   const landingPath = plain(properties[FIELD_LANDING_PATH]);
   const browserLanguage = plain(properties[FIELD_BROWSER_LANGUAGE]);
   const launchMail = plain(properties[FIELD_LAUNCH_MAIL]);
+  const emailMarketingConsent = plain(properties[FIELD_EMAIL_MARKETING_CONSENT]);
   return {
     pageId,
     email: plain(properties.Email).trim(),
@@ -91,11 +93,35 @@ export function toLaunchRow(page: Record<string, unknown>): LaunchRow | undefine
     ...(landingPath ? { landingPath } : {}),
     ...(browserLanguage ? { browserLanguage } : {}),
     ...(launchMail ? { launchMail } : {}),
+    ...(emailMarketingConsent ? { emailMarketingConsent } : {}),
   };
 }
 
 function textProp(value: string) {
   return { rich_text: [{ text: { content: value.slice(0, 1900) } }] };
+}
+
+async function collectLaunchPages(
+  request: NotionRequest,
+  databaseId: string,
+  filter: unknown,
+  push: (row: LaunchRow | undefined) => void,
+): Promise<void> {
+  let cursor: string | undefined;
+  for (let page = 0; ; page++) {
+    if (page >= MAX_AUDIENCE_PAGES) throw new Error("Launch audience exceeds the page cap");
+    const result = await request("POST", `databases/${databaseId}/query`, {
+      filter,
+      sorts: [{ timestamp: "created_time", direction: "ascending" }],
+      page_size: 100,
+      ...(cursor ? { start_cursor: cursor } : {}),
+    });
+    for (const raw of (result.results as Record<string, unknown>[] | undefined) ?? []) {
+      push(toLaunchRow(raw));
+    }
+    if (!result.has_more || typeof result.next_cursor !== "string") return;
+    cursor = result.next_cursor;
+  }
 }
 
 export function createNotionLaunchStore(request: NotionRequest, databaseId: string): LaunchStore {
@@ -127,23 +153,30 @@ export function createNotionLaunchStore(request: NotionRequest, databaseId: stri
         ],
       };
       const rows: LaunchRow[] = [];
-      let cursor: string | undefined;
-      for (let page = 0; ; page++) {
-        if (page >= MAX_AUDIENCE_PAGES) throw new Error("Launch audience exceeds the page cap");
-        const result = await request("POST", `databases/${databaseId}/query`, {
-          filter,
-          // Oldest confirmations first: the earliest supporters hear first.
-          sorts: [{ timestamp: "created_time", direction: "ascending" }],
-          page_size: 100,
-          ...(cursor ? { start_cursor: cursor } : {}),
-        });
-        for (const raw of (result.results as Record<string, unknown>[] | undefined) ?? []) {
-          const row = toLaunchRow(raw);
-          if (row) rows.push(row);
-        }
-        if (!result.has_more || typeof result.next_cursor !== "string") break;
-        cursor = result.next_cursor;
+      const seen = new Set<string>();
+      const push = (row: LaunchRow | undefined) => {
+        if (!row || seen.has(row.pageId)) return;
+        seen.add(row.pageId);
+        rows.push(row);
+      };
+      // The verified query cannot see an unverified refusal. Read those cells
+      // first. A database that predates the column keeps the verified query.
+      try {
+        await collectLaunchPages(
+          request,
+          databaseId,
+          { property: FIELD_EMAIL_MARKETING_CONSENT, rich_text: { is_not_empty: true } },
+          push,
+        );
+      } catch (error) {
+        const missing =
+          error instanceof NotionRequestError &&
+          error.status === 400 &&
+          error.code === "validation_error" &&
+          error.rejectedOptionalColumns.includes(FIELD_EMAIL_MARKETING_CONSENT);
+        if (!missing) throw error;
       }
+      await collectLaunchPages(request, databaseId, filter, push);
       return rows;
     },
 

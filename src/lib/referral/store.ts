@@ -163,6 +163,7 @@ export function toReferralRow(page: Record<string, unknown>): ReferralRow | unde
     // mail to that address (notices.ts `optedOutAddresses`).
     ...(lead.launchMail ? { launchMail: lead.launchMail } : {}),
     ...(lead.reservationMail ? { reservationMail: lead.reservationMail } : {}),
+    ...(lead.emailMarketingConsent ? { emailMarketingConsent: lead.emailMarketingConsent } : {}),
     email: lead.email,
     // Only when the cell is a real code. A missing column and an empty cell
     // both leave the keys off, so older rows compare equal to today's parser.

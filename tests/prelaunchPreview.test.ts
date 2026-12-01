@@ -39,14 +39,14 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(discussions, /I’m Jay, founder and CEO of DIVEROID/);
   assert.match(thanks, /Thank You/);
   assert.match(thanks, /Thanks for your interest in WatchDive: Turn Your Smartwatch Into a Dive Computer/);
-  assert.match(thanks, /We.ll be in touch soon/);
+  assert.doesNotMatch(thanks, /We.ll be in touch soon/);
   assert.match(thanks, /Jignesh Bathiya/);
   assert.match(thanks, /Real Farms/);
   assert.match(behavior, /This page does not save your answer/);
   assert.match(behavior, /https:\/\/form\.typeform\.com\/to\/e3bObCO3/);
   assert.match(behavior, /\/api\/prelaunch-preview\/signup/);
   assert.match(behavior, /\/api\/prelaunch-preview\/poll/);
-  assert.match(behavior, /go\(BASE \+ "\/reservation", email\.trim\(\)\)/);
+  assert.match(behavior, /go\(BASE \+ "\/reservation", email\.trim\(\), emailMarketingConsent\)/);
   assert.match(behavior, /params\.delete\("userEmail"\)/);
   assert.match(behavior, /params\.delete\("email"\)/);
   assert.match(behavior, /\/brand\/reservation\/diveroid-wordmark-color-transparent\.png/);
@@ -89,5 +89,14 @@ test("captured pages keep the project wording and do not call live checkout", ()
     assert.doesNotMatch(page, /client_id=/);
     assert.doesNotMatch(page, /amazoncognito\.com/);
     assert.doesNotMatch(page, /<script\b[^>]*src="\/_next\//);
+  }
+  for (const page of [index, reservation, discussions]) {
+    const signups = [...page.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/gi)].filter(([form]) => /type="email"/.test(form));
+    assert.ok(signups.length > 0);
+    for (const [form] of signups) {
+      const checkbox = form.match(/<input\b[^>]*name="emailMarketingConsent"[^>]*>/)?.[0];
+      assert.ok(checkbox);
+      assert.doesNotMatch(checkbox, /\b(?:checked|required)\b/i);
+    }
   }
 });

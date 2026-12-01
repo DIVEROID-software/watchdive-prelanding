@@ -268,7 +268,8 @@ test("production stylesheet stays at the approved locale-typography baseline", (
   // with a static reduced-motion state. No surrounding styles are changed.
   assert.equal(
     sha256(read("src/styles.css")),
-    "5bf32c958d5d9f16d1295c0702f6ad1ddc4156c219d9f24168ca204611469f42",
+    // Only application source classes are compiled; the standalone preview supplies its own CSS.
+    "3860c384cc3f62387fae7f0c670cb45784481fee363027fb076cbdb7dd89b64f",
   );
 });
 

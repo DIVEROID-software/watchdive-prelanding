@@ -1,4 +1,4 @@
-import { isDirectSession } from "./directIdentity.ts";
+import { hasDirectCheckoutProof, isDirectSession } from "./directIdentity.ts";
 // Snapshot webhook verification. The signature covers the exact raw body
 // bytes (HMAC-SHA256 of `${timestamp}.${payload}`, hex digest in v1), as
 // documented at https://docs.stripe.com/webhooks.md. JSON is parsed only
@@ -244,6 +244,21 @@ export async function processReservationWebhook(input: {
    */
   onPaidSnapshot?: (snapshot: ReservationSnapshot, email: string | null) => Promise<void>;
   /**
+   * Transactional paid guide. Runs after the payment mirror and purchase
+   * measurement. `retry` and `misconfigured` refuse the ack so Stripe
+   * redelivers. `uncertain` is logged and acknowledged; the claim stays.
+   * Refunds, cancellations, historical payments, and unrelated events
+   * return `skipped` without a new success mail.
+   */
+  paidGuide?: (input: {
+    snapshot: ReservationSnapshot;
+    rawEmail: string;
+    inspected: InspectedSession[];
+    eventType: string;
+    eventObjectId: string;
+    chargeCreated: number | null;
+  }) => Promise<"sent" | "skipped" | "retry" | "uncertain" | "misconfigured">;
+  /**
    * Durable purchase measurement. Runs before acknowledgement.
    * `retry` refuses the ack so Stripe redelivers. `uncertain` is logged and
    * still acknowledged; the claim stays. A throw is treated as retry.
@@ -253,6 +268,7 @@ export async function processReservationWebhook(input: {
     snapshot: ReservationSnapshot,
     occurredAt: number | null,
     refunds?: PurchaseRefund[],
+    directCheckout?: boolean,
   ) => Promise<string>;
 }): Promise<WebhookResult> {
   const secret = input.config.webhookSecret;
@@ -390,6 +406,7 @@ export async function processReservationWebhook(input: {
             snapshot,
             chosen?.kind === "paid" ? chosen.chargeCreated : null,
             refundsFromInspections(inspected),
+            chosen && 'session' in chosen ? hasDirectCheckoutProof(chosen.session) : false,
           )
           .catch(() => "retry");
         if (delivery === "retry") {
@@ -397,6 +414,31 @@ export async function processReservationWebhook(input: {
         }
         if (delivery === "uncertain") {
           console.warn("[reservation] measurement outcome uncertain; reconcile before retry");
+        }
+      }
+      if (result.httpStatus === 200 && input.paidGuide && rawEmail) {
+        let guide: "sent" | "skipped" | "retry" | "uncertain" | "misconfigured" = "retry";
+        try {
+          guide = await input.paidGuide({
+            snapshot,
+            rawEmail,
+            inspected,
+            eventType,
+            eventObjectId: objectId(event),
+            chargeCreated: chosen?.kind === "paid" ? chosen.chargeCreated : null,
+          });
+        } catch {
+          console.error("[reservation] paid guide failed");
+        }
+        if (guide === "uncertain") {
+          console.warn("[reservation] paid guide claim uncertain; reconcile before retry");
+        }
+        if (guide === "misconfigured") {
+          console.error("[reservation] paid guide misconfigured");
+          return { httpStatus: 500, body: { error: "paid_guide_misconfigured", retryable: true } };
+        }
+        if (guide === "retry") {
+          return { httpStatus: 500, body: { error: "paid_guide_unavailable", retryable: true } };
         }
       }
       if (result.httpStatus === 200 && input.onPaidSnapshot) {

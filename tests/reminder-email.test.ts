@@ -210,7 +210,7 @@ test("reminder=true selects the reminder template and keeps the idempotency key 
 test("reviewed copy, welcome markup and reminder routing in resend.ts stay fixed", () => {
   const copyPath = fileURLToPath(new URL("../src/lib/verification/resend.ts", import.meta.url));
   const copy = readFileSync(copyPath, "utf8");
-  // Frozen from reviewed baseline faa9dd2; no sibling checkout required in CI.
+  // EN/FR/IT/ES verification asks only for address confirmation. Welcome copy keeps its prior baseline.
   assert.equal(
     createHash("sha256")
       .update(
@@ -221,7 +221,7 @@ test("reviewed copy, welcome markup and reminder routing in resend.ts stay fixed
         ),
       )
       .digest("hex"),
-    "eaa0103e399d1b50f6206a3d1c85ebd662a7181d88261bc7648423a75d31d62d",
+    "006622aa882286ff12bc29b032bf876fa88cf39caf0a6f769042a4bc3323e046",
   );
   // 2026-10-26 brutalism pass replaced the program-off welcome markup.
   // EMAIL_COPY above stays frozen. This hash is the new welcomeBody source.

@@ -23,6 +23,10 @@ import { parseLaunchMarker } from "../launchMail/audience.ts";
 import { reservationCanonicalEmail } from "../reservation/emailIdentity.ts";
 import { parseReservationMarker } from "../reservation-mail/campaign.ts";
 import { conversionBlocked } from "../verification/contracts.ts";
+import {
+  explicitMarketingRefusal,
+  marketingSendAllowed,
+} from "../verification/emailMarketingConsent.ts";
 import { buddyUnsubscribeUrl, classifyDeliveryFailure } from "../verification/resend.ts";
 import type { ReferralMailer, ReferralRow, ReferralStore } from "./contract.ts";
 import { normalizeRefCode } from "./eligibility.ts";
@@ -67,6 +71,19 @@ export function rowOptedOut(row: {
 /** The inbox key opt-outs are shared by (Gmail dots/plus and googlemail fold). */
 export function optOutAddressKey(email: string): string {
   return reservationCanonicalEmail(email);
+}
+
+/** Inboxes with an explicit marketing refusal on any row. Separate from unsubscribe. */
+export function marketingDeclinedAddresses(
+  rows: readonly { email: string; emailMarketingConsent?: string }[],
+): Set<string> {
+  const out = new Set<string>();
+  for (const row of rows) {
+    if (row.email && explicitMarketingRefusal(row.emailMarketingConsent)) {
+      out.add(optOutAddressKey(row.email));
+    }
+  }
+  return out;
 }
 
 /**
@@ -154,7 +171,8 @@ function mailable(row: ReferralRow): boolean {
     !row.suspect &&
     !row.duplicate &&
     !conversionBlocked(row.flags) &&
-    Boolean(row.email)
+    Boolean(row.email) &&
+    marketingSendAllowed(row.emailMarketingConsent)
   );
 }
 
@@ -221,6 +239,7 @@ export async function runReferralNotices(deps: ReferralNoticeDeps): Promise<Refe
   }
 
   const optedOut = optedOutAddresses(rows);
+  const marketingHeld = marketingDeclinedAddresses(rows);
   const now = deps.now();
   const nowMs = now.getTime();
   // Deterministic order, so a capped tick and the next one agree on who waits.
@@ -235,7 +254,7 @@ export async function runReferralNotices(deps: ReferralNoticeDeps): Promise<Refe
     if (!row || standing.credited <= announced) continue;
     result.pending++;
 
-    if (!mailable(row)) {
+    if (!mailable(row) || marketingHeld.has(optOutAddressKey(row.email))) {
       result.skippedIneligible++;
       continue;
     }

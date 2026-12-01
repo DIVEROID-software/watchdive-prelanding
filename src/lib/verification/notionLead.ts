@@ -29,6 +29,10 @@ import {
   encodeLeadExperiment,
   FIELD_CONVERSION_EXPERIMENT,
 } from "../conversionExperimentContract.ts";
+import {
+  FIELD_EMAIL_MARKETING_CONSENT,
+  isEmailMarketingConsentWrite,
+} from "./emailMarketingConsent.ts";
 import type { ReminderStore } from "./reminder.ts";
 import { FIELD_PRESS_EVENT, FIELD_PRESS_SYNC, PRESS_SYNC_HELD } from "../press/pressAttribution.server.ts";
 import type {
@@ -307,6 +311,7 @@ function optionalColumnsMentioned(rawBody: string): string[] {
     FIELD_DUPLICATE,
     FIELD_PRESS_EVENT,
     FIELD_PRESS_SYNC,
+    FIELD_EMAIL_MARKETING_CONSENT,
     process.env.NOTION_META_FBC_PROPERTY?.trim() ?? "",
     process.env.NOTION_FBCLID_PROPERTY?.trim() ?? "",
   ].filter((name) => name.length > 0);
@@ -694,6 +699,7 @@ export function toLeadRecord(page: Record<string, unknown>): LeadRecord | undefi
   const hasUtm = Object.values(utm).some(Boolean);
   const pressOutbox = readText(properties[FIELD_PRESS_EVENT]);
   const pressSync = readText(properties[FIELD_PRESS_SYNC]);
+  const emailMarketingConsent = readText(properties[FIELD_EMAIL_MARKETING_CONSENT]);
 
   return {
     pageId,
@@ -725,6 +731,7 @@ export function toLeadRecord(page: Record<string, unknown>): LeadRecord | undefi
     ...(reminder ? { reminder } : {}),
     ...(landingPath ? { landingPath } : {}),
     ...(measurementConsent ? { measurementConsent } : {}),
+    ...(emailMarketingConsent ? { emailMarketingConsent } : {}),
     ...(isMetaFbc(metaFbc) ? { metaFbc } : {}),
     ...(hasUtm ? { utm } : {}),
     ...readSocialIdentity(properties),
@@ -877,6 +884,7 @@ type OptionalLeadWrite = {
   locale: boolean;
   subject: boolean;
   press: boolean;
+  marketing: boolean;
 };
 
 type LeadWriteContext = {
@@ -934,6 +942,8 @@ async function createLeadPage(
     if (options.locale && named.has(FIELD_SIGNUP_LOCALE)) next.locale = false;
     if (options.subject && columns.subjectField && named.has(columns.subjectField)) next.subject = false;
     if (options.press && (named.has(FIELD_PRESS_EVENT) || named.has(FIELD_PRESS_SYNC))) next.press = false;
+    // An explicit marketing choice is not optional. Dropping the column would
+    // store a historic blank, which is eligible for promotional mail.
     const dropped =
       next.experiment !== options.experiment ||
       next.fbc !== options.fbc ||
@@ -943,7 +953,8 @@ async function createLeadPage(
       next.provenance !== options.provenance ||
       next.locale !== options.locale ||
       next.subject !== options.subject ||
-      next.press !== options.press;
+      next.press !== options.press ||
+      next.marketing !== options.marketing;
     if (dropped) {
       if (options.experiment && !next.experiment) {
         console.error("[conversion-experiment] optional context omitted", {
@@ -1124,6 +1135,9 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
           [FIELD_VERIFICATION_SENDS]: { number: input.sends },
           ...(input.leadId ? { [FIELD_LEAD_ID]: textProp(input.leadId) } : {}),
           [FIELD_VERIFICATION_SENT]: { date: { start: input.sentAt } },
+          ...(input.expiresAt
+            ? { [FIELD_VERIFICATION_EXPIRES]: { date: { start: input.expiresAt } } }
+            : {}),
         },
       });
     },
@@ -1148,6 +1162,7 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
         locale: Boolean(input.signupLocale),
         subject: Boolean(subjectField),
         press: Boolean(input.pressOutbox),
+        marketing: Boolean(input.emailMarketingConsent),
       };
       const create = (options: OptionalLeadWrite) => {
         const attribution = input.attribution
@@ -1198,6 +1213,9 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
               ...(input.measurementState
                 ? { [FIELD_MEASUREMENT_CONSENT]: textProp(input.measurementState) }
                 : {}),
+              ...(options.marketing && input.emailMarketingConsent
+                ? { [FIELD_EMAIL_MARKETING_CONSENT]: textProp(input.emailMarketingConsent) }
+                : {}),
               ...(options.fbc && fbcColumn && input.metaFbc
                 ? { [fbcColumn]: textProp(input.metaFbc) }
                 : {}),
@@ -1223,6 +1241,12 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
       });
       const record = toLeadRecord(page);
       if (!record) throw new Error("Notion page create returned no usable row");
+      if (
+        input.emailMarketingConsent &&
+        record.emailMarketingConsent !== input.emailMarketingConsent
+      ) {
+        throw new Error("email_marketing_consent_unstored");
+      }
       return record;
     },
 
@@ -1275,6 +1299,15 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
       // The consent cell on its own: an optional column can never take it down.
       await request("PATCH", `pages/${pageId}`, {
         properties: { [FIELD_MEASUREMENT_CONSENT]: textProp(state) },
+      });
+    },
+
+    async recordEmailMarketingConsent(pageId: string, value: string) {
+      if (!isEmailMarketingConsentWrite(value)) throw new Error("email_marketing_consent");
+      await request("PATCH", `pages/${pageId}`, {
+        properties: {
+          [FIELD_EMAIL_MARKETING_CONSENT]: value ? textProp(value) : { rich_text: [] },
+        },
       });
     },
 

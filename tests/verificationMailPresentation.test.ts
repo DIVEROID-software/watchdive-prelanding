@@ -6,19 +6,19 @@ import { createResendMailer, verificationEmailUiCopy } from "../src/lib/verifica
 import { createVerificationToken, verificationUrl } from "../src/lib/verification/token.ts";
 
 // Captured from main 47da092, substituting only the signed URL. A redesign
-// must preserve every byte of the transactional plain-text part in all locales.
+// preserves the transactional text. EN/FR/IT/ES explicitly confirm address ownership.
 const TEXT_HASH: Record<Locale, string> = {
-  en: "b1ebc428add415d268f1c94ec0788c8eec9abe4e05cbba5d3cf2843f6ff162d6",
+  en: "7771933455e255029c156bcaa7f104d35158ef1bcfe60bc251b372a5252207f4",
   ko: "bded06335aa7e6e94d3628f62d280303bde98fbd607b6c476f587a7fab4e25d3",
   "zh-CN": "c87f12520dcd74a02870f3fa3371a8168a098af0addaaf4a48e443c8cd7a18f1",
   "zh-TW": "3be1efc532f07165669832b8f09c1ac0f676ca9b11408ce41cbd9b16cb4af4c1",
   ja: "d60ef10e86476a17c59168a3abb2692f19dfe0d33c771c630276351f04e3908e",
-  es: "7a9409c794a2b10bb36a78cce234587f200650f7bf2dbbed8159a90644b42f95",
-  fr: "e236826c13ed1d7124068781e8377a72f20db0f1f5a19b098b75699a3d3f3cf2",
+  es: "92135f203a022727670ba1af0af827e8b2d29ef78a5938a77c2e827d48e6bfa4",
+  fr: "2c5b5438f8cf0ff7299cda83c7cb7906b9023cde77d2b8e0d2c47a6866b0f2aa",
   de: "a292b9618ce8b40dfb938a68177457bfd8c0d6b47ef85d71190e61219562b430",
   "pt-BR": "8d70454f04b70417800cae7bb6101edb2ab7ba850f7a67c83ca6c811dbd9f065",
   nl: "4a4c83a2dbdf84ca92b04dcadbb4d6f91728bdccc36205a439d597fe5870427a",
-  it: "da96efa6e4ab602524f70f855b4f549313e7633eb2640a257c91979841aab560",
+  it: "5499a15929ce9dd044709e5ba4ce740a38f1825ea968b268ba736c4c41362a3d",
 };
 const NORMALIZED_URL = "https://watchdive.example/verify#QA_ONLY_NOT_A_LIVE_TOKEN";
 const SECRET = "qa-only-verification-mail-secret-never-use-in-production";

@@ -13,6 +13,14 @@ import { startPageBehavior } from "@/lib/pageBehavior";
 import { startSitePresence } from "@/lib/sitePresenceClient.js";
 import { rememberSignupHandle } from "@/lib/signupHandles";
 import { grantAttemptMeasurement } from "@/lib/api/waitlist.functions";
+import { previewCookieSettingsLabel } from "./copy";
+import type { PreviewLocale } from "./locale";
+
+function documentPreviewLocale(): PreviewLocale {
+  const raw = document.documentElement.getAttribute("data-wd-lang") || document.documentElement.lang;
+  if (raw === "fr" || raw === "it" || raw === "es") return raw;
+  return "en";
+}
 
 function signupContext() {
   const measurementConsent = measurementAllowed();
@@ -34,7 +42,7 @@ function pending(handle: string | undefined, context: ReturnType<typeof signupCo
   if (!measurementAllowed() || !context.measurementConsent || context.honeypot || !context.submitEventId) return;
   trackMetaCustom("SignupPending", { source: placement });
   trackGoogleSubmit(context.submitEventId, placement);
-  trackClarity("sign_up", placement);
+  trackClarity("signup_pending", placement);
 }
 
 function start() {
@@ -49,10 +57,11 @@ function start() {
   style.href = appCss;
   const mount = document.createElement("div");
   shadow.append(style, mount);
-  createRoot(mount).render(<LocalizedCookieChoiceBar locale="en" />);
+  const locale = documentPreviewLocale();
+  createRoot(mount).render(<LocalizedCookieChoiceBar locale={locale} />);
   const settings = document.createElement("button");
   settings.type = "button";
-  settings.textContent = "Cookie settings";
+  settings.textContent = previewCookieSettingsLabel(locale);
   settings.onclick = () => window.dispatchEvent(new Event("watchdive:open-cookie-choice"));
   (document.querySelector("footer nav") ?? document.querySelector("footer") ?? document.body).append(settings);
 

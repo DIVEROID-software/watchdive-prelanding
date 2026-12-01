@@ -6,25 +6,84 @@
   var OFFICIAL_SURVEY = "https://form.typeform.com/to/e3bObCO3";
   var OFFICIAL_WORDMARK = "/brand/reservation/diveroid-wordmark-color-transparent.png";
   var ERROR_MESSAGE = "Something went wrong. Please try again.";
-  var VERIFIED_MESSAGE = "You're signed up for WatchDive launch updates.";
+  var VERIFIED_MESSAGE = "Your email is confirmed.";
   var EXPIRED_MESSAGE = "This confirmation check expired. Submit the email again.";
   var SAVING_MESSAGE = "Saving…";
+  var COPY = {
+    en: {
+      error: ERROR_MESSAGE,
+      verified: VERIFIED_MESSAGE,
+      expired: EXPIRED_MESSAGE,
+      saving: SAVING_MESSAGE,
+      emailLabel: "Email address",
+      surveyTitle: "1\u00a0\u00a0Why did you reserve WatchDive?*",
+      surveyBody: "The official survey opens on the next page. This page does not save your answer.",
+      closeLabel: "Close",
+    },
+    fr: {
+      error: "Un problème est survenu. Veuillez réessayer.",
+      verified: "Votre adresse e-mail est confirmée.",
+      expired: "Cette vérification a expiré. Envoyez à nouveau l’e-mail.",
+      saving: "Enregistrement…",
+      emailLabel: "Adresse e-mail",
+      surveyTitle: "1\u00a0\u00a0Pourquoi avez-vous réservé WatchDive\u00a0?*",
+      surveyBody: "Le questionnaire officiel s’ouvre sur la page suivante. Cette page n’enregistre pas votre réponse.",
+      closeLabel: "Fermer",
+    },
+    it: {
+      error: "Qualcosa è andato storto. Riprova.",
+      verified: "Il tuo indirizzo email è confermato.",
+      expired: "Questo controllo di conferma è scaduto. Invia di nuovo l’email.",
+      saving: "Salvataggio…",
+      emailLabel: "Indirizzo email",
+      surveyTitle: "1\u00a0\u00a0Perché hai prenotato WatchDive?*",
+      surveyBody: "Il questionario ufficiale si apre nella pagina successiva. Questa pagina non salva la tua risposta.",
+      closeLabel: "Chiudi",
+    },
+    es: {
+      error: "Algo ha fallado. Inténtalo de nuevo.",
+      verified: "Tu correo está confirmado.",
+      expired: "Esta comprobación ha caducado. Envía el correo otra vez.",
+      saving: "Guardando…",
+      emailLabel: "Correo electrónico",
+      surveyTitle: "1\u00a0\u00a0¿Por qué reservaste WatchDive?*",
+      surveyBody: "La encuesta oficial se abre en la página siguiente. Esta página no guarda tu respuesta.",
+      closeLabel: "Cerrar",
+    },
+  };
+
+  function pageLocale() {
+    var lang = (document.documentElement.getAttribute("data-wd-lang") || document.documentElement.lang || "en").toLowerCase();
+    return COPY[lang] ? lang : "en";
+  }
+
+  function ui() {
+    return COPY[pageLocale()];
+  }
 
   function labelOf(node) {
     return (node.textContent || "").replace(/\s+/g, " ").trim();
   }
 
-  function go(path, offerEmail) {
+  function go(path, offerEmail, emailMarketingConsent) {
+    var pathHash = "";
+    var hashAt = path.indexOf("#");
+    if (hashAt >= 0) {
+      pathHash = path.slice(hashAt);
+      path = path.slice(0, hashAt);
+    }
     var params = new URLSearchParams(window.location.search);
     params.delete("userEmail");
     params.delete("email");
+    var lang = pageLocale();
+    if (lang !== "en" || params.has("lang")) params.set("lang", lang);
     var query = params.toString();
-    var hash = /userEmail|email=/i.test(window.location.hash) ? "" : window.location.hash;
-    var current = window.location.pathname + (query ? "?" + query : "") + hash;
+    var currentHash = /userEmail|email=/i.test(window.location.hash) ? "" : window.location.hash;
+    var current = window.location.pathname + (query ? "?" + query : "") + currentHash;
     if (window.location.pathname + window.location.search + window.location.hash !== current) {
       history.replaceState(null, "", current);
     }
-    var destination = path + (query ? "?" + query : "");
+    var destination = path + (query ? "?" + query : "") + pathHash;
     if (!offerEmail) {
       window.location.assign(destination);
       return;
@@ -39,6 +98,13 @@
     field.name = "email";
     field.value = offerEmail;
     transfer.append(field);
+    if (emailMarketingConsent) {
+      var consent = document.createElement("input");
+      consent.type = "hidden";
+      consent.name = "emailMarketingConsent";
+      consent.value = "true";
+      transfer.append(consent);
+    }
     document.body.append(transfer);
     transfer.submit();
   }
@@ -114,7 +180,7 @@
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ handle: handle }),
+        body: JSON.stringify({ handle: handle, locale: pageLocale() }),
       })
         .then(function (response) {
           return response.json();
@@ -122,12 +188,12 @@
         .then(function (data) {
           if (!data || stopped) return;
           if (data.status === "verified") {
-            showStatus(anchor, data.message || VERIFIED_MESSAGE);
+            showStatus(anchor, ui().verified);
             stop();
             return;
           }
           if (data.status === "expired") {
-            showStatus(anchor, data.message || EXPIRED_MESSAGE);
+            showStatus(anchor, data.message || ui().expired);
             stop();
             return;
           }
@@ -146,8 +212,9 @@
   function submitSignup(email, anchor, honeypot) {
     if (anchor.getAttribute("data-wd-busy") === "true") return;
     anchor.setAttribute("data-wd-busy", "true");
-    showStatus(anchor, SAVING_MESSAGE);
+    showStatus(anchor, ui().saving);
     var source = placement();
+    var emailMarketingConsent = anchor.querySelector('input[name="emailMarketingConsent"]')?.checked === true;
     var measurement = window.watchDivePreviewMeasurement;
     var context = { measurementConsent: false, attribution: attribution() };
     try {
@@ -157,7 +224,7 @@
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ ...context, email: email.trim(), placement: source, honeypot: honeypot || "" }),
+      body: JSON.stringify({ ...context, email: email.trim(), emailMarketingConsent, locale: pageLocale(), placement: source, honeypot: honeypot || "" }),
     })
       .then(function (response) {
         return response.json().then(function (data) {
@@ -173,21 +240,21 @@
           if (placement() === "hero") {
             var field = anchor.querySelector ? anchor.querySelector("input[type='email']") : null;
             if (field) field.value = "";
-            go(BASE + "/reservation", email.trim());
+            go(BASE + "/reservation", email.trim(), emailMarketingConsent);
             return;
           }
-          showStatus(anchor, data.message || VERIFIED_MESSAGE);
+          showStatus(anchor, data.message || ui().verified);
           if (data.status === "pending" && data.handle) watchConfirmation(data.handle, anchor);
           return;
         }
         if (data.status === "invalid" || data.status === "closed") {
-          showStatus(anchor, data.message || ERROR_MESSAGE);
+          showStatus(anchor, data.message || ui().error);
           return;
         }
-        showStatus(anchor, data.message || ERROR_MESSAGE);
+        showStatus(anchor, data.message || ui().error);
       })
       .catch(function () {
-        showStatus(anchor, ERROR_MESSAGE);
+        showStatus(anchor, ui().error);
       })
       .then(function () {
         anchor.removeAttribute("data-wd-busy");
@@ -350,6 +417,15 @@
       if (form.getAttribute("data-wd-survey-form") === "true") return;
       var email = form.querySelector("input[type='email']");
       if (!email) return;
+      if (!email.getAttribute("aria-label") && !(email.id && form.querySelector('label[for="' + email.id + '"]'))) {
+        email.setAttribute("aria-label", ui().emailLabel);
+      }
+      var prefilledChoice = form.querySelector("[data-wd-prefilled-choice]");
+      if (prefilledChoice) email.addEventListener("input", function resetPrefilledChoice() {
+        if (email.value.trim().toLowerCase() === email.defaultValue.trim().toLowerCase()) return;
+        prefilledChoice.checked = false;
+        email.removeEventListener("input", resetPrefilledChoice);
+      });
       ensureHoneypot(form);
       form.addEventListener("submit", function (event) {
         event.preventDefault();
@@ -370,17 +446,19 @@
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
     wrap.setAttribute("aria-labelledby", "wd-survey-title");
+    wrap.lang = pageLocale();
     wrap.style.cssText = "position:fixed;inset:0;z-index:80;background:#4b5563;padding:16px;box-sizing:border-box;";
+    var survey = ui();
     wrap.innerHTML =
       '<div style="display:flex;height:100%;width:min(1180px,100%);margin:0 auto;flex-direction:column;overflow:auto;border-radius:8px;background:#fff;color:#18181b;font-family:Geist,ui-sans-serif,system-ui,sans-serif">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e4e4e7;padding:12px 16px">' +
       '<img alt="DIVEROID" src="' + OFFICIAL_WORDMARK + '" width="190" height="28" style="height:28px;width:auto">' +
       '<div style="display:flex;align-items:center;gap:12px;font-size:14px">' +
-      '<button type="button" data-wd-survey-close aria-label="Close" style="border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer">×</button>' +
+      '<button type="button" data-wd-survey-close aria-label="' + survey.closeLabel + '" style="border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer">×</button>' +
       "</div></div>" +
       '<div style="margin:auto;width:min(640px,100%);padding:32px 20px 48px">' +
-      '<h2 id="wd-survey-title" style="font-size:22px;font-weight:500">1&nbsp;&nbsp;Why did you reserve WatchDive?*</h2>' +
-      '<p style="margin-top:28px;color:#3f3f46;font-size:16px">The official survey opens on the next page. This page does not save your answer.</p>' +
+      '<h2 id="wd-survey-title" style="font-size:22px;font-weight:500">' + survey.surveyTitle + '</h2>' +
+      '<p style="margin-top:28px;color:#3f3f46;font-size:16px">' + survey.surveyBody + '</p>' +
       '<a data-wd-survey-ok href="' + OFFICIAL_SURVEY + '" style="display:inline-block;margin-top:22px;border-radius:6px;background:#12b981;color:#fff;padding:8px 16px;font-weight:600;text-decoration:none">OK</a>' +
       "</div></div>";
     document.body.appendChild(wrap);
@@ -401,7 +479,7 @@
       if (text === "Let Us Know") {
         button.addEventListener("click", function (event) {
           event.preventDefault();
-          window.location.assign(BASE + "/discussions#ask");
+          go(BASE + "/discussions#ask");
         });
       }
     });
