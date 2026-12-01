@@ -102,6 +102,44 @@ def strip_element_by_id(page: str, element_id: str) -> str:
     return page
 
 
+# Official files already published by this site. The wordmark is 1033×152;
+# height 32 matches the captured header slot and 217 preserves the ratio.
+OFFICIAL_WORDMARK = "/brand/reservation/diveroid-wordmark-color-transparent.png"
+OFFICIAL_MARK = "/favicon.png"
+OFFICIAL_TOUCH = "/apple-touch-icon.png"
+
+
+def replace_prelaunch_logo(page: str) -> str:
+    """Swap the captured Prelaunch wordmark and tab icon only.
+
+    Product photos, the hero GIF, and every other image stay on their
+    original URLs. The header is white, so this uses the color wordmark.
+    """
+
+    def logo_img(match: re.Match[str]) -> str:
+        tag = match.group(0)
+        tag = re.sub(r'\bsrc="[^"]+"', f'src="{OFFICIAL_WORDMARK}"', tag, count=1)
+        if re.search(r'\balt="', tag):
+            tag = re.sub(r'\balt="[^"]*"', 'alt="DIVEROID"', tag, count=1)
+        else:
+            tag = tag[:-1] + ' alt="DIVEROID">'
+        tag = re.sub(r'\bwidth="\d+"', 'width="217"', tag, count=1)
+        tag = re.sub(r'\bheight="\d+"', 'height="32"', tag, count=1)
+        return tag
+
+    page = re.sub(r"<img\b[^>]*logo\.svg[^>]*>", logo_img, page, flags=re.IGNORECASE)
+    for old, new in (
+        ("/app-assets/logo.svg", OFFICIAL_WORDMARK),
+        ("https://www.prelaunch.com/app-assets/logo.svg", OFFICIAL_WORDMARK),
+        ("/app-assets/favicon-32.png", OFFICIAL_MARK),
+        ("https://www.prelaunch.com/app-assets/favicon-32.png", OFFICIAL_MARK),
+        ("/app-assets/apple-touch-icon-256.png", OFFICIAL_TOUCH),
+        ("https://www.prelaunch.com/app-assets/apple-touch-icon-256.png", OFFICIAL_TOUCH),
+    ):
+        page = page.replace(f'href="{old}"', f'href="{new}"')
+    return page
+
+
 def rewrite_assets(page: str) -> str:
     page = page.replace("https://www.prelaunch.com/_next/static/css/", "/prelaunch-preview/css/")
     page = page.replace("/_next/static/css/", "/prelaunch-preview/css/")
@@ -109,6 +147,7 @@ def rewrite_assets(page: str) -> str:
     page = page.replace("/_next/static/media/", "/prelaunch-preview/media/")
     page = page.replace("/_next/", "https://www.prelaunch.com/_next/")
     page = page.replace("/app-assets/", "https://www.prelaunch.com/app-assets/")
+    page = replace_prelaunch_logo(page)
     page = re.sub(
         r'<link\b[^>]*rel="(?:modulepreload|preload)"[^>]*as="script"[^>]*>',
         "",

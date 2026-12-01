@@ -1,7 +1,10 @@
 /* Preview behavior for the captured Prelaunch page.
-   Email signup uses the WatchDive waitlist service. Survey, comments, and
+   Email signup uses the WatchDive waitlist service once. Survey, comments, and
    login navigate to the official Prelaunch pages. This file does not call
-   Stripe, the Prelaunch reservation API, Cognito, or Notion. */
+   Stripe, the Prelaunch reservation API, Cognito, Notion, or an analytics pixel.
+   The captured project has isConceptScreening false, so Prelaunch sends a
+   successful email to /reservation?userEmail=... . This copy uses the same
+   local screen and does not put the address in the URL. */
 (function () {
   var BASE = "/prelaunch-preview";
   var SIGNUP_URL = "/api/prelaunch-preview/signup";
@@ -11,6 +14,7 @@
   var OFFICIAL_DISCUSSIONS = "https://www.prelaunch.com/projects/watchdive-watchdive-turn-your-smartwatch-into-a-dive-computer/discussions";
   var OFFICIAL_REGISTER = "https://www.prelaunch.com/auth/redirect?action=register&redirectURL=%2Fprojects%2Fwatchdive-watchdive-turn-your-smartwatch-into-a-dive-computer%2Fdiscussions&role=creator";
   var OFFICIAL_SURVEY = "https://form.typeform.com/to/e3bObCO3";
+  var OFFICIAL_WORDMARK = "/brand/reservation/diveroid-wordmark-color-transparent.png";
   var ERROR_MESSAGE = "Something went wrong. Please try again.";
   var VERIFIED_MESSAGE = "You're signed up for WatchDive launch updates.";
   var EXPIRED_MESSAGE = "This confirmation check expired. Submit the email again.";
@@ -25,6 +29,11 @@
     params.delete("userEmail");
     params.delete("email");
     var query = params.toString();
+    var hash = /userEmail|email=/i.test(window.location.hash) ? "" : window.location.hash;
+    var current = window.location.pathname + (query ? "?" + query : "") + hash;
+    if (window.location.pathname + window.location.search + window.location.hash !== current) {
+      history.replaceState(null, "", current);
+    }
     window.location.assign(path + (query ? "?" + query : ""));
   }
 
@@ -150,12 +159,18 @@
       })
       .then(function (result) {
         var data = result.data || {};
-        if (data.status === "pending") {
-          showStatus(anchor, data.message || ERROR_MESSAGE);
-          if (data.handle) watchConfirmation(data.handle, anchor);
+        if (data.status === "pending" || data.status === "already_verified") {
+          if (placement() === "hero") {
+            var field = anchor.querySelector ? anchor.querySelector("input[type='email']") : null;
+            if (field) field.value = "";
+            go(BASE + "/reservation");
+            return;
+          }
+          showStatus(anchor, data.message || VERIFIED_MESSAGE);
+          if (data.status === "pending" && data.handle) watchConfirmation(data.handle, anchor);
           return;
         }
-        if (data.status === "invalid" || data.status === "closed" || data.status === "already_verified") {
+        if (data.status === "invalid" || data.status === "closed") {
           showStatus(anchor, data.message || ERROR_MESSAGE);
           return;
         }
@@ -487,7 +502,7 @@
     wrap.innerHTML =
       '<div style="display:flex;height:100%;width:min(1180px,100%);margin:0 auto;flex-direction:column;overflow:auto;border-radius:8px;background:#fff;color:#18181b;font-family:Geist,ui-sans-serif,system-ui,sans-serif">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e4e4e7;padding:12px 16px">' +
-      '<img alt="Prelaunch" src="https://www.prelaunch.com/app-assets/logo.svg" style="height:32px;width:auto">' +
+      '<img alt="DIVEROID" src="' + OFFICIAL_WORDMARK + '" width="217" height="32" style="height:32px;width:auto">' +
       '<div style="display:flex;align-items:center;gap:12px;font-size:14px">' +
       '<a href="' + OFFICIAL_REGISTER + '" style="color:#3f3f46;text-decoration:none">Become a creator</a>' +
       '<a href="' + OFFICIAL_REGISTER + '" style="border-radius:999px;background:#12b981;color:#fff;padding:6px 12px;text-decoration:none">Get Started for free</a>' +

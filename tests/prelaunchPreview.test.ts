@@ -48,6 +48,15 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(behavior, /https:\/\/form\.typeform\.com\/to\/e3bObCO3/);
   assert.match(behavior, /\/api\/prelaunch-preview\/signup/);
   assert.match(behavior, /\/api\/prelaunch-preview\/poll/);
+  assert.match(behavior, /go\(BASE \+ "\/reservation"\)/);
+  assert.match(behavior, /params\.delete\("userEmail"\)/);
+  assert.match(behavior, /params\.delete\("email"\)/);
+  assert.match(behavior, /\/brand\/reservation\/diveroid-wordmark-color-transparent\.png/);
+  assert.match(behavior, /alt="DIVEROID"/);
+  assert.doesNotMatch(behavior, /logo\.svg/);
+  assert.doesNotMatch(behavior, /fbq\(/);
+  assert.doesNotMatch(behavior, /gtag\(/);
+  assert.doesNotMatch(behavior, /\/api\/meta/);
   assert.match(signIn, /Sign in with your username and password/);
   assert.match(signIn, /This preview does not create an account or send what you type\./);
   assert.doesNotMatch(behavior, /sessionStorage/);
@@ -57,6 +66,18 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.doesNotMatch(behavior, /amazoncognito/);
   assert.match(index, /https:\/\/www\.prelaunch\.com\/dashboard\/sign-in\?redirectURL=/);
   assert.doesNotMatch(index, /href="\/prelaunch-preview\/sign-in"/);
+
+  for (const page of [index, reservation, discussions, thanks]) {
+    assert.match(page, /alt="DIVEROID"/);
+    assert.match(page, /src="\/brand\/reservation\/diveroid-wordmark-color-transparent\.png"/);
+    assert.match(page, /href="\/favicon\.png"/);
+    assert.match(page, /href="\/apple-touch-icon\.png"/);
+    assert.doesNotMatch(page, /logo\.svg/);
+    assert.doesNotMatch(page, /favicon-32\.png/);
+    assert.doesNotMatch(page, /apple-touch-icon-256\.png/);
+  }
+  assert.match(index, /39a141ae-6379-41c6-9fc5-8ea36fa9c230\.gif/);
+  assert.match(reservation, /e9e93efa-5b8c-4695-a845-1fd6cc8c4488\.png/);
 
   for (const page of [index, reservation, discussions, thanks, signIn]) {
     assert.match(page, /name="robots" content="noindex, nofollow"/);
