@@ -181,12 +181,17 @@
         </span>
        </div>
       </div>
-      <!-- signup-email -->
+      <form class="flex flex-col gap-2" method="post" action="/prelaunch-preview/reservation">
+       <label class="text-sm font-semibold" for="reservation-signup-email">Get WatchDive launch updates by email</label>
+       <input id="reservation-signup-email" type="email" name="email" autocomplete="email" required maxlength="254" data-clarity-mask="true" value="" placeholder="Your email address" class="w-full rounded-lg border px-3 py-3 text-base">
+       <button type="submit" class="w-full rounded-lg border px-4 py-3 font-semibold">Send confirmation email</button>
+       <noscript>Enable JavaScript to request your confirmation email.</noscript>
+      </form>
       <a class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 [&amp;_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground [a]:hover:bg-primary/80 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 w-full h-12 text-base font-semibold" href="/reservation?lang=en">
        Reserve Now
       </a>
       <p class="rounded-xl bg-zinc-100 p-4 text-sm text-zinc-700">
-       Verify your signup email, then open your personal reservation link to review the terms and pay. Already verified? You can request your link on the next page.
+       To reserve, review the terms on the next page and pay the $3 reservation fee through Stripe.
       </p>
       <a class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 [&amp;_svg:not([class*='size-'])]:size-4 aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 h-12 w-full border-black bg-white text-base font-semibold text-black hover:bg-zinc-100 hover:text-black" href="/prelaunch-preview/thank-you">
        No thanks, I don't want a discount
