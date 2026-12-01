@@ -1,9 +1,10 @@
-// The welcome mail: one invite link, handed to the provider at confirmation
-// time with a 24-hour hold, exactly once per lead.
+// The welcome mail: one invite link, recorded at confirmation as a due cell
+// with a 24-hour hold. The reminder tick sends it once, not confirmation.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { WELCOME_DELAY_MS } from "../src/lib/verification/contracts.ts";
+import { parseDueWelcome } from "../src/lib/verification/dueWelcome.ts";
 import { referralUrl } from "../src/lib/verification/resend.ts";
 import { confirmVerificationService } from "../src/lib/verification/service.ts";
 import { createVerificationToken } from "../src/lib/verification/token.ts";
@@ -34,33 +35,35 @@ function confirmable(overrides: Record<string, unknown> = {}) {
   return { store, mailer, token, deps };
 }
 
-test("confirming schedules one welcome mail 24 hours out", async () => {
+test("confirming records one due welcome 24 hours out and does not send yet", async () => {
   const { store, mailer, token, deps } = confirmable();
 
   const result = await confirmVerificationService(token, deps);
   assert.equal(result.status, "verified");
 
-  assert.equal(mailer.welcomes.length, 1);
-  const welcome = mailer.welcomes[0]!;
-  assert.equal(welcome.to, "diver@example.com");
-  assert.equal(welcome.refCode, "abc12345");
-  assert.equal(
-    welcome.scheduledAt,
-    new Date(CONFIRMED_AT.getTime() + WELCOME_DELAY_MS).toISOString(),
-  );
-
-  // The hand-off is recorded, so a later click does not queue a second one.
+  assert.equal(mailer.welcomes.length, 0);
+  const row = [...store.rows.values()][0];
+  const due = parseDueWelcome(row?.welcomeSchedule);
+  assert.equal(due.kind, "due");
+  if (due.kind !== "due") return;
+  assert.equal(due.mode, "legacy");
+  assert.equal(due.dueAtMs, CONFIRMED_AT.getTime() + WELCOME_DELAY_MS);
+  assert.equal(row?.welcomeAt, new Date(due.dueAtMs).toISOString());
   assert.equal(store.markWelcomeCalls, 1);
 });
 
-test("a second click of the same link does not queue a second welcome mail", async () => {
-  const { mailer, token, deps } = confirmable();
+test("a second click of the same link does not record a second due welcome", async () => {
+  const { store, mailer, token, deps } = confirmable();
 
   await confirmVerificationService(token, deps);
   const repeat = await confirmVerificationService(token, deps);
 
   assert.equal(repeat.status, "already_verified");
-  assert.equal(mailer.welcomes.length, 1);
+  assert.equal(mailer.welcomes.length, 0);
+  assert.equal(
+    [...store.rows.values()].filter((row) => parseDueWelcome(row.welcomeSchedule).kind === "due").length,
+    1,
+  );
 });
 
 test("a lead already carrying a welcome timestamp is never re-queued", async () => {
@@ -73,20 +76,23 @@ test("a lead already carrying a welcome timestamp is never re-queued", async () 
   assert.equal(mailer.welcomes.length, 0);
 });
 
-test("a failed hand-off leaves the confirmation intact and retries on the next click", async () => {
+test("a failed due-cell write leaves the confirmation intact and retries on the next click", async () => {
   const { store, mailer, token, deps } = confirmable();
-  mailer.failWelcome = true;
+  store.markWelcomeScheduled = async () => {
+    throw new Error("notion down");
+  };
 
   const first = await confirmVerificationService(token, deps);
-  // The address is confirmed even though the welcome mail never went out.
   assert.equal(first.status, "verified");
   assert.equal(mailer.welcomes.length, 0);
   assert.equal(store.markWelcomeCalls, 0);
+  assert.equal([...store.rows.values()][0]?.welcomeAt, undefined);
 
-  mailer.failWelcome = false;
+  store.markWelcomeScheduled = FakeLeadStore.prototype.markWelcomeScheduled.bind(store);
   const second = await confirmVerificationService(token, deps);
   assert.equal(second.status, "already_verified");
-  assert.equal(mailer.welcomes.length, 1);
+  assert.equal(mailer.welcomes.length, 0);
+  assert.equal(parseDueWelcome([...store.rows.values()][0]?.welcomeSchedule).kind, "due");
 });
 
 test("an abuse-flagged lead gets no invite link", async () => {

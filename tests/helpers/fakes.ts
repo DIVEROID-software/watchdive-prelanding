@@ -15,6 +15,8 @@ import type {
 } from "../../src/lib/verification/resend.ts";
 import { verificationUrl } from "../../src/lib/verification/token.ts";
 import { canonicalEmail } from "../../src/lib/api/abuse.ts";
+import { DUE_WELCOME_OPEN_PREFIXES } from "../../src/lib/verification/dueWelcome.ts";
+import { EMAIL_MARKETING_CONSENT_PENDING_GRANTED } from "../../src/lib/verification/emailMarketingConsent.ts";
 
 export const TEST_SECRET = "test-verification-secret-at-least-32b";
 export const TEST_ORIGIN = "https://watchdive.diveroid.com";
@@ -306,10 +308,11 @@ export class FakeLeadStore implements LeadStore {
     this.markWelcomeCalls += 1;
     const row = this.rows.get(pageId);
     if (!row) return;
-    const welcomeSchedule =
+    const welcomeSchedule = input.dueCell ?? (
       input.providerId && /^[A-Za-z0-9][A-Za-z0-9._~-]{0,255}$/.test(input.providerId)
         ? `WD-WELCOME-SCHEDULE-V1:scheduled:${input.providerId}`
-        : row.welcomeSchedule;
+        : row.welcomeSchedule
+    );
     this.rows.set(pageId, {
       ...row,
       welcomeAt: input.scheduledAt,
@@ -321,6 +324,17 @@ export class FakeLeadStore implements LeadStore {
     const row = this.rows.get(pageId);
     if (!row) return;
     this.rows.set(pageId, { ...row, welcomeSchedule: value });
+  }
+
+  async findDueWelcomes(query: { limit: number; dueOnOrBefore: string }): Promise<LeadRecord[]> {
+    return [...this.rows.values()]
+      .filter((row) =>
+        row.welcomeAt && Date.parse(row.welcomeAt) <= Date.parse(query.dueOnOrBefore) &&
+        row.emailMarketingConsent !== EMAIL_MARKETING_CONSENT_PENDING_GRANTED &&
+        DUE_WELCOME_OPEN_PREFIXES.some((prefix) => (row.welcomeSchedule ?? "").startsWith(prefix)),
+      )
+      .sort((left, right) => Date.parse(left.welcomeAt!) - Date.parse(right.welcomeAt!))
+      .slice(0, Math.max(query.limit, 0));
   }
 
   async reread(pageId: string): Promise<LeadRecord | undefined> {

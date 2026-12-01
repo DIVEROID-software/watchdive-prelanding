@@ -13,6 +13,7 @@ import {
   confirmVerificationService,
   requestVerificationService,
 } from "../src/lib/verification/service.ts";
+import { DUE_WELCOME_SKIPPED, parseDueWelcome } from "../src/lib/verification/dueWelcome.ts";
 import {
   parseWelcomeSchedule,
   welcomeScheduleCell,
@@ -104,27 +105,47 @@ test("the schedule cell keeps an owned id and ignores anything else", () => {
   assert.equal(parseWelcomeSchedule("copied-from-another-row").kind, "unrecognised");
 });
 
-test("a fresh grant stores the welcome id and the same delay", async () => {
+test("a fresh grant records a due welcome at the same delay and does not send", async () => {
   const box = harness();
   await requestVerificationService(submit(true, "fr"), box.deps());
   const confirmed = await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
   assert.equal(confirmed.status, "verified");
   const row = [...box.store.rows.values()][0];
-  const schedule = parseWelcomeSchedule(row?.welcomeSchedule);
-  assert.equal(schedule.kind, "scheduled");
-  assert.equal(schedule.id, `welcome-${row?.leadId}`);
-  assert.equal(box.mailer.welcomes.length, 1);
-  assert.equal(box.mailer.welcomes[0]?.scheduledAt, new Date(NOW + WELCOME_DELAY_MS).toISOString());
+  const due = parseDueWelcome(row?.welcomeSchedule);
+  assert.equal(due.kind, "due");
+  if (due.kind !== "due") return;
+  assert.equal(due.mode, "legacy");
+  assert.equal(due.locale, "fr");
+  assert.equal(due.dueAtMs, NOW + WELCOME_DELAY_MS);
+  assert.equal(row?.welcomeAt, new Date(due.dueAtMs).toISOString());
+  assert.equal(box.mailer.welcomes.length, 0);
   assert.equal(box.mailer.cancels.length, 0);
   assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
 });
 
-test("a proven decline cancels only the owned welcome and does not send another", async () => {
+test("a proven decline of a due welcome skips it and does not ask Resend to cancel", async () => {
   const box = harness();
   await requestVerificationService(submit(true, "fr"), box.deps());
   await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
-  const owned = parseWelcomeSchedule([...box.store.rows.values()][0]?.welcomeSchedule).id;
   box.advance(61_000);
+  await requestVerificationService(submit(false, "it"), box.deps());
+  const declined = await confirmVerificationService(box.mailer.sent.at(-1)!.token, box.deps());
+  assert.equal(declined.status, "already_verified");
+  const row = [...box.store.rows.values()][0];
+  assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+  assert.equal(row?.welcomeSchedule, DUE_WELCOME_SKIPPED);
+  assert.deepEqual(box.mailer.cancels, []);
+  assert.equal(box.mailer.welcomes.length, 0);
+  assert.equal(box.mailer.sent.length, 2);
+});
+
+test("a proven decline still cancels a welcome already scheduled at Resend", async () => {
+  const box = harness();
+  const owned = "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794";
+  seedVerified(box.store, {
+    welcomeAt: "2026-07-02T00:00:00.000Z",
+    welcomeSchedule: welcomeScheduleCell("scheduled", owned),
+  });
   await requestVerificationService(submit(false, "it"), box.deps());
   const declined = await confirmVerificationService(box.mailer.sent.at(-1)!.token, box.deps());
   assert.equal(declined.status, "already_verified");
@@ -132,45 +153,47 @@ test("a proven decline cancels only the owned welcome and does not send another"
   assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
   assert.deepEqual(box.mailer.cancels, [owned]);
   assert.equal(parseWelcomeSchedule(row?.welcomeSchedule).kind, "cancelled");
-  assert.equal(box.mailer.welcomes.length, 1);
-  assert.equal(box.mailer.sent.length, 2);
+  assert.equal(box.mailer.welcomes.length, 0);
 });
 
-test("an uncertain cancel keeps the decline and a later confirmation retries the same id", async () => {
+test("an uncertain cancel of an already scheduled welcome keeps the decline and retries the same id", async () => {
   const box = harness();
-  await requestVerificationService(submit(true), box.deps());
-  await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
-  const owned = parseWelcomeSchedule([...box.store.rows.values()][0]?.welcomeSchedule).id!;
+  const owned = "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794";
+  seedVerified(box.store, {
+    welcomeAt: "2026-07-02T00:00:00.000Z",
+    welcomeSchedule: welcomeScheduleCell("scheduled", owned),
+  });
   box.mailer.cancelResults.push("throw", "cancelled");
-  box.advance(61_000);
   await requestVerificationService(submit(false), box.deps());
   const decline = box.mailer.sent.at(-1)!.token;
   await confirmVerificationService(decline, box.deps());
   assert.equal([...box.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
   assert.equal(parseWelcomeSchedule([...box.store.rows.values()][0]?.welcomeSchedule).kind, "uncertain");
   assert.deepEqual(box.mailer.cancels, [owned]);
-  assert.equal(box.mailer.welcomes.length, 1);
+  assert.equal(box.mailer.welcomes.length, 0);
   await confirmVerificationService(decline, box.deps());
   assert.equal([...box.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
   assert.equal(parseWelcomeSchedule([...box.store.rows.values()][0]?.welcomeSchedule).kind, "cancelled");
   assert.deepEqual(box.mailer.cancels, [owned, owned]);
-  assert.equal(box.mailer.welcomes.length, 1);
+  assert.equal(box.mailer.welcomes.length, 0);
 });
 
 test("a provider that already sent the welcome is not given a replacement", async () => {
   const box = harness();
-  await requestVerificationService(submit(true), box.deps());
-  await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
-  box.mailer.cancelResults.push("settled");
-  box.advance(61_000);
+  const owned = "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794";
+  seedVerified(box.store, {
+    welcomeAt: "2026-07-02T00:00:00.000Z",
+    welcomeSchedule: welcomeScheduleCell("settled", owned),
+  });
   await requestVerificationService(submit(false), box.deps());
   const decline = box.mailer.sent.at(-1)!.token;
   await confirmVerificationService(decline, box.deps());
   assert.equal(parseWelcomeSchedule([...box.store.rows.values()][0]?.welcomeSchedule).kind, "settled");
-  assert.equal(box.mailer.welcomes.length, 1);
+  assert.equal(box.mailer.cancels.length, 0);
+  assert.equal(box.mailer.welcomes.length, 0);
   await confirmVerificationService(decline, box.deps());
-  assert.equal(box.mailer.cancels.length, 1);
-  assert.equal(box.mailer.welcomes.length, 1);
+  assert.equal(box.mailer.cancels.length, 0);
+  assert.equal(box.mailer.welcomes.length, 0);
   assert.equal([...box.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
 });
 
@@ -202,89 +225,64 @@ test("a duplicate row does not cancel a copied welcome id", async () => {
   assert.equal(box.mailer.cancels.length, 0);
 });
 
-test("a refusal that lands while the welcome is accepted cancels that id", async () => {
+test("a granted welcome whose due cell cannot be stored is not sent and a later decline cancels nothing", async () => {
   const box = harness();
-  const sendWelcome = box.mailer.sendWelcome.bind(box.mailer);
-  box.mailer.sendWelcome = async (input) => {
-    const accepted = await sendWelcome(input);
-    const row = [...box.store.rows.values()][0]!;
-    box.store.rows.set(row.pageId, {
-      ...row,
-      emailMarketingConsent: EMAIL_MARKETING_CONSENT_DECLINED,
-    });
-    return accepted;
-  };
-  await requestVerificationService(submit(true), box.deps());
-  await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
-  const row = [...box.store.rows.values()][0];
-  assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
-  assert.equal(parseWelcomeSchedule(row?.welcomeSchedule).kind, "cancelled");
-  assert.equal(box.mailer.welcomes.length, 1);
-  assert.equal(box.mailer.cancels.length, 1);
-});
-
-test("a granted welcome whose id cannot be stored is cancelled before a later decline", async () => {
-  const box = harness();
-  const original = box.store.markWelcomeScheduled.bind(box.store);
-  box.store.markWelcomeScheduled = async (pageId, input) => {
-    await original(pageId, { scheduledAt: input.scheduledAt });
-    if (input.providerId) throw new WelcomeScheduleUnstored();
-  };
-  box.store.recordWelcomeSchedule = async () => {
+  box.store.markWelcomeScheduled = async () => {
     throw new WelcomeScheduleUnstored();
   };
   await requestVerificationService(submit(true, "fr"), box.deps());
   const confirmed = await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
   assert.equal(confirmed.status, "verified");
   const row = [...box.store.rows.values()][0];
-  const owned = `welcome-${row?.leadId}`;
   assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
-  assert.equal(row?.welcomeAt, new Date(NOW + WELCOME_DELAY_MS).toISOString());
+  assert.equal(row?.welcomeAt, undefined);
   assert.equal(row?.welcomeSchedule, undefined);
-  assert.deepEqual(box.mailer.cancels, [owned]);
-  assert.equal(box.mailer.welcomes.length, 1);
+  assert.deepEqual(box.mailer.cancels, []);
+  assert.equal(box.mailer.welcomes.length, 0);
   box.advance(61_000);
   await requestVerificationService(submit(false, "it"), box.deps());
   const declined = await confirmVerificationService(box.mailer.sent.at(-1)!.token, box.deps());
   assert.equal(declined.status, "already_verified");
   assert.equal([...box.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
-  assert.equal(box.mailer.welcomes.length, 1);
-  assert.deepEqual(box.mailer.cancels, [owned]);
+  assert.equal(box.mailer.welcomes.length, 0);
+  assert.deepEqual(box.mailer.cancels, []);
 });
 
-test("an unreadable schedule read cancels the granted welcome and keeps the date", async () => {
+test("a due cell whose confirming read fails is not dated and is not cancelled", async () => {
   const box = harness();
-  let blockRead = false;
   const read = box.store.reread.bind(box.store);
-  box.store.reread = async (pageId) => {
-    if (blockRead) throw new Error("notion down");
+  const logged: unknown[][] = [];
+  const write = console.error;
+  console.error = (...args: unknown[]) => {
+    logged.push(args);
+  };
+  box.store.reread = async (pageId: string, options?: { requireMarketingConsent?: boolean }) => {
+    if (options?.requireMarketingConsent) throw new Error("notion down");
     return read(pageId);
   };
-  const original = box.store.markWelcomeScheduled.bind(box.store);
-  box.store.markWelcomeScheduled = async (pageId, input) => {
-    await original(pageId, input);
-    if (input.providerId) blockRead = true;
-  };
-  await requestVerificationService(submit(true), box.deps());
-  await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
+  try {
+    await requestVerificationService(submit(true), box.deps());
+    await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
+  } finally {
+    console.error = write;
+  }
   const row = [...box.store.rows.values()][0];
   assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
-  assert.equal(row?.welcomeAt, new Date(NOW + WELCOME_DELAY_MS).toISOString());
-  assert.deepEqual(box.mailer.cancels, [`welcome-${row?.leadId}`]);
-  assert.equal(box.mailer.welcomes.length, 1);
+  assert.equal(row?.welcomeSchedule, undefined);
+  assert.equal(row?.welcomeAt, undefined);
+  assert.deepEqual(box.mailer.cancels, []);
+  assert.equal(box.mailer.welcomes.length, 0);
+  const detail = JSON.stringify(logged);
+  assert.equal(detail.includes("welcome_queue_unavailable"), true);
+  assert.equal(detail.includes(EMAIL), false);
   await confirmVerificationService(box.mailer.sent[0]!.token, box.deps());
-  assert.equal(box.mailer.welcomes.length, 1);
-  assert.equal(box.mailer.cancels.length, 1);
+  assert.equal(box.mailer.welcomes.length, 0);
+  assert.equal(box.mailer.cancels.length, 0);
+  assert.equal([...box.store.rows.values()][0]?.welcomeAt, undefined);
 });
 
-test("a cancel that fails after a lost id is logged without the address or the id", async () => {
+test("a new grant and a seeded uncertain cancel log neither the address nor the id", async () => {
   const box = harness();
-  box.mailer.cancelResults.push("uncertain");
-  const original = box.store.markWelcomeScheduled.bind(box.store);
-  box.store.markWelcomeScheduled = async (pageId, input) => {
-    await original(pageId, { scheduledAt: input.scheduledAt });
-    if (input.providerId) throw new WelcomeScheduleUnstored();
-  };
   const logged: unknown[][] = [];
   const write = console.error;
   console.error = (...args: unknown[]) => {
@@ -296,18 +294,34 @@ test("a cancel that fails after a lost id is logged without the address or the i
   } finally {
     console.error = write;
   }
-  const row = [...box.store.rows.values()][0];
-  const owned = `welcome-${row?.leadId}`;
-  assert.deepEqual(box.mailer.cancels, [owned]);
-  assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
-  const lines = logged.filter(
-    (args) => args[0] === "[watchdive] welcome_cancel_uncertain",
-  );
-  assert.equal(lines.length, 1);
-  const detail = JSON.stringify(lines[0]);
+  const granted = [...box.store.rows.values()][0];
+  assert.equal(parseDueWelcome(granted?.welcomeSchedule).kind, "due");
+  assert.deepEqual(box.mailer.cancels, []);
+  assert.equal(JSON.stringify(logged).includes(EMAIL), false);
+  assert.equal(JSON.stringify(logged).includes("[watchdive] welcome_cancel_uncertain"), false);
+
+  const owned = "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794";
+  const seeded = harness();
+  seedVerified(seeded.store, {
+    welcomeAt: "2026-07-02T00:00:00.000Z",
+    welcomeSchedule: welcomeScheduleCell("scheduled", owned),
+  });
+  seeded.mailer.cancelResults.push("uncertain");
+  const seededLog: unknown[][] = [];
+  console.error = (...args: unknown[]) => {
+    seededLog.push(args);
+  };
+  try {
+    await requestVerificationService(submit(false), seeded.deps());
+    await confirmVerificationService(seeded.mailer.sent.at(-1)!.token, seeded.deps());
+  } finally {
+    console.error = write;
+  }
+  assert.deepEqual(seeded.mailer.cancels, [owned]);
+  assert.equal(parseWelcomeSchedule([...seeded.store.rows.values()][0]?.welcomeSchedule).kind, "uncertain");
+  const detail = JSON.stringify(seededLog);
   assert.equal(detail.includes(EMAIL), false);
   assert.equal(detail.includes(owned), false);
-  assert.equal(detail.includes("id_unstored"), true);
 });
 
 test("a missing welcome id column still stores the date and does not drop the send", async () => {

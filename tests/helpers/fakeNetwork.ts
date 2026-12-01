@@ -53,6 +53,7 @@ export const LIVE_WAITLIST_SCHEMA: Record<string, ColumnType> = {
   "Welcome email id": "rich_text",
   "Verification reminder": "rich_text",
   "Measurement consent": "rich_text",
+  "Email marketing consent": "rich_text",
   "Conversion experiment": "rich_text",
   "Press event": "rich_text",
   "Press sync": "rich_text",
@@ -385,9 +386,11 @@ export class FakeNotion {
     if (type === "title" || type === "rich_text" || type === "email") {
       const text = this.cellText(page, name);
       if (op === "equals") return text === operand;
+      if (op === "does_not_equal") return text !== operand;
       if (op === "is_empty") return text === "";
       if (op === "is_not_empty") return text !== "";
       if (op === "contains") return text.includes(String(operand));
+      if (op === "starts_with") return text.startsWith(String(operand));
     }
     if (type === "checkbox" && op === "equals") return Boolean(cell?.checkbox) === operand;
     if (type === "select") {

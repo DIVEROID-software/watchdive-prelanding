@@ -3,12 +3,14 @@ import { beforeEach, test } from "node:test";
 
 import { SUPPORTED_LOCALES } from "../src/lib/i18n/locale.ts";
 import { reminderLocale } from "../src/lib/verification/reminder.ts";
+import { parseDueWelcome, runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
 import { canonicalEmail } from "../src/lib/api/abuse.ts";
 import { savePhoneOptInService } from "../src/lib/verification/phoneOptIn.ts";
 import {
   FIELD_LEAD_ID,
   GENERIC_PENDING_MESSAGE,
   VERIFICATION_MAX_SENDS,
+  WELCOME_DELAY_MS,
 } from "../src/lib/verification/contracts.ts";
 import {
   confirmVerificationService,
@@ -123,6 +125,11 @@ test("the selected locale is signed into the link and reaches both messages", as
 
   clock = new Date(clock.getTime() + 120_000);
   await confirmVerificationService(sent.token, deps());
+  assert.equal(mailer.welcomes.length, 0);
+  const due = await runDueWelcomes({
+    store, mailer, env: TEST_ENV, now: () => new Date(clock.getTime() + WELCOME_DELAY_MS), dryRun: false,
+  });
+  assert.equal(due.sent, 1);
   assert.equal(mailer.welcomes[0]?.locale, "ko");
 });
 
@@ -742,7 +749,8 @@ test("confirmation returns after durable verification while conversion delivery 
   release();
   await held;
   assert.equal(completed, true);
-  assert.equal(mailer.welcomes.length, 1);
+  assert.equal(parseDueWelcome((await store.findByEmail(CANONICAL, EMAIL))?.welcomeSchedule).kind, "due");
+  assert.equal(mailer.welcomes.length, 0);
 });
 
 test("failed verification storage never schedules integrations or reports success", async () => {

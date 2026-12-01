@@ -11,7 +11,8 @@ import {
   resolveGeoCountryWithin,
 } from "../src/lib/consentRegion.ts";
 import { allowsThirdPartyScripts } from "../src/lib/thirdPartyScripts.ts";
-import { VERIFICATION_RESEND_COOLDOWN_MS } from "../src/lib/verification/contracts.ts";
+import { VERIFICATION_RESEND_COOLDOWN_MS, WELCOME_DELAY_MS } from "../src/lib/verification/contracts.ts";
+import { runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
 import {
   confirmVerificationService,
   requestVerificationService,
@@ -64,6 +65,16 @@ function submit(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function runWelcomeAtDue() {
+  return runDueWelcomes({
+    store,
+    mailer,
+    env: TEST_ENV,
+    now: () => new Date(clock.getTime() + WELCOME_DELAY_MS),
+    dryRun: false,
+  });
+}
+
 function read(path: string): string {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 }
@@ -106,6 +117,8 @@ test("fresh links for the paid and historical markets confirm in the mailed loca
     clock = new Date(clock.getTime() + 120_000);
     const confirmed = await confirmVerificationService(sent?.token ?? "", deps());
     assert.equal(confirmed.status, "verified", locale);
+    assert.equal(mailer.welcomes.length, 0, locale);
+    assert.equal((await runWelcomeAtDue()).sent, 1, locale);
     assert.equal(mailer.welcomes[0]?.locale, locale);
     assert.equal(mailer.welcomes.length, 1, locale);
     assert.equal(dispatched.length, 1, locale);
@@ -126,6 +139,7 @@ test("the token locale wins over a different stored signup locale", async () => 
   );
   const confirmed = await confirmVerificationService(token, deps());
   assert.equal(confirmed.status, "verified");
+  assert.equal((await runWelcomeAtDue()).sent, 1);
   assert.equal(mailer.welcomes[0]?.locale, "ko");
 });
 
@@ -200,6 +214,8 @@ test("a reissued attempt invalidates the previous link and the new link verifies
   const repeat = await confirmVerificationService(mailer.sent[1]?.token ?? "", deps());
   assert.equal(repeat.status, "already_verified");
   assert.equal(store.markVerifiedCalls, 1);
+  assert.equal((await runWelcomeAtDue()).sent, 1);
+  assert.equal((await runWelcomeAtDue()).sent, 0);
   assert.equal(mailer.welcomes.length, 1);
   assert.equal(dispatched.length, 2);
   assert.equal(dispatched[0]?.eventId, dispatched[1]?.eventId);
@@ -228,6 +244,7 @@ test("a timed-out lead read does not verify, and the same link still works", asy
   const confirmed = await confirmVerificationService(token, deps());
   assert.equal(confirmed.status, "verified");
   assert.equal(store.markVerifiedCalls, 1);
+  assert.equal((await runWelcomeAtDue()).sent, 1);
   assert.equal(mailer.welcomes.length, 1);
 });
 
@@ -245,15 +262,18 @@ test("a verify write that lands and then times out is not written again", async 
   await assert.rejects(() => confirmVerificationService(token, deps()));
   assert.equal(writes, 1);
   assert.equal((await store.findByEmail(CANONICAL, EMAIL))?.emailVerified, true);
+  assert.equal((await runWelcomeAtDue()).sent, 0);
   assert.equal(mailer.welcomes.length, 0);
 
   store.markVerified = FakeLeadStore.prototype.markVerified.bind(store);
   const again = await confirmVerificationService(token, deps());
   assert.equal(again.status, "already_verified");
+  assert.equal((await runWelcomeAtDue()).sent, 1);
   assert.equal(mailer.welcomes.length, 1);
   assert.equal(mailer.welcomes[0]?.locale, "zh-TW");
   const third = await confirmVerificationService(token, deps());
   assert.equal(third.status, "already_verified");
+  assert.equal((await runWelcomeAtDue()).sent, 0);
   assert.equal(mailer.welcomes.length, 1);
   assert.equal(writes, 1);
 });
@@ -270,7 +290,10 @@ test("two overlapping confirms share one Meta event id and one welcome lead id",
     assert.ok(result.status === "verified" || result.status === "already_verified");
   }
   assert.equal(new Set(dispatched.map((event) => event.eventId)).size, 1);
-  assert.ok(mailer.welcomes.length >= 1);
+  assert.equal(mailer.welcomes.length, 0);
+  assert.equal((await runWelcomeAtDue()).sent, 1);
+  assert.equal((await runWelcomeAtDue()).sent, 0);
+  assert.equal(mailer.welcomes.length, 1);
   assert.ok(mailer.welcomes.every((welcome) => welcome.leadId === leadId));
   const welcomeSource = read("src/lib/verification/resend.ts");
   assert.match(welcomeSource, /const idempotencyKey = `watchdive-welcome-\$\{leadId\}`/);

@@ -111,13 +111,12 @@ import {
   pendingEmailMarketingConsent,
   promotedEmailMarketingConsent,
 } from "./emailMarketingConsent.ts";
+import { dueWelcomeCell, dueWelcomeProtected, skipOpenDueWelcome } from "./dueWelcome.ts";
 import {
-  isWelcomeProviderId,
   parseWelcomeSchedule,
   WELCOME_SCHEDULE_UNTRACKED,
   welcomeScheduleCell,
   welcomeScheduleTerminal,
-  WelcomeScheduleUnstored,
 } from "./welcomeSchedule.ts";
 
 /**
@@ -229,8 +228,6 @@ export type ServiceDependencies = {
   compatibilityEnabled?: boolean;
   store: LeadStore;
   mailer: VerificationMailer;
-  /** ON-only best-effort public code for the verified row’s welcome guide. */
-  resolveWelcomeShareCode?: (refCode: string) => Promise<string | null>;
   env?: TokenEnvironment;
   now?: () => Date;
   leadId?: () => string;
@@ -836,20 +833,6 @@ export async function requestVerificationService(
 }
 
 /**
- * Hands the welcome mail to the provider with a hold. Resend keeps the message
- * until then, so the delay needs no scheduler of ours and survives a redeploy.
- *
- * With Buddy Invite switched off (the default until the owner's final go-live)
- * this is exactly the legacy welcome: invite link only, WELCOME_DELAY_MS
- * (24 hours). Switched on, it is the program guide (rewards, status page,
- * rules) after BUDDY_GUIDE_DELAY_MS (30 minutes).
- *
- * Keyed on the lead inside the mailer, so two racing confirmations and a later
- * click of the same link all converge on one scheduled message. A failure never
- * un-confirms a confirmed address: `Welcome email` simply stays empty and the
- * next confirmation of the same link tries again.
- */
-/**
  * Writes a pending choice after a new attempt. An omitted choice leaves a
  * pending cell in place, so a later signed confirmation of that attempt
  * still has the refusal or the grant. A verified row and a durable or
@@ -993,7 +976,7 @@ async function scheduleWelcome(
   if (!marketingSendAllowed(record.emailMarketingConsent)) return;
   // Already handed over, no link to give, or the same abuse signals that
   // disqualify a conversion — an invite link is exactly what a farmer wants.
-  if (record.welcomeAt || !record.refCode || conversionBlocked(record.flags)) return;
+  if (record.welcomeAt || record.duplicate || record.suspect || !record.refCode || conversionBlocked(record.flags)) return;
   // A stored id, a finished cancel, or an untracked historical date already
   // accounts for this welcome. A second send would be a second message.
   if (parseWelcomeSchedule(record.welcomeSchedule).kind !== "absent") return;
@@ -1026,134 +1009,25 @@ async function scheduleWelcome(
     return;
   }
 
-  let shareCode: string | null = null;
-  if (guideLinks && record.emailVerified && dependencies.resolveWelcomeShareCode) {
-    try {
-      shareCode = await dependencies.resolveWelcomeShareCode(record.refCode);
-    } catch {
-      // Code availability must never prevent confirmation or the welcome guide.
-    }
-  }
+  // The tick sends this welcome. Resend is not called here, so a decline
+  // before the due time never needs the send-only credential to cancel.
   const delay = guideLinks ? BUDDY_GUIDE_DELAY_MS : WELCOME_DELAY_MS;
-  const scheduledAt = new Date(now.getTime() + delay).toISOString();
-  let acceptedId = "";
-  let idStored = false;
+  const dueAtMs = now.getTime() + delay;
+  const mode = guideLinks ? "guide" : "legacy";
+  const store = dependencies.store;
   try {
-    const accepted = await dependencies.mailer.sendWelcome({
-      to: record.email,
-      refCode: record.refCode,
-      leadId: record.leadId,
-      publicOrigin,
-      scheduledAt,
-      locale,
-      ...(guideLinks ?? {}),
-      ...(guideLinks && shareCode ? { shareCode } : {}),
-      ...(guideLinks && record.signupCountry ? { signupCountry: record.signupCountry } : {}),
+    const fresh = await store.reread(record.pageId, { requireMarketingConsent: true });
+    if (!fresh || fresh.welcomeAt || fresh.welcomeSchedule || rowOptedOut(fresh) ||
+        !marketingSendAllowed(fresh.emailMarketingConsent)) return;
+    // Store both fields atomically so a failed write can never strand a marker
+    // outside the due-date query. Later confirmations can retry the same row.
+    await store.markWelcomeScheduled(record.pageId, {
+      scheduledAt: new Date(dueAtMs).toISOString(),
+      dueCell: dueWelcomeCell({ kind: "due", dueAtMs, mode, locale }),
     });
-    const providerId = typeof accepted?.id === "string" ? accepted.id : "";
-    if (!isWelcomeProviderId(providerId)) {
-      // A double, or a success we cannot name, still counts as handed over.
-      // Recording the date blocks a second send. A later decline has no id.
-      await dependencies.store.markWelcomeScheduled(record.pageId, { scheduledAt }).catch(() => {});
-      return;
-    }
-    acceptedId = providerId;
-    idStored = await persistWelcomeSchedule(
-      record.pageId,
-      scheduledAt,
-      providerId,
-      dependencies,
-    );
-    if (!idStored) {
-      // The date fence stays. The id did not, so a later decline could not
-      // name this message. Cancel it now, while this call still holds the id.
-      await cancelUnstoredWelcome(record.pageId, providerId, dependencies);
-      return;
-    }
-    await cancelWelcomeAfterRefusal(record.pageId, providerId, dependencies);
   } catch {
-    // Confirmation already succeeded. Do not send a replacement. An id that
-    // was accepted and not confirmed stored is cancelled from this call.
-    if (acceptedId && !idStored) {
-      await cancelUnstoredWelcome(record.pageId, acceptedId, dependencies).catch(() => {});
-    }
+    console.error("[watchdive] welcome_queue_unavailable");
   }
-}
-
-/**
- * Writes the date and the provider id. True only when a following read shows
- * that same id. A missing column, a failed write, or a failed read is false:
- * the date is kept when this call can still write it, and the caller cancels.
- */
-async function persistWelcomeSchedule(
-  pageId: string,
-  scheduledAt: string,
-  providerId: string,
-  dependencies: ServiceDependencies,
-): Promise<boolean> {
-  try {
-    await dependencies.store.markWelcomeScheduled(pageId, { scheduledAt, providerId });
-  } catch (error) {
-    if (!(error instanceof WelcomeScheduleUnstored)) {
-      await dependencies.store.markWelcomeScheduled(pageId, { scheduledAt }).catch(() => {});
-    }
-    return false;
-  }
-  try {
-    const fresh = await dependencies.store.reread(pageId);
-    const parsed = parseWelcomeSchedule(fresh?.welcomeSchedule);
-    return parsed.kind === "scheduled" && parsed.id === providerId;
-  } catch {
-    return false;
-  }
-}
-
-/** Cancels one just-accepted welcome whose id was not confirmed stored. */
-async function cancelUnstoredWelcome(
-  pageId: string,
-  id: string,
-  dependencies: ServiceDependencies,
-): Promise<void> {
-  const mailer = dependencies.mailer;
-  let outcome: "cancelled" | "settled" | "uncertain" = "uncertain";
-  if (mailer.cancelScheduledWelcome) {
-    try {
-      const result = await mailer.cancelScheduledWelcome(id);
-      if (
-        result?.id === id &&
-        (result.outcome === "cancelled" || result.outcome === "settled" || result.outcome === "uncertain")
-      ) {
-        outcome = result.outcome;
-      }
-    } catch {
-      outcome = "uncertain";
-    }
-  }
-  if (outcome === "uncertain") {
-    console.error("[watchdive] welcome_cancel_uncertain", {
-      provider: "resend",
-      operation: "welcome_cancel",
-      outcome: "uncertain",
-      reason: "id_unstored",
-    });
-  }
-  await rememberWelcomeSchedule(pageId, welcomeScheduleCell(outcome, id), dependencies);
-}
-
-async function cancelWelcomeAfterRefusal(
-  pageId: string,
-  id: string,
-  dependencies: ServiceDependencies,
-): Promise<void> {
-  const fresh = await dependencies.store.reread(pageId).catch(() => undefined);
-  if (!fresh || !explicitMarketingRefusal(fresh.emailMarketingConsent)) return;
-  const parsed = parseWelcomeSchedule(fresh.welcomeSchedule);
-  if (parsed.kind === "scheduled" || parsed.kind === "uncertain") {
-    await releaseScheduledWelcome(fresh, dependencies);
-    return;
-  }
-  if (welcomeScheduleTerminal(parsed.kind)) return;
-  await cancelHeldWelcome(fresh, id, dependencies);
 }
 
 /**
@@ -1169,6 +1043,10 @@ async function releaseScheduledWelcome(
 ): Promise<void> {
   if (record.duplicate) return;
   if (!explicitMarketingRefusal(record.emailMarketingConsent)) return;
+  if (dueWelcomeProtected(record.welcomeSchedule)) {
+    await skipOpenDueWelcome(dependencies.store, record.pageId);
+    return;
+  }
   const parsed = parseWelcomeSchedule(record.welcomeSchedule);
   if (welcomeScheduleTerminal(parsed.kind) || parsed.kind === "unrecognised") return;
   if ((parsed.kind === "scheduled" || parsed.kind === "uncertain") && parsed.id) {
@@ -1215,7 +1093,9 @@ async function rememberWelcomeSchedule(
   const store = dependencies.store;
   if (!store.recordWelcomeSchedule) return;
   try {
-    const current = parseWelcomeSchedule((await store.reread(pageId))?.welcomeSchedule);
+    const raw = (await store.reread(pageId))?.welcomeSchedule;
+    if (dueWelcomeProtected(raw)) return;
+    const current = parseWelcomeSchedule(raw);
     if (welcomeScheduleTerminal(current.kind)) return;
     await store.recordWelcomeSchedule(pageId, value);
   } catch {

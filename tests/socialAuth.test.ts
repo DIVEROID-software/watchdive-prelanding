@@ -33,6 +33,7 @@ import { EXPERIMENT_ID } from "../src/lib/conversionExperimentContract.ts";
 import { FakeLeadStore, FakeMailer, TEST_ENV, TEST_SECRET, leadIdFactory } from "./helpers/fakes.ts";
 import { readRetargetingReceipt } from "../src/lib/retargeting/receipt.ts";
 import { parseVerificationToken } from "../src/lib/verification/token.ts";
+import { parseDueWelcome, runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
 import { resetSocialContinuationForTests } from "../src/lib/socialAuth/continuation.ts";
 
 const NOW = new Date("2026-10-19T12:00:00.000Z");
@@ -284,7 +285,9 @@ test("authorization code flow verifies a gmail identity once and repeats do not 
   const meta = row.metaEventId;
   assert.equal(harness.verified, 1);
   assert.equal(harness.submits, 0);
-  assert.equal(harness.mailer.welcomes.length, 1);
+  const welcome = parseDueWelcome(row.welcomeSchedule);
+  assert.equal(welcome.kind, "due");
+  assert.equal(harness.mailer.welcomes.length, 0);
   assert.equal(row.measurementConsent, "WD-AD-MEASUREMENT-CONSENT-V1:granted");
   const receipt = cookies.find((cookie) => cookie.startsWith("wd_rt="));
   assert.ok(receipt, "the first confirmed finish carries the browser receipt");
@@ -306,6 +309,11 @@ test("authorization code flow verifies a gmail identity once and repeats do not 
   assert.equal(row.signupMethod, "google");
   assert.equal(row.source, "hero");
   assert.equal(harness.verified, 1);
+  assert.equal(store.rows.get(row.pageId)?.welcomeSchedule, row.welcomeSchedule);
+  const sent = await runDueWelcomes({
+    store, mailer: harness.mailer, env: TEST_ENV, now: () => new Date(row.welcomeAt!), dryRun: false,
+  });
+  assert.equal(sent.sent, 1);
   assert.equal(harness.mailer.welcomes.length, 1);
   assert.equal(second.response.headers.getSetCookie().some((cookie) => cookie.startsWith("wd_rt=")), false);
 });

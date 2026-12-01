@@ -481,6 +481,8 @@ export type MarkSentInput = {
 /** When the welcome mail was handed to the provider, not when it will arrive. */
 export type MarkWelcomeInput = {
   scheduledAt: string;
+  /** First-party welcome marker stored in the same write as its due time. */
+  dueCell?: string;
   /** Resend id from the accepted scheduled send. Omitted only when the provider returned none. */
   providerId?: string;
 };
@@ -510,6 +512,12 @@ export interface LeadStore {
    * typechecks. A missing method leaves the previous cell for a later retry.
    */
   recordWelcomeSchedule?(pageId: string, value: string): Promise<void>;
+  /**
+   * Open first-party welcomes only (`WD-WELCOME-DUE-V1` due, claimed, or
+   * uncertain). Never a historic date-only row or a `WD-WELCOME-SCHEDULE-V1` id.
+   * Optional so a store double that predates the tick still typechecks.
+   */
+  findDueWelcomes?(query: { limit: number; dueOnOrBefore: string }): Promise<LeadRecord[]>;
   /** Writes only the `Measurement consent` cell. */
   recordMeasurementState(pageId: string, state: string): Promise<void>;
   /**
@@ -522,7 +530,7 @@ export interface LeadStore {
   recordMeasurementFbc(pageId: string, metaFbc: string): Promise<void>;
   /** `Measurement consent` = withdrawn, adds the withdrawal flag, clears the click cookie. */
   recordMeasurementWithdrawal(pageId: string): Promise<void>;
-  reread(pageId: string): Promise<LeadRecord | undefined>;
+  reread(pageId: string, options?: { requireMarketingConsent: boolean }): Promise<LeadRecord | undefined>;
   recordCompatibility?(pageId: string, context: CompatibilityContext): Promise<void>;
   recordPhoneOptIn?(pageId: string, phone: string, consent: string): Promise<void>;
   /** Pages whose provider subject cell equals `sub`. Empty when the column is absent. */
