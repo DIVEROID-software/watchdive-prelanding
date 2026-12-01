@@ -53,8 +53,8 @@ export function prelaunchPreviewResponse(request: Request, offerEmail?: string):
   if (page === "reservation" && offerEmail) {
     const escaped = offerEmail.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
       .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    html = html.replace(/<input\b[^>]*type="email"[^>]*>/gi, input =>
-      input.replace('value=""', () => `data-clarity-mask="true" value="${escaped}"`));
+    html = html.replace("<!-- signup-email -->", () =>
+      `<p data-clarity-mask="true">Signup email: ${escaped}</p>`);
   }
   const document = html.replace("</head>", `<script>${PRESS_REF_BOOTSTRAP}</script><script type="module" src="${entry}"></script></head>`);
   return new Response(request.method === "HEAD" ? null : document, {

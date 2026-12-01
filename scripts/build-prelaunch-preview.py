@@ -60,14 +60,6 @@ PROJECT_FAQ = [
     ),
 ]
 
-RESERVATION_FAQ = {
-    "What is the reservation deposit?": "By leaving a small deposit (typically 1-5% of the product's price), you reserve the right to buy this product at a discount if it launches.\nThis is a binding agreement between you and the product creator, held by Prelaunch.com until successful delivery and protected at all times by the Prelaunch Refund Guarantee.",
-    "When can I get my product?": "During a Prelaunch, product creators offer you the lowest ever exclusive price when you reserve. This is not yet a full purchase, and it's up to you to cancel or proceed with the purchase later.\nProduct launch and delivery timelines are somewhat unpredictable. Where possible, creators offer estimates. And if you don't receive the product within 2 years, you'll get a full automatic refund.",
-    "How can I claim a refund?": 'Claiming a refund is easy. Just email <a href="mailto:support@prelaunch.com"><u>support@prelaunch.com</u></a> from the email you used to reserve the discount. Remember to mention which product you\'d like to get a refund for. We\'ll process it on the same day, no questions asked!',
-    "Where can I get more information about this product?": "For any questions regarding the product, feel free to ask on the product's discussions tab (access it via the tab underneath the main image). This is where the Creator and the Prelaunch Community hang out.",
-}
-
-
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     digest.update(path.read_bytes())
@@ -202,32 +194,6 @@ def inject_project_faq(page: str) -> str:
     return page
 
 
-def format_reservation_answer(answer: str) -> str:
-    if "<" in answer:
-        return answer
-    parts = [html.escape(part.strip()) for part in answer.split("\n") if part.strip()]
-    return "".join(f"<p>{part}</p>" for part in parts)
-
-
-def inject_reservation_faq(page: str) -> str:
-    def replace(match: re.Match[str]) -> str:
-        question = match.group(1)
-        answer = RESERVATION_FAQ.get(question)
-        if not answer or "data-wd-faq-answer" in match.group(0):
-            return match.group(0)
-        panel = (
-            '<div data-wd-faq-answer hidden class="pb-4 text-sm leading-relaxed text-zinc-600">'
-            f"{format_reservation_answer(answer)}</div>"
-        )
-        return match.group(0) + panel
-
-    return re.sub(
-        r'<button class="flex w-full items-center justify-between[^"]*"><span>(.*?)</span>[\s\S]*?</button>',
-        replace,
-        page,
-    )
-
-
 def install_assets() -> None:
     CSS_DIR.mkdir(parents=True, exist_ok=True)
     FONT_DIR.mkdir(parents=True, exist_ok=True)
@@ -266,7 +232,7 @@ def strip_typeform_shell(page: str) -> str:
     return page[:start] + page[end:]
 
 
-def finish_document(page: str, *, project_faq: bool, reservation_faq: bool) -> str:
+def finish_document(page: str, *, project_faq: bool, reservation_offer: bool) -> str:
     page = strip_element_by_id(page, "CybotCookiebotDialog")
     page = strip_scripts(page)
     page = strip_typeform_shell(page)
@@ -282,8 +248,10 @@ def finish_document(page: str, *, project_faq: bool, reservation_faq: bool) -> s
     )
     if project_faq:
         page = inject_project_faq(page)
-    if reservation_faq:
-        page = inject_reservation_faq(page)
+    if reservation_offer:
+        offer = (SOURCE / "reservation-offer.html").read_text(encoding="utf-8").strip()
+        page = re.sub(r"<main\b[^>]*>.*?</main>", lambda _: offer, page, count=1, flags=re.DOTALL)
+        page = page.replace("<title>Prelaunch</title>", "<title>Reserve WatchDive in Black</title>")
     if 'name="robots"' not in page:
         page = page.replace(
             "<head>",
@@ -360,19 +328,19 @@ def main() -> None:
     if missing:
         raise SystemExit("missing captures:\n" + "\n".join(missing))
     (PAGES / "index.html").write_text(
-        finish_document(inputs["project"].read_text(encoding="utf-8"), project_faq=True, reservation_faq=False),
+        finish_document(inputs["project"].read_text(encoding="utf-8"), project_faq=True, reservation_offer=False),
         encoding="utf-8",
     )
     (PAGES / "reservation.html").write_text(
-        finish_document(inputs["reservation"].read_text(encoding="utf-8"), project_faq=False, reservation_faq=True),
+        finish_document(inputs["reservation"].read_text(encoding="utf-8"), project_faq=False, reservation_offer=True),
         encoding="utf-8",
     )
     (PAGES / "discussions.html").write_text(
-        finish_document(inputs["discussions"].read_text(encoding="utf-8"), project_faq=False, reservation_faq=False),
+        finish_document(inputs["discussions"].read_text(encoding="utf-8"), project_faq=False, reservation_offer=False),
         encoding="utf-8",
     )
     (PAGES / "thank-you.html").write_text(
-        finish_document(inputs["thank-you"].read_text(encoding="utf-8"), project_faq=False, reservation_faq=False),
+        finish_document(inputs["thank-you"].read_text(encoding="utf-8"), project_faq=False, reservation_offer=False),
         encoding="utf-8",
     )
     (PAGES / "sign-in.html").write_text(build_sign_in(inputs["sign-in"]), encoding="utf-8")

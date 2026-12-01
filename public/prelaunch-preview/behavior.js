@@ -419,31 +419,6 @@
     });
   }
 
-  function setupReservation() {
-    if (window.location.pathname.replace(/\/$/, "") !== BASE + "/reservation") return;
-    var email = document.querySelector("input[type='email']");
-    document.querySelectorAll("button").forEach(function (button) {
-      var text = labelOf(button);
-      if (text === "Reserve Now") {
-        button.addEventListener("click", function (event) {
-          event.preventDefault();
-          if (!email || !email.checkValidity() || !email.value.trim()) {
-            if (email) email.reportValidity();
-            showStatus(button, "Enter a valid email address.");
-            return;
-          }
-          submitSignup(email.value, button, "");
-        });
-      }
-      if (text.indexOf("No thanks") === 0) {
-        button.addEventListener("click", function (event) {
-          event.preventDefault();
-          go(BASE + "/thank-you");
-        });
-      }
-    });
-  }
-
   function setupSignIn() {
     document.querySelectorAll("[data-wd-signin='true']").forEach(function (form) {
       form.noValidate = true;
@@ -458,54 +433,6 @@
       node.addEventListener("click", function (event) {
         event.preventDefault();
         window.location.assign(OFFICIAL_SIGN_IN);
-      });
-    });
-  }
-
-  function setupColors() {
-    if (window.location.pathname.replace(/\/$/, "") !== BASE + "/reservation") return;
-    var buttons = Array.prototype.filter.call(document.querySelectorAll("button"), function (button) {
-      return button.querySelector("img[alt='Black'], img[alt='White']");
-    });
-    if (!buttons.length) return;
-    var hero = document.querySelector("img[alt^='WatchDive']");
-    var selected = ["border-primary", "bg-primary/5", "text-primary"];
-    var idle = ["border-zinc-200", "text-zinc-700", "hover:border-zinc-400"];
-
-    function imageId(img) {
-      var blob = (img.getAttribute("src") || "") + " " + (img.getAttribute("srcset") || img.getAttribute("srcSet") || "");
-      var match = blob.match(/image(?:%2F|\/)([0-9a-f-]{36})/i);
-      return match ? match[1] : "";
-    }
-
-    function select(button) {
-      var thumb = button.querySelector("img");
-      var name = thumb ? thumb.getAttribute("alt") || "" : "";
-      buttons.forEach(function (other) {
-        var on = other === button;
-        selected.forEach(function (token) {
-          other.classList.toggle(token, on);
-        });
-        idle.forEach(function (token) {
-          other.classList.toggle(token, !on);
-        });
-      });
-      document.querySelectorAll("span.text-zinc-900").forEach(function (span) {
-        if (span.textContent === "Black" || span.textContent === "White") span.textContent = name;
-      });
-      var id = thumb ? imageId(thumb) : "";
-      if (!hero || !id) return;
-      ["src", "srcset", "srcSet"].forEach(function (attr) {
-        var value = hero.getAttribute(attr);
-        if (!value) return;
-        hero.setAttribute(attr, value.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, id));
-      });
-    }
-
-    buttons.forEach(function (button) {
-      button.addEventListener("click", function (event) {
-        event.preventDefault();
-        select(button);
       });
     });
   }
@@ -595,9 +522,7 @@
   setupAccordions();
   setupGallery();
   setupForms();
-  setupReservation();
   setupSignIn();
-  setupColors();
   setupSurvey();
   setupReplies();
   setupFrames();
