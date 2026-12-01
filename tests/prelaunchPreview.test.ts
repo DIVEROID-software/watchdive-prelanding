@@ -32,7 +32,7 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(index, /Yes\. WatchDive can be used as your primary dive computer\./);
   assert.match(index, /41–49 mm/);
   assert.match(index, /Discussions<span class="ml-2 inline-flex">\(5\)<\/span>/);
-  assert.match(reservation, /Reserve WatchDive in Black/);
+  assert.match(reservation, /Reserve Your Special Discount/);
   assert.match(reservation, /\$152 USD before any applicable shipping and tax/);
   assert.match(reservation, /refund the \$3 fee only if we cancel the launch/);
   assert.match(reservation, /href="\/reservation\?lang=en"/);
