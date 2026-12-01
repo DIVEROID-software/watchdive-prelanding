@@ -49,6 +49,8 @@ export const VERIFICATION_RETRY_CAP_MS = 2_000;
 export const VERIFICATION_RETRY_JITTER_MS = 200;
 
 export type DeliveryPolicy = {
+  /** The caller rechecks consent before each subsequent attempt. */
+  singleAttempt?: true;
   /** Unit interval [0, 1). Verification backoff only. */
   random?: () => number;
   /** Replaces the 10s provider abort. Tests pass a few milliseconds. */
@@ -754,10 +756,11 @@ async function deliverWithRetries(
     ...rest,
   });
   const timeoutMs = policy.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
+  const maxAttempts = policy.singleAttempt ? 1 : MAX_ATTEMPTS;
   const random = policy.random ?? Math.random;
   let lastError: Error | undefined;
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const startedMs = Date.now();
     let response: Response;
     try {
@@ -776,7 +779,7 @@ async function deliverWithRetries(
       // Transport fault: no status to reason about, so treat as retryable
       // and never echo the cause, which can carry the recipient address.
       lastError = new ResendDeliveryError("Resend request failed", 0);
-      if (attempt < MAX_ATTEMPTS) {
+      if (attempt < maxAttempts) {
         logVerificationAttempt(operation, attempt, startedMs, 0, "retry");
         await sleep(retryDelayMs(operation, attempt, random));
         continue;
@@ -794,7 +797,7 @@ async function deliverWithRetries(
       // is still in flight; the same key and payload go back out.
       const conflictRetryable =
         response.status === 409 ? await isRetryableConflict(response) : false;
-      if ((retryable(response.status) || conflictRetryable) && attempt < MAX_ATTEMPTS) {
+      if ((retryable(response.status) || conflictRetryable) && attempt < maxAttempts) {
         lastError = error;
         logVerificationAttempt(operation, attempt, startedMs, response.status, "retry");
         await sleep(retryDelayMs(operation, attempt, random));
@@ -1455,6 +1458,8 @@ export function createResendMailer(
       // Keyed on the lead, not the moment: a later tick retry collapses onto
       // the message already accepted for this lead.
       const idempotencyKey = `watchdive-welcome-${leadId}`;
+      // Each immediate provider request needs a new consent read by the due tick.
+      const deliveryPolicy = deliverAt === "now" ? { ...policy, singleAttempt: true as const } : undefined;
       const useGuide =
         welcomeChoice === "legacy"
           ? false
@@ -1491,6 +1496,7 @@ export function createResendMailer(
             // carries a working opt-out that needs no new endpoint.
             "List-Unsubscribe": listUnsubscribe(config),
           }),
+          deliveryPolicy,
         );
         return { id };
       }
@@ -1515,6 +1521,7 @@ export function createResendMailer(
         idempotencyKey,
         "welcome",
         payload(content, buddyListUnsubscribeHeaders(footer.unsubscribeUrl, mailtoAddress(config))),
+        deliveryPolicy,
       );
       return { id };
     },

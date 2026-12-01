@@ -4,6 +4,7 @@ import type { LeadRecord } from "../src/lib/verification/contracts.ts";
 import { dueWelcomeCell, DUE_WELCOME_HELD, DUE_WELCOME_RETRY_WINDOW_MS, runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
 import { EMAIL_MARKETING_CONSENT_DECLINED, EMAIL_MARKETING_CONSENT_GRANTED, EMAIL_MARKETING_CONSENT_PENDING_GRANTED } from "../src/lib/verification/emailMarketingConsent.ts";
 import { createNotionLeadStore } from "../src/lib/verification/notionLead.ts";
+import { createResendMailer } from "../src/lib/verification/resend.ts";
 import { FakeLeadStore, FakeMailer, leadIdFactory, TEST_ENV } from "./helpers/fakes.ts";
 
 const now = Date.parse("2026-12-01T12:00:00Z");
@@ -96,4 +97,20 @@ test("the production store writes the welcome date and due marker together, incl
   assert.deepEqual(writes, [{ method: "PATCH", path: "pages/test-page", body: { properties: {
     "Welcome email": { date: { start: scheduledAt } }, "Welcome email id": { rich_text: [{ text: { content: dueCell } }] },
   } } }]);
+});
+
+test("after a provider refusal the next welcome attempt has to pass a fresh consent check", async () => {
+  const store = new FakeLeadStore();
+  const row = seed(store);
+  let providerCalls = 0;
+  const mailer = createResendMailer({ ...TEST_ENV, RESEND_API_KEY: "test-key" }, async () => {
+    providerCalls += 1;
+    return new Response(null, { status: 429 });
+  }, async () => {});
+  const run = () => runDueWelcomes({ store, mailer, env: TEST_ENV, now: () => new Date(now), dryRun: false });
+  assert.equal((await run()).uncertain, 1);
+  assert.equal(providerCalls, 1);
+  await store.recordEmailMarketingConsent(row.pageId, EMAIL_MARKETING_CONSENT_DECLINED);
+  assert.equal((await run()).sent, 0);
+  assert.equal(providerCalls, 1);
 });
