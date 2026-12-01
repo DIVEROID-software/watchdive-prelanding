@@ -14,6 +14,7 @@ import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as BuddyRouteImport } from './routes/buddy'
 import { Route as BuddyRulesRouteImport } from './routes/buddy-rules'
 import { Route as FreedivingRouteImport } from './routes/freediving'
+import { Route as PrelaunchPreviewRouteImport } from './routes/prelaunch-preview'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReservationRouteImport } from './routes/reservation'
 import { Route as ScubaRouteImport } from './routes/scuba'
@@ -35,6 +36,10 @@ import { Route as ApiSocialKitReportRouteImport } from './routes/api.social-kit-
 import { Route as ItScubaRouteImport } from './routes/it.scuba'
 import { Route as LaunchFreedivingRouteImport } from './routes/launch.freediving'
 import { Route as LaunchScubaRouteImport } from './routes/launch.scuba'
+import { Route as PrelaunchPreviewDiscussionsRouteImport } from './routes/prelaunch-preview.discussions'
+import { Route as PrelaunchPreviewReservationRouteImport } from './routes/prelaunch-preview.reservation'
+import { Route as PrelaunchPreviewSignInRouteImport } from './routes/prelaunch-preview.sign-in'
+import { Route as PrelaunchPreviewThankYouRouteImport } from './routes/prelaunch-preview.thank-you'
 import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe.$token'
 import { Route as LocaleLaunchFreedivingRouteImport } from './routes/$locale.launch.freediving'
@@ -50,6 +55,8 @@ import { Route as ApiCronVerificationRecovery20261102RouteImport } from './route
 import { Route as ApiCronVerificationReminderRouteImport } from './routes/api.cron.verification-reminder'
 import { Route as ApiCronVerificationReminderV2RouteImport } from './routes/api.cron.verification-reminder-v2'
 import { Route as ApiInternalNativeConfirmationRouteImport } from './routes/api.internal.native-confirmation'
+import { Route as ApiPrelaunchPreviewPollRouteImport } from './routes/api.prelaunch-preview.poll'
+import { Route as ApiPrelaunchPreviewSignupRouteImport } from './routes/api.prelaunch-preview.signup'
 import { Route as ApiPushConfigRouteImport } from './routes/api/push/config'
 import { Route as ApiPushSubscriptionRouteImport } from './routes/api/push/subscription'
 import { Route as ApiReferralLeaderboardRouteImport } from './routes/api.referral.leaderboard'
@@ -84,6 +91,11 @@ const BuddyRulesRoute = BuddyRulesRouteImport.update({
 const FreedivingRoute = FreedivingRouteImport.update({
   id: '/freediving',
   path: '/freediving',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrelaunchPreviewRoute = PrelaunchPreviewRouteImport.update({
+  id: '/prelaunch-preview',
+  path: '/prelaunch-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -191,6 +203,29 @@ const LaunchScubaRoute = LaunchScubaRouteImport.update({
   path: '/launch/scuba',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrelaunchPreviewDiscussionsRoute =
+  PrelaunchPreviewDiscussionsRouteImport.update({
+    id: '/discussions',
+    path: '/discussions',
+    getParentRoute: () => PrelaunchPreviewRoute,
+  } as any)
+const PrelaunchPreviewReservationRoute =
+  PrelaunchPreviewReservationRouteImport.update({
+    id: '/reservation',
+    path: '/reservation',
+    getParentRoute: () => PrelaunchPreviewRoute,
+  } as any)
+const PrelaunchPreviewSignInRoute = PrelaunchPreviewSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => PrelaunchPreviewRoute,
+} as any)
+const PrelaunchPreviewThankYouRoute =
+  PrelaunchPreviewThankYouRouteImport.update({
+    id: '/thank-you',
+    path: '/thank-you',
+    getParentRoute: () => PrelaunchPreviewRoute,
+  } as any)
 const RCodeRoute = RCodeRouteImport.update({
   id: '/r/$code',
   path: '/r/$code',
@@ -272,6 +307,17 @@ const ApiInternalNativeConfirmationRoute =
     path: '/api/internal/native-confirmation',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPrelaunchPreviewPollRoute = ApiPrelaunchPreviewPollRouteImport.update({
+  id: '/api/prelaunch-preview/poll',
+  path: '/api/prelaunch-preview/poll',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPrelaunchPreviewSignupRoute =
+  ApiPrelaunchPreviewSignupRouteImport.update({
+    id: '/api/prelaunch-preview/signup',
+    path: '/api/prelaunch-preview/signup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPushConfigRoute = ApiPushConfigRouteImport.update({
   id: '/api/push/config',
   path: '/api/push/config',
@@ -329,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/buddy': typeof BuddyRoute
   '/buddy-rules': typeof BuddyRulesRoute
   '/freediving': typeof FreedivingRoute
+  '/prelaunch-preview': typeof PrelaunchPreviewRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reservation': typeof ReservationRoute
   '/scuba': typeof ScubaRoute
@@ -349,6 +396,10 @@ export interface FileRoutesByFullPath {
   '/it/scuba': typeof ItScubaRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
+  '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
+  '/prelaunch-preview/reservation': typeof PrelaunchPreviewReservationRoute
+  '/prelaunch-preview/sign-in': typeof PrelaunchPreviewSignInRoute
+  '/prelaunch-preview/thank-you': typeof PrelaunchPreviewThankYouRoute
   '/r/$code': typeof RCodeRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -365,6 +416,8 @@ export interface FileRoutesByFullPath {
   '/api/cron/verification-reminder': typeof ApiCronVerificationReminderRoute
   '/api/cron/verification-reminder-v2': typeof ApiCronVerificationReminderV2Route
   '/api/internal/native-confirmation': typeof ApiInternalNativeConfirmationRoute
+  '/api/prelaunch-preview/poll': typeof ApiPrelaunchPreviewPollRoute
+  '/api/prelaunch-preview/signup': typeof ApiPrelaunchPreviewSignupRoute
   '/api/push/config': typeof ApiPushConfigRoute
   '/api/push/subscription': typeof ApiPushSubscriptionRoute
   '/api/referral/leaderboard': typeof ApiReferralLeaderboardRoute
@@ -381,6 +434,7 @@ export interface FileRoutesByTo {
   '/buddy': typeof BuddyRoute
   '/buddy-rules': typeof BuddyRulesRoute
   '/freediving': typeof FreedivingRoute
+  '/prelaunch-preview': typeof PrelaunchPreviewRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reservation': typeof ReservationRoute
   '/scuba': typeof ScubaRoute
@@ -401,6 +455,10 @@ export interface FileRoutesByTo {
   '/it/scuba': typeof ItScubaRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
+  '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
+  '/prelaunch-preview/reservation': typeof PrelaunchPreviewReservationRoute
+  '/prelaunch-preview/sign-in': typeof PrelaunchPreviewSignInRoute
+  '/prelaunch-preview/thank-you': typeof PrelaunchPreviewThankYouRoute
   '/r/$code': typeof RCodeRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/$locale': typeof LocaleIndexRoute
@@ -417,6 +475,8 @@ export interface FileRoutesByTo {
   '/api/cron/verification-reminder': typeof ApiCronVerificationReminderRoute
   '/api/cron/verification-reminder-v2': typeof ApiCronVerificationReminderV2Route
   '/api/internal/native-confirmation': typeof ApiInternalNativeConfirmationRoute
+  '/api/prelaunch-preview/poll': typeof ApiPrelaunchPreviewPollRoute
+  '/api/prelaunch-preview/signup': typeof ApiPrelaunchPreviewSignupRoute
   '/api/push/config': typeof ApiPushConfigRoute
   '/api/push/subscription': typeof ApiPushSubscriptionRoute
   '/api/referral/leaderboard': typeof ApiReferralLeaderboardRoute
@@ -435,6 +495,7 @@ export interface FileRoutesById {
   '/buddy': typeof BuddyRoute
   '/buddy-rules': typeof BuddyRulesRoute
   '/freediving': typeof FreedivingRoute
+  '/prelaunch-preview': typeof PrelaunchPreviewRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reservation': typeof ReservationRoute
   '/scuba': typeof ScubaRoute
@@ -455,6 +516,10 @@ export interface FileRoutesById {
   '/it/scuba': typeof ItScubaRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
+  '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
+  '/prelaunch-preview/reservation': typeof PrelaunchPreviewReservationRoute
+  '/prelaunch-preview/sign-in': typeof PrelaunchPreviewSignInRoute
+  '/prelaunch-preview/thank-you': typeof PrelaunchPreviewThankYouRoute
   '/r/$code': typeof RCodeRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -471,6 +536,8 @@ export interface FileRoutesById {
   '/api/cron/verification-reminder': typeof ApiCronVerificationReminderRoute
   '/api/cron/verification-reminder-v2': typeof ApiCronVerificationReminderV2Route
   '/api/internal/native-confirmation': typeof ApiInternalNativeConfirmationRoute
+  '/api/prelaunch-preview/poll': typeof ApiPrelaunchPreviewPollRoute
+  '/api/prelaunch-preview/signup': typeof ApiPrelaunchPreviewSignupRoute
   '/api/push/config': typeof ApiPushConfigRoute
   '/api/push/subscription': typeof ApiPushSubscriptionRoute
   '/api/referral/leaderboard': typeof ApiReferralLeaderboardRoute
@@ -490,6 +557,7 @@ export interface FileRouteTypes {
     | '/buddy'
     | '/buddy-rules'
     | '/freediving'
+    | '/prelaunch-preview'
     | '/privacy'
     | '/reservation'
     | '/scuba'
@@ -510,6 +578,10 @@ export interface FileRouteTypes {
     | '/it/scuba'
     | '/launch/freediving'
     | '/launch/scuba'
+    | '/prelaunch-preview/discussions'
+    | '/prelaunch-preview/reservation'
+    | '/prelaunch-preview/sign-in'
+    | '/prelaunch-preview/thank-you'
     | '/r/$code'
     | '/unsubscribe/$token'
     | '/$locale/'
@@ -526,6 +598,8 @@ export interface FileRouteTypes {
     | '/api/cron/verification-reminder'
     | '/api/cron/verification-reminder-v2'
     | '/api/internal/native-confirmation'
+    | '/api/prelaunch-preview/poll'
+    | '/api/prelaunch-preview/signup'
     | '/api/push/config'
     | '/api/push/subscription'
     | '/api/referral/leaderboard'
@@ -542,6 +616,7 @@ export interface FileRouteTypes {
     | '/buddy'
     | '/buddy-rules'
     | '/freediving'
+    | '/prelaunch-preview'
     | '/privacy'
     | '/reservation'
     | '/scuba'
@@ -562,6 +637,10 @@ export interface FileRouteTypes {
     | '/it/scuba'
     | '/launch/freediving'
     | '/launch/scuba'
+    | '/prelaunch-preview/discussions'
+    | '/prelaunch-preview/reservation'
+    | '/prelaunch-preview/sign-in'
+    | '/prelaunch-preview/thank-you'
     | '/r/$code'
     | '/unsubscribe/$token'
     | '/$locale'
@@ -578,6 +657,8 @@ export interface FileRouteTypes {
     | '/api/cron/verification-reminder'
     | '/api/cron/verification-reminder-v2'
     | '/api/internal/native-confirmation'
+    | '/api/prelaunch-preview/poll'
+    | '/api/prelaunch-preview/signup'
     | '/api/push/config'
     | '/api/push/subscription'
     | '/api/referral/leaderboard'
@@ -595,6 +676,7 @@ export interface FileRouteTypes {
     | '/buddy'
     | '/buddy-rules'
     | '/freediving'
+    | '/prelaunch-preview'
     | '/privacy'
     | '/reservation'
     | '/scuba'
@@ -615,6 +697,10 @@ export interface FileRouteTypes {
     | '/it/scuba'
     | '/launch/freediving'
     | '/launch/scuba'
+    | '/prelaunch-preview/discussions'
+    | '/prelaunch-preview/reservation'
+    | '/prelaunch-preview/sign-in'
+    | '/prelaunch-preview/thank-you'
     | '/r/$code'
     | '/unsubscribe/$token'
     | '/$locale/'
@@ -631,6 +717,8 @@ export interface FileRouteTypes {
     | '/api/cron/verification-reminder'
     | '/api/cron/verification-reminder-v2'
     | '/api/internal/native-confirmation'
+    | '/api/prelaunch-preview/poll'
+    | '/api/prelaunch-preview/signup'
     | '/api/push/config'
     | '/api/push/subscription'
     | '/api/referral/leaderboard'
@@ -649,6 +737,7 @@ export interface RootRouteChildren {
   BuddyRoute: typeof BuddyRoute
   BuddyRulesRoute: typeof BuddyRulesRoute
   FreedivingRoute: typeof FreedivingRoute
+  PrelaunchPreviewRoute: typeof PrelaunchPreviewRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ReservationRoute: typeof ReservationRoute
   ScubaRoute: typeof ScubaRoute
@@ -674,6 +763,8 @@ export interface RootRouteChildren {
   ApiCronVerificationReminderRoute: typeof ApiCronVerificationReminderRoute
   ApiCronVerificationReminderV2Route: typeof ApiCronVerificationReminderV2Route
   ApiInternalNativeConfirmationRoute: typeof ApiInternalNativeConfirmationRoute
+  ApiPrelaunchPreviewPollRoute: typeof ApiPrelaunchPreviewPollRoute
+  ApiPrelaunchPreviewSignupRoute: typeof ApiPrelaunchPreviewSignupRoute
   ApiPushConfigRoute: typeof ApiPushConfigRoute
   ApiPushSubscriptionRoute: typeof ApiPushSubscriptionRoute
   ApiReferralLeaderboardRoute: typeof ApiReferralLeaderboardRoute
@@ -721,6 +812,13 @@ declare module '@tanstack/react-router' {
       path: '/freediving'
       fullPath: '/freediving'
       preLoaderRoute: typeof FreedivingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prelaunch-preview': {
+      id: '/prelaunch-preview'
+      path: '/prelaunch-preview'
+      fullPath: '/prelaunch-preview'
+      preLoaderRoute: typeof PrelaunchPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -870,6 +968,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LaunchScubaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prelaunch-preview/discussions': {
+      id: '/prelaunch-preview/discussions'
+      path: '/discussions'
+      fullPath: '/prelaunch-preview/discussions'
+      preLoaderRoute: typeof PrelaunchPreviewDiscussionsRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
+    }
+    '/prelaunch-preview/reservation': {
+      id: '/prelaunch-preview/reservation'
+      path: '/reservation'
+      fullPath: '/prelaunch-preview/reservation'
+      preLoaderRoute: typeof PrelaunchPreviewReservationRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
+    }
+    '/prelaunch-preview/sign-in': {
+      id: '/prelaunch-preview/sign-in'
+      path: '/sign-in'
+      fullPath: '/prelaunch-preview/sign-in'
+      preLoaderRoute: typeof PrelaunchPreviewSignInRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
+    }
+    '/prelaunch-preview/thank-you': {
+      id: '/prelaunch-preview/thank-you'
+      path: '/thank-you'
+      fullPath: '/prelaunch-preview/thank-you'
+      preLoaderRoute: typeof PrelaunchPreviewThankYouRouteImport
+      parentRoute: typeof PrelaunchPreviewRoute
+    }
     '/r/$code': {
       id: '/r/$code'
       path: '/r/$code'
@@ -973,6 +1099,20 @@ declare module '@tanstack/react-router' {
       path: '/api/internal/native-confirmation'
       fullPath: '/api/internal/native-confirmation'
       preLoaderRoute: typeof ApiInternalNativeConfirmationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/prelaunch-preview/poll': {
+      id: '/api/prelaunch-preview/poll'
+      path: '/api/prelaunch-preview/poll'
+      fullPath: '/api/prelaunch-preview/poll'
+      preLoaderRoute: typeof ApiPrelaunchPreviewPollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/prelaunch-preview/signup': {
+      id: '/api/prelaunch-preview/signup'
+      path: '/api/prelaunch-preview/signup'
+      fullPath: '/api/prelaunch-preview/signup'
+      preLoaderRoute: typeof ApiPrelaunchPreviewSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/push/config': {
@@ -1079,12 +1219,30 @@ const LocaleRouteChildren: LocaleRouteChildren = {
 const LocaleRouteWithChildren =
   LocaleRoute._addFileChildren(LocaleRouteChildren)
 
+interface PrelaunchPreviewRouteChildren {
+  PrelaunchPreviewDiscussionsRoute: typeof PrelaunchPreviewDiscussionsRoute
+  PrelaunchPreviewReservationRoute: typeof PrelaunchPreviewReservationRoute
+  PrelaunchPreviewSignInRoute: typeof PrelaunchPreviewSignInRoute
+  PrelaunchPreviewThankYouRoute: typeof PrelaunchPreviewThankYouRoute
+}
+
+const PrelaunchPreviewRouteChildren: PrelaunchPreviewRouteChildren = {
+  PrelaunchPreviewDiscussionsRoute: PrelaunchPreviewDiscussionsRoute,
+  PrelaunchPreviewReservationRoute: PrelaunchPreviewReservationRoute,
+  PrelaunchPreviewSignInRoute: PrelaunchPreviewSignInRoute,
+  PrelaunchPreviewThankYouRoute: PrelaunchPreviewThankYouRoute,
+}
+
+const PrelaunchPreviewRouteWithChildren =
+  PrelaunchPreviewRoute._addFileChildren(PrelaunchPreviewRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
   BuddyRoute: BuddyRoute,
   BuddyRulesRoute: BuddyRulesRoute,
   FreedivingRoute: FreedivingRoute,
+  PrelaunchPreviewRoute: PrelaunchPreviewRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ReservationRoute: ReservationRoute,
   ScubaRoute: ScubaRoute,
@@ -1113,6 +1271,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCronVerificationReminderRoute: ApiCronVerificationReminderRoute,
   ApiCronVerificationReminderV2Route: ApiCronVerificationReminderV2Route,
   ApiInternalNativeConfirmationRoute: ApiInternalNativeConfirmationRoute,
+  ApiPrelaunchPreviewPollRoute: ApiPrelaunchPreviewPollRoute,
+  ApiPrelaunchPreviewSignupRoute: ApiPrelaunchPreviewSignupRoute,
   ApiPushConfigRoute: ApiPushConfigRoute,
   ApiPushSubscriptionRoute: ApiPushSubscriptionRoute,
   ApiReferralLeaderboardRoute: ApiReferralLeaderboardRoute,

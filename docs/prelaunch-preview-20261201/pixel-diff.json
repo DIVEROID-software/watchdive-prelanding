@@ -1,0 +1,20 @@
+{
+  "measuredAt": "2026-12-01",
+  "method": "pixelmatch threshold 0.1 on the viewport screenshot, deviceScaleFactor 1. Cookiebot was removed from the live page before the shot. This is not a full-page diff.",
+  "viewports": {
+    "desktop": { "width": 1440, "height": 900 },
+    "mobile": { "width": 390, "height": 844 }
+  },
+  "mismatchedFraction": {
+    "project": { "desktop": 0.1855, "mobile": 0.0557 },
+    "reservation": { "desktop": 0.053, "mobile": 0.0712 },
+    "discussions": { "desktop": 0.0432, "mobile": 0.0557 },
+    "thankyouOpen": { "desktop": 0.9534, "mobile": 0.5672 },
+    "thankyouUnderneath": { "desktop": 0, "mobile": 0 }
+  },
+  "notes": [
+    "Project desktop mismatch is the shared hero GIF 39a141ae-6379-41c6-9fc5-8ea36fa9c230 at two frames. The hit-tested image id matches.",
+    "Reservation color text on the live page stayed Color : White, the same default as the preview.",
+    "Thank-you open is the local survey link against the live Typeform popup. Underneath, after both overlays were closed, both viewports had 0 mismatched pixels."
+  ]
+}

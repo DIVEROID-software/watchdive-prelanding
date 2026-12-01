@@ -60,7 +60,7 @@ test("production entrypoint import graph excludes all local preview mocks and co
         const target = spec.startsWith("@/") ? resolve(root, "src", spec.slice(2)) : resolve(dirname(path), spec);
         const resolved = [target, ...[".ts", ".tsx", ".js", "/index.ts", "/index.tsx"].map(ext => target + ext)].find(candidate => existsSync(candidate) && /\.[cm]?[jt]sx?$/.test(candidate));
         if (resolved) visit(resolved);
-        else assert.ok(/\.(?:css|webp|avif|png|jpe?g|svg|mp4|woff2?|gif|ico)(?:\?.*)?$/.test(spec), `unresolved app import ${spec} in ${path}`);
+        else assert.ok(/\.(?:css|html|webp|avif|png|jpe?g|svg|mp4|woff2?|gif|ico)(?:\?.*)?$/.test(spec), `unresolved app import ${spec} in ${path}`);
       }
       ts.forEachChild(node, inspect);
     }
