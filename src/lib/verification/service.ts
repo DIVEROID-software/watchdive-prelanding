@@ -1106,15 +1106,22 @@ async function cancelHeldWelcome(
   id: string,
   dependencies: ServiceDependencies,
 ): Promise<void> {
-  const cancel = dependencies.mailer.cancelScheduledWelcome;
-  if (!cancel) {
+  const mailer = dependencies.mailer;
+  if (!mailer.cancelScheduledWelcome) {
     await rememberWelcomeSchedule(record.pageId, welcomeScheduleCell("uncertain", id), dependencies);
     return;
   }
   let outcome: "cancelled" | "settled" | "uncertain" = "uncertain";
   try {
-    const result = await cancel(id);
-    if (result.id === id) outcome = result.outcome;
+    // Call on the mailer. A detached method loses `this` and would look like
+    // a provider failure, leaving a cancel that never reached Resend.
+    const result = await mailer.cancelScheduledWelcome(id);
+    if (
+      result?.id === id &&
+      (result.outcome === "cancelled" || result.outcome === "settled" || result.outcome === "uncertain")
+    ) {
+      outcome = result.outcome;
+    }
   } catch {
     outcome = "uncertain";
   }

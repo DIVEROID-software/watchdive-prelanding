@@ -990,7 +990,7 @@ test("refund and expiry are not a new success, and the flag gates production", a
   assert.equal(silent.piPosts.length, 0);
 });
 
-test("provider failure retries, a rejected address does not, and QA stays on one inbox", async () => {
+test("provider errors keep a receipt pending and QA stays on one inbox", async () => {
   const failing = paidWorld({ locale: "it" });
   failing.setResend(500, {});
   const payload = JSON.stringify({
@@ -1019,7 +1019,8 @@ test("provider failure retries, a rejected address does not, and QA stays on one
     }),
     true,
   );
-  assert.equal(bad.status, 200);
+  assert.equal(bad.status, 500);
+  assert.equal(bad.body.error, "paid_guide_unavailable");
   assert.equal(rejected.hits.length, 1);
   assert.equal(rejected.piPosts.length, 1);
   assert.equal(rejected.intentMeta[META_PAID_GUIDE_SENT], undefined);
@@ -1256,6 +1257,31 @@ test("a charge after the cutover can send without the origin stamp", async () =>
   assert.equal(result.body.paid, true);
   assert.equal(world.hits.length, 1);
   assert.equal(world.hits[0]?.body.subject, "Frais de réservation WatchDive reçus");
+});
+
+test("a rejected sender credential can be repaired without losing or duplicating a paid receipt", async () => {
+  for (const status of [401, 403]) {
+    const world = paidWorld({ locale: "it" });
+    const payload = JSON.stringify({
+      id: "evt_paid_guide_credentials",
+      type: "checkout.session.completed",
+      livemode: false,
+      data: { object: { id: world.sessionId } },
+    });
+    world.setResend(status, {});
+    const failed = await postWebhook(world, payload, true);
+    assert.equal(failed.status, 500);
+    assert.equal(failed.body.error, "paid_guide_misconfigured");
+    assert.equal(failed.body.retryable, true);
+    assert.equal(world.intentMeta[META_PAID_GUIDE_SENT], undefined);
+
+    world.setResend(200, { id: "em_paid_guide_repaired" });
+    assert.equal((await postWebhook(world, payload, true)).status, 200);
+    assert.equal(world.intentMeta[META_PAID_GUIDE_SENT], "1");
+    assert.equal((await postWebhook(world, payload, true)).status, 200);
+    assert.equal(world.hits.length, 2);
+    assert.equal(world.hits[0]?.key, world.hits[1]?.key);
+  }
 });
 
 test("a stale claim is not replayed and a missing sender key stays retryable", async () => {

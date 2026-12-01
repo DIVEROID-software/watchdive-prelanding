@@ -270,19 +270,11 @@ function deliveryAddress(raw: string): string | null {
   return value;
 }
 
-function guideFailure(error: unknown): "retry" | "skipped" {
-  if (error instanceof ResendDeliveryError) {
-    // A 2xx without a message id is not an accepted send. Ask Stripe to redeliver.
-    if (
-      error.status === 0 ||
-      error.status === 429 ||
-      error.status >= 500 ||
-      (error.status >= 200 && error.status < 300)
-    ) {
-      return "retry";
-    }
-    return "skipped";
+function guideFailure(error: unknown): "retry" | "misconfigured" {
+  if (error instanceof ResendDeliveryError && (error.status === 401 || error.status === 403)) {
+    return "misconfigured";
   }
+  // Keep the same delivery key until the provider accepts the receipt or its claim expires.
   return "retry";
 }
 
