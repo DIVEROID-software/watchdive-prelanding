@@ -49,6 +49,9 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(behavior, /\/api\/prelaunch-preview\/signup/);
   assert.match(behavior, /\/api\/prelaunch-preview\/poll/);
   assert.match(behavior, /go\(BASE \+ "\/reservation", email\.trim\(\)\)/);
+  assert.match(behavior, /signupContext\(\)/);
+  assert.match(behavior, /payload = \{ \.\.\.payload, \.\.\.extra \}/);
+  assert.match(behavior, /measurement\.pending\(data\.handle, payload, source\)/);
   assert.match(behavior, /params\.delete\("userEmail"\)/);
   assert.match(behavior, /params\.delete\("email"\)/);
   assert.match(behavior, /\/brand\/reservation\/diveroid-wordmark-color-transparent\.png/);

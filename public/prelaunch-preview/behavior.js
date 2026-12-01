@@ -159,15 +159,24 @@
     showStatus(anchor, SAVING_MESSAGE);
     var source = placement();
     var measurement = window.watchDivePreviewMeasurement;
-    var context = { measurementConsent: false, attribution: attribution() };
+    var payload = {
+      email: email.trim(),
+      placement: source,
+      honeypot: honeypot || "",
+      attribution: attribution(),
+      measurementConsent: false,
+    };
     try {
-      if (measurement) context = measurement.signupContext();
+      if (measurement && typeof measurement.signupContext === "function") {
+        var extra = measurement.signupContext();
+        if (extra && typeof extra === "object") payload = { ...payload, ...extra };
+      }
     } catch { /* Optional measurement must not interrupt registration. */ }
     fetch(SIGNUP_URL, {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ ...context, email: email.trim(), placement: source, honeypot: honeypot || "" }),
+      body: JSON.stringify(payload),
     })
       .then(function (response) {
         return response.json().then(function (data) {
@@ -176,8 +185,8 @@
       })
       .then(function (result) {
         var data = result.data || {};
-        if (result.ok && data.status === "pending" && measurement && !honeypot) {
-          try { measurement.pending(data.handle, context, source); } catch { /* Continue to the offer. */ }
+        if (result.ok && data.status === "pending" && measurement && typeof measurement.pending === "function" && !honeypot) {
+          try { measurement.pending(data.handle, payload, source); } catch { /* Continue to the offer. */ }
         }
         if (result.ok && (data.status === "pending" || data.status === "already_verified")) {
           if (placement() === "hero") {
