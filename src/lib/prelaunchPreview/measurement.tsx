@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { inject } from "@vercel/analytics";
-import appCss from "../../styles.css?url";
+import appCss from "./consent.css?url";
 import { LocalizedCookieChoiceBar } from "@/components/cookie-choice-bar";
 import { MEASUREMENT_CHOICE_EVENT, type MeasurementChoiceDetail } from "@/components/measurement-ask";
 import { getPressRef } from "@/lib/pressRef";
