@@ -183,7 +183,7 @@ test("production routes call the waitlist service and the copy matches the marke
   assert.ok(already.includes(PREVIEW_SIGNUP_ALREADY_VERIFIED));
   assert.match(social, /You're signed up for WatchDive launch updates\./);
   assert.match(toasts, /Something went wrong\. Please try again\./);
-  assert.match(respond, /PRELAUNCH_OFFICIAL_SIGN_IN/);
+  assert.ok(respond.includes('location: "/prelaunch-preview/discussions#ask"'));
   assert.match(respond, /status: 302/);
   assert.match(behavior, /You're signed up for WatchDive launch updates\./);
 });

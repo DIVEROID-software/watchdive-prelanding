@@ -1,5 +1,4 @@
 import { PRESS_REF_BOOTSTRAP } from "../pressRef";
-import { PRELAUNCH_OFFICIAL_SIGN_IN } from "./official";
 import { prelaunchPreviewPage, type PrelaunchPreviewPage } from "./paths";
 import indexPage from "./pages/index.html?raw";
 import reservationPage from "./pages/reservation.html?raw";
@@ -32,7 +31,7 @@ export function prelaunchPreviewResponse(request: Request, offerEmail?: string):
     return new Response(null, {
       status: 302,
       headers: {
-        location: PRELAUNCH_OFFICIAL_SIGN_IN,
+        location: "/prelaunch-preview/discussions#ask",
         "cache-control": "private, no-store",
         "x-robots-tag": "noindex, nofollow, noarchive",
       },
