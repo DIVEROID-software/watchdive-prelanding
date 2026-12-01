@@ -51,7 +51,7 @@ import {
 } from "../src/lib/referral/statusToken.ts";
 import { createNotionReferralStore } from "../src/lib/referral/store.ts";
 import { handleUnsubscribeRequest } from "../src/lib/launchMail/unsubscribe.server.ts";
-import { runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
+import { parseDueWelcome, runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
 import { createNotionLeadStore, createNotionRequest } from "../src/lib/verification/notionLead.ts";
 import { handleVerificationReminderCron } from "../src/lib/verification/reminderCron.server.ts";
 import {
@@ -103,13 +103,13 @@ const MIN = 60 * 1000;
 const LEGACY_ROWS = 230;
 const SENDER_PHONE = "+82 10-6517-6232";
 
-// sha256 of the request body createResendMailer().sendWelcome produces for
-// exactly A's welcome while the program switch is off: en, diver@example.com,
-// code abc12345, lead A_LEAD, origin ORIGIN. The due tick sends it immediately,
-// so this body has no scheduled_at. Subject, plain text, the single share
-// link and the idempotency key stay the scheduled welcome's. The previous
-// scheduled-body digest was b88cc2fd807adc0a9b007304870baefce7e4f52f275367aa6473d07af9018b52.
-const LEGACY_A_WELCOME_SHA256 = "03fb0af86448f794e4e1259af75af9e34dba76c7201b6c90295d2d1f7a49ea40";
+// sha256 of the scheduled request body createResendMailer().sendWelcome used to
+// produce for exactly A's welcome while the program switch is off: en,
+// diver@example.com, code abc12345, lead A_LEAD, origin ORIGIN, scheduled
+// 2026-08-02T00:00:00.000Z. The due tick now sends that same body immediately.
+// The only byte change is that `scheduled_at` is absent; putting it back
+// between the body and the headers must restore this digest.
+const LEGACY_A_WELCOME_SHA256 = "b88cc2fd807adc0a9b007304870baefce7e4f52f275367aa6473d07af9018b52";
 
 const BASE_ENV = {
   NOTION_API_KEY: "secret_fake_notion_key",
@@ -132,6 +132,15 @@ function kstMidnight(ms: number): number {
 
 function sha256(text: string): string {
   return createHash("sha256").update(text).digest("hex");
+}
+
+/** The historical scheduled payload, with `scheduled_at` before `headers`. */
+function withScheduledAt(raw: string, scheduledAt: string): string {
+  assert.equal(raw.includes('"scheduled_at"'), false, "the immediate payload omits scheduled_at");
+  const needle = ',"headers":';
+  const at = raw.lastIndexOf(needle);
+  assert.ok(at > 0, "headers stays the last field");
+  return `${raw.slice(0, at)},"scheduled_at":${JSON.stringify(scheduledAt)}${raw.slice(at)}`;
 }
 
 /** Mirror of src/routes/r.$code.tsx: `/r/<code>` → 302 `/?ref=<code>` → the form's referredBy. */
@@ -240,13 +249,13 @@ function createScenario(on: boolean) {
   }
 
   /** Sends due welcomes whose due time is at or before `at`. Does not use wall clock. */
-  function deliverDue(at: string | number) {
+  function deliverDue(at: string | number, dryRun = false) {
     return runDueWelcomes({
       store: createNotionLeadStore(request, DB),
       mailer: createResendMailer(env, net.fetch, noSleep),
       env,
       now: () => new Date(at),
-      dryRun: false,
+      dryRun,
     });
   }
 
@@ -514,6 +523,17 @@ async function runStory(on: boolean) {
   ).date?.start;
   assert.ok(aWelcomeAt, "confirmation records the welcome date");
   const delay = Date.parse(aWelcomeAt) - Date.parse(A_CONFIRM);
+  const aDue = parseDueWelcome(net.notion.text(aPage.id, "Welcome email id"));
+  assert.equal(aDue.kind, "due");
+  if (aDue.kind === "due") {
+    assert.equal(aDue.dueAtMs, Date.parse(aWelcomeAt));
+    assert.equal(aDue.mode, on ? "guide" : "legacy");
+    assert.equal(aDue.locale, "en");
+  }
+  assert.equal(s.welcomeOf(A_EMAIL).length, 0, "the grant does not call Resend");
+  const beforeDue = await s.deliverDue(Date.parse(aWelcomeAt) - 1);
+  assert.equal(beforeDue.sent, 0, "the tick before the due instant sends nothing");
+  assert.equal(s.welcomeOf(A_EMAIL).length, 0);
   await s.deliverDue(aWelcomeAt);
   const [welcome, ...extraWelcomes] = s.welcomeOf(A_EMAIL);
   assert.ok(welcome, "A's welcome mail was handed to Resend");
@@ -542,9 +562,17 @@ async function runStory(on: boolean) {
     assert.equal(assertNotKoreanAdMail(welcome), unsubscribeFor(A_LEAD, "en"), "A's own opt-out");
   } else {
     assert.equal(delay, WELCOME_DELAY_MS, "the legacy welcome is held 24 hours");
-    assert.equal(sha256(welcome.raw), LEGACY_A_WELCOME_SHA256, "legacy welcome, byte for byte");
+    assert.equal(
+      sha256(withScheduledAt(welcome.raw, aWelcomeAt)),
+      LEGACY_A_WELCOME_SHA256,
+      "legacy welcome matches the scheduled body except scheduled_at",
+    );
     assert.equal(/buddy/i.test(welcome.raw), false);
   }
+  const welcomeCount = s.welcomeOf(A_EMAIL).length;
+  const repeated = await s.deliverDue(aWelcomeAt);
+  assert.equal(repeated.sent, 0, "the same due welcome is not delivered twice");
+  assert.equal(s.welcomeOf(A_EMAIL).length, welcomeCount);
   assertNoPii(s, "welcome body", {
     subject: welcome.body.subject,
     text: welcome.body.text,
@@ -643,6 +671,25 @@ async function runStory(on: boolean) {
     (await s.confirm("typo@example.net", day1 + 4 * 60 * MIN + 2 * MIN)).status,
     "verified",
   );
+  // Every welcome whose due instant has passed is handed over before the
+  // office tick. The tick's own clock is the wall clock, so an open row from
+  // this story would otherwise send during the reminder run.
+  const lastFriendConfirmedAt = day1 + DAY + 2 * 60 * MIN + 2 * MIN;
+  const storyDue = lastFriendConfirmedAt + (on ? BUDDY_GUIDE_DELAY_MS : WELCOME_DELAY_MS);
+  const beforeHandoff = await s.deliverDue(storyDue, true);
+  assert.ok(beforeHandoff.examined > 0, "due welcomes are visible in a dry run");
+  assert.equal(beforeHandoff.sent, 0);
+  await s.deliverDue(storyDue);
+  for (const email of [...friends, A_EMAIL, "m@example.org", "typo@example.net"]) {
+    assert.equal(s.welcomeOf(email).length, 1, `${email} receives one welcome`);
+  }
+  assert.equal(s.welcomeOf("diver+buddy@example.com").length, 0, "canonical alias gets no welcome");
+  assert.equal(s.welcomeOf("x@mailinator.com").length, 0);
+  assert.equal(s.welcomeOf("never@example.org").length, 0);
+  const welcomesBeforeRepeat = net.resend.messages.length;
+  const storyRepeat = await s.deliverDue(storyDue);
+  assert.equal(storyRepeat.sent, 0, "a second pass over the same dues sends nothing");
+  assert.equal(net.resend.messages.length, welcomesBeforeRepeat);
 
   // ---- 3. The office cron tick.
   const unauthorized = await withGlobals(s, () =>
@@ -677,7 +724,7 @@ async function runStory(on: boolean) {
   const dryDue = dryTick.body.dueWelcome as { dryRun?: boolean; sent?: number; examined?: number };
   assert.equal(dryDue.dryRun, true);
   assert.equal(dryDue.sent, 0);
-  assert.ok((dryDue.examined ?? 0) > 0, "open due welcomes are seen and not sent");
+  assert.equal(dryDue.examined, 0, "the completed welcomes have left the queue");
 
   const callsBeforeTick = net.notion.calls.length;
   const tick1 = await withGlobals(s, () => s.cronTick());
@@ -1327,32 +1374,45 @@ async function runStory(on: boolean) {
   const kEmail = "k@example.net";
   const kAt = Date.now() - 10 * MIN;
   const kConfirm = kAt + MIN;
+  const kDue = kConfirm + (on ? BUDDY_GUIDE_DELAY_MS : WELCOME_DELAY_MS);
   delete env.WATCHDIVE_SENDER_PHONE;
+  let withheldSent = -1;
   try {
     assert.equal((await s.submit(kEmail, { at: kAt, locale: "ko" })).status, "pending");
     assert.equal((await s.confirm(kEmail, kConfirm)).status, "verified");
+    withheldSent = (await s.deliverDue(kDue)).sent;
   } finally {
     env.WATCHDIVE_SENDER_PHONE = SENDER_PHONE;
   }
   const kPage = net.notion.pageByEmail(kEmail)!.id;
   if (on) {
+    assert.equal(withheldSent, 0, "the tick defers a Korean guide with no sender phone");
     assert.equal(s.welcomeOf(kEmail).length, 0, "no Korean guide without the sender phone");
     assert.ok(net.notion.pages.get(kPage)!.properties["Welcome email"], "the due date is kept");
     assert.match(net.notion.text(kPage, "Welcome email id"), /^WD-WELCOME-DUE-V1:due:/);
     assert.equal((await s.confirm(kEmail, kAt + 2 * MIN)).status, "already_verified");
     assert.equal(s.welcomeOf(kEmail).length, 0, "a later click does not send");
-    await s.deliverDue(kConfirm + BUDDY_GUIDE_DELAY_MS);
+    const released = await s.deliverDue(kDue);
+    assert.equal(released.sent, 1);
     const [kGuide, ...extra] = s.welcomeOf(kEmail);
     assert.ok(kGuide, "the due tick sends the guide once the phone is set");
     assert.equal(extra.length, 0);
+    assert.equal(kGuide.body.scheduled_at, undefined);
     assertKoreanAdMail(kGuide);
+    const kRepeat = await s.deliverDue(kDue);
+    assert.equal(kRepeat.sent, 0);
+    assert.equal(s.welcomeOf(kEmail).length, 1);
   } else {
-    await s.deliverDue(kConfirm + WELCOME_DELAY_MS);
+    assert.equal(withheldSent, 1, "OFF: the legacy welcome does not wait for the phone");
     const [kWelcome, ...extra] = s.welcomeOf(kEmail);
     assert.ok(kWelcome, "OFF: the legacy Korean welcome goes out without the phone");
     assert.equal(extra.length, 0);
+    assert.equal(kWelcome.body.scheduled_at, undefined);
     assert.equal(kWelcome.body.subject.startsWith("(광고)"), false);
     assert.equal(/buddy/i.test(kWelcome.raw), false);
+    const kRepeat = await s.deliverDue(kDue);
+    assert.equal(kRepeat.sent, 0);
+    assert.equal(s.welcomeOf(kEmail).length, 1);
   }
 
   // ---- 8. The close (ON): friends confirmed at or after it count for nobody.
