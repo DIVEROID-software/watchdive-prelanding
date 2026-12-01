@@ -1,18 +1,8 @@
-/* Preview behavior for the captured Prelaunch page.
-   Email signup uses the WatchDive waitlist service once. Survey, comments, and
-   login navigate to the official Prelaunch pages. This file does not call
-   Stripe, the Prelaunch reservation API, Cognito, Notion, or an analytics pixel.
-   The captured project has isConceptScreening false, so Prelaunch sends a
-   successful email to /reservation?userEmail=... . This copy uses the same
-   local screen and does not put the address in the URL. */
+/* WatchDive waitlist and preview navigation. */
 (function () {
   var BASE = "/prelaunch-preview";
   var SIGNUP_URL = "/api/prelaunch-preview/signup";
   var POLL_URL = "/api/prelaunch-preview/poll";
-  var OFFICIAL_SIGN_IN = "https://www.prelaunch.com/dashboard/sign-in?redirectURL=%2Fprojects%2Fwatchdive-watchdive-turn-your-smartwatch-into-a-dive-computer";
-  var OFFICIAL_DISCUSSION_SIGN_IN = "https://www.prelaunch.com/dashboard/sign-in?redirectURL=https%3A%2F%2Fwww.prelaunch.com%2Fprojects%2Fwatchdive-watchdive-turn-your-smartwatch-into-a-dive-computer%2Fdiscussions";
-  var OFFICIAL_DISCUSSIONS = "https://www.prelaunch.com/projects/watchdive-watchdive-turn-your-smartwatch-into-a-dive-computer/discussions";
-  var OFFICIAL_REGISTER = "https://www.prelaunch.com/auth/redirect?action=register&redirectURL=%2Fprojects%2Fwatchdive-watchdive-turn-your-smartwatch-into-a-dive-computer%2Fdiscussions&role=creator";
   var OFFICIAL_SURVEY = "https://form.typeform.com/to/e3bObCO3";
   var OFFICIAL_WORDMARK = "/brand/reservation/diveroid-wordmark-color-transparent.png";
   var ERROR_MESSAGE = "Something went wrong. Please try again.";
@@ -221,52 +211,6 @@
     form.appendChild(input);
   }
 
-  function setupMenu() {
-    var button = document.querySelector("header button[aria-label='Open menu'], header button[aria-label='Close menu']");
-    if (!button) return;
-    var header = button.closest("header");
-    if (!header) return;
-    var panel = document.createElement("div");
-    panel.setAttribute("data-wd-menu", "");
-    panel.hidden = true;
-    panel.className = "md:hidden border-t bg-white px-6 py-4";
-    var compact = !header.textContent.includes("Become a creator");
-    if (compact) {
-      panel.innerHTML =
-        '<div class="space-y-2"><a href="' +
-        BASE +
-        '/sign-in" class="block rounded-md border border-zinc-300 px-3 py-2 text-center text-sm font-medium text-zinc-900 hover:bg-zinc-100 transition-colors">Login</a></div>';
-    } else {
-      panel.innerHTML =
-        '<div class="space-y-2">' +
-        '<a href="' +
-        BASE +
-        '/sign-in" class="block rounded-md px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 transition-colors">Become a creator</a>' +
-        '<a href="' +
-        BASE +
-        '/sign-in" class="block rounded-md bg-primary px-3 py-2 text-center text-sm font-medium text-white hover:bg-primary/90 transition-colors">Get Started for free</a>' +
-        '<a href="' +
-        BASE +
-        '/sign-in" class="block rounded-md border border-zinc-300 px-3 py-2 text-center text-sm font-medium text-zinc-900 hover:bg-zinc-100 transition-colors">Login</a>' +
-        "</div>";
-    }
-    header.appendChild(panel);
-    var bars = button.querySelectorAll("span.absolute");
-    button.addEventListener("click", function () {
-      var open = button.getAttribute("aria-expanded") === "true";
-      button.setAttribute("aria-expanded", open ? "false" : "true");
-      button.setAttribute("aria-label", open ? "Open menu" : "Close menu");
-      panel.hidden = open;
-      if (bars.length >= 3) {
-        bars[0].classList.toggle("top-1.5", !open);
-        bars[0].classList.toggle("rotate-45", !open);
-        bars[1].classList.toggle("opacity-0", !open);
-        bars[2].classList.toggle("top-1.5", !open);
-        bars[2].classList.toggle("-rotate-45", !open);
-      }
-    });
-  }
-
   function closeAccordion(button) {
     button.setAttribute("aria-expanded", "false");
     var item = button.closest("[data-slot='accordion-item']");
@@ -403,7 +347,6 @@
 
   function setupForms() {
     document.querySelectorAll("form").forEach(function (form) {
-      if (form.getAttribute("data-wd-signin") === "true") return;
       if (form.getAttribute("data-wd-survey-form") === "true") return;
       var email = form.querySelector("input[type='email']");
       if (!email) return;
@@ -415,24 +358,6 @@
           return;
         }
         submitSignup(email.value, form, honeypotValue(form));
-      });
-    });
-  }
-
-  function setupSignIn() {
-    document.querySelectorAll("[data-wd-signin='true']").forEach(function (form) {
-      form.noValidate = true;
-      form.addEventListener("submit", function (event) {
-        event.preventDefault();
-        var password = form.querySelector("input[type='password']");
-        if (password) password.value = "";
-        window.location.assign(OFFICIAL_SIGN_IN);
-      });
-    });
-    document.querySelectorAll("[data-wd-no-account]").forEach(function (node) {
-      node.addEventListener("click", function (event) {
-        event.preventDefault();
-        window.location.assign(OFFICIAL_SIGN_IN);
       });
     });
   }
@@ -451,9 +376,6 @@
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e4e4e7;padding:12px 16px">' +
       '<img alt="DIVEROID" src="' + OFFICIAL_WORDMARK + '" width="190" height="28" style="height:28px;width:auto">' +
       '<div style="display:flex;align-items:center;gap:12px;font-size:14px">' +
-      '<a href="' + OFFICIAL_REGISTER + '" style="color:#3f3f46;text-decoration:none">Become a creator</a>' +
-      '<a href="' + OFFICIAL_REGISTER + '" style="border-radius:999px;background:#12b981;color:#fff;padding:6px 12px;text-decoration:none">Get Started for free</a>' +
-      '<a href="' + OFFICIAL_SIGN_IN + '" style="color:#18181b;text-decoration:none">Login</a>' +
       '<button type="button" data-wd-survey-close aria-label="Close" style="border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer">×</button>' +
       "</div></div>" +
       '<div style="margin:auto;width:min(640px,100%);padding:32px 20px 48px">' +
@@ -476,10 +398,10 @@
   function setupReplies() {
     document.querySelectorAll("button").forEach(function (button) {
       var text = labelOf(button);
-      if (text === "Reply" || text === "Let Us Know") {
+      if (text === "Let Us Know") {
         button.addEventListener("click", function (event) {
           event.preventDefault();
-          window.location.assign(text === "Reply" ? OFFICIAL_DISCUSSION_SIGN_IN : OFFICIAL_DISCUSSIONS);
+          window.location.assign(BASE + "/discussions#ask");
         });
       }
     });
@@ -518,11 +440,9 @@
     });
   }
 
-  setupMenu();
   setupAccordions();
   setupGallery();
   setupForms();
-  setupSignIn();
   setupSurvey();
   setupReplies();
   setupFrames();

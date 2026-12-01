@@ -154,13 +154,6 @@ def rewrite_assets(page: str) -> str:
 def rewrite_links(page: str) -> str:
     page = page.replace(f'href="{PROJECT}/discussions"', f'href="{PREVIEW}/discussions"')
     page = page.replace(f'href="{PROJECT}"', f'href="{PREVIEW}"')
-    # Login, register, and comment actions stay on the official Prelaunch flow.
-    page = re.sub(
-        r'href="(/(?:dashboard/sign-in|auth/redirect)[^"]*)"',
-        r'href="https://www.prelaunch.com\1"',
-        page,
-    )
-
     def externalize(match: re.Match[str]) -> str:
         href = match.group(1)
         if href.startswith(PREVIEW):
@@ -171,7 +164,20 @@ def rewrite_links(page: str) -> str:
 
     page = re.sub(r'href="(/[^"]*)"', externalize, page)
     page = page.replace('href="/"', f'href="{PREVIEW}"')
-    page = page.replace(">Discussions</a>", '>Discussions<span class="ml-2 inline-flex">(5)</span></a>')
+    board_url = f"{PREVIEW}/discussions"
+    def account_action(match: re.Match[str]) -> str:
+        if "Login to Comment" in match[0]:
+            return f'<a class="font-semibold underline" href="{board_url}#ask">Ask a question</a>'
+        return ""
+    page = re.sub(r'<a\b[^>]*href="[^"]*/(?:dashboard/sign-in|auth/redirect)[^"]*"[^>]*>.*?</a>',
+                  account_action, page, flags=re.DOTALL)
+    page = re.sub(r'<button\b[^>]*aria-label="Open menu"[^>]*>.*?</button>',
+                  f'<a class="text-sm font-semibold" href="{board_url}#ask">Discussions</a>', page, flags=re.DOTALL)
+    page = re.sub(r'<button\b[^>]*aria-label="Reply"[^>]*>.*?</button>', "", page, flags=re.DOTALL)
+    page = re.sub(r'<div role="tablist" aria-label="Sort comments"[^>]*>.*?</div>', "", page, flags=re.DOTALL)
+    page = re.sub(r'<div class="py-4"><div[^>]*><span>Log in to join the discussion.</span>.*?</div></div>', "", page, flags=re.DOTALL)
+    page = page.replace(">5 Comments</h2>", ">Earlier discussions</h2>")
+    page = re.sub(r'(>Discussions)<span[^>]*>\(5\)</span>', r'\1', page)
     return page
 
 
@@ -233,7 +239,7 @@ def strip_typeform_shell(page: str) -> str:
     return page[:start] + page[end:]
 
 
-def finish_document(page: str, *, project_faq: bool, reservation_offer: bool) -> str:
+def finish_document(page: str, *, project_faq: bool, reservation_offer: bool, discussions: bool = False) -> str:
     page = strip_element_by_id(page, "CybotCookiebotDialog")
     page = strip_scripts(page)
     page = strip_typeform_shell(page)
@@ -248,6 +254,12 @@ def finish_document(page: str, *, project_faq: bool, reservation_offer: bool) ->
         '</nav></footer>',
         page, flags=re.DOTALL,
     )
+    if discussions:
+        section = '<section class="w-full" aria-labelledby="project-comments-title">'
+        if section not in page:
+            raise ValueError("Missing captured discussion section")
+        board = (SOURCE / "discussion-board.html").read_text(encoding="utf-8")
+        page = page.replace(section, board + section, 1)
     if project_faq:
         page = inject_project_faq(page)
     if reservation_offer:
@@ -285,47 +297,6 @@ def finish_document(page: str, *, project_faq: bool, reservation_offer: bool) ->
     return page
 
 
-def build_sign_in(source: Path) -> str:
-    page = source.read_text(encoding="utf-8")
-    page = strip_scripts(page)
-    page = re.sub(r'<input\b[^>]*name="_csrf"[^>]*>', "", page)
-    page = re.sub(r"\saction=\"[^\"]*\"", "", page)
-    page = re.sub(r'\smethod="POST"', "", page)
-    page = re.sub(r"\sonsubmit=\"[^\"]*\"", "", page)
-    page = re.sub(r"\sonclick=\"[^\"]*\"", "", page)
-    page = page.replace('name="cognitoSignInForm"', 'data-wd-signin="true" autocomplete="off"')
-    page = page.replace('name="username"', 'autocomplete="off"')
-    page = page.replace('name="password"', 'autocomplete="off"')
-    page = page.replace('name="cognitoAsfData"', 'disabled')
-    page = re.sub(r'href="/(?:forgotPassword|signup)\?[^"]*"', 'href="#preview-account" data-wd-no-account="true"', page)
-    page = re.sub(
-        r'(<button name="googleSignUpButton")',
-        r'\1 type="button" data-wd-no-account="true"',
-        page,
-    )
-    page = re.sub(
-        r'(<button name="facebookSignUpButton")',
-        r'\1 type="button" data-wd-no-account="true"',
-        page,
-    )
-    note = (
-        '<p data-wd-preview-note hidden tabindex="-1" role="note" '
-        'style="margin:16px auto;max-width:720px;padding:12px 16px;border:1px solid #cbd5e1;'
-        'background:#fff;color:#18181b;font:16px/1.45 system-ui,sans-serif">'
-        "This preview does not create an account or send what you type.</p>"
-    )
-    page = page.replace("<body", note + "<body", 1) if "<body" in page else note + page
-    # The note must be inside the body.
-    page = page.replace(note + "<body", "<body", 1)
-    page = page.replace("<body spellcheck=\"false\">", "<body spellcheck=\"false\">" + note, 1)
-    if 'name="robots"' not in page:
-        page = page.replace("<head>", '<head><meta name="robots" content="noindex, nofollow"/>', 1)
-    script = '<script src="/prelaunch-preview/behavior.js" defer></script>'
-    if "</body>" in page and script not in page:
-        page = page.replace("</body>", script + "</body>", 1)
-    return page
-
-
 def write_manifest(files: dict[str, Path]) -> None:
     lines = ["# Prelaunch preview capture manifest", ""]
     for label, path in files.items():
@@ -357,16 +328,15 @@ def main() -> None:
         encoding="utf-8",
     )
     (PAGES / "discussions.html").write_text(
-        finish_document(inputs["discussions"].read_text(encoding="utf-8"), project_faq=False, reservation_offer=False),
+        finish_document(inputs["discussions"].read_text(encoding="utf-8"), project_faq=False, reservation_offer=False, discussions=True),
         encoding="utf-8",
     )
     (PAGES / "thank-you.html").write_text(
         finish_document(inputs["thank-you"].read_text(encoding="utf-8"), project_faq=False, reservation_offer=False),
         encoding="utf-8",
     )
-    (PAGES / "sign-in.html").write_text(build_sign_in(inputs["sign-in"]), encoding="utf-8")
     write_manifest(inputs)
-    for name in ["index.html", "reservation.html", "discussions.html", "thank-you.html", "sign-in.html"]:
+    for name in ["index.html", "reservation.html", "discussions.html", "thank-you.html"]:
         path = PAGES / name
         print(f"{name} {path.stat().st_size}")
 

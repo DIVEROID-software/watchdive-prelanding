@@ -24,14 +24,12 @@ test("captured pages keep the project wording and do not call live checkout", ()
   const reservation = read("src/lib/prelaunchPreview/pages/reservation.html");
   const discussions = read("src/lib/prelaunchPreview/pages/discussions.html");
   const thanks = read("src/lib/prelaunchPreview/pages/thank-you.html");
-  const signIn = read("src/lib/prelaunchPreview/pages/sign-in.html");
   const behavior = read("public/prelaunch-preview/behavior.js");
 
   assert.match(index, /WatchDive: Turn Your Smartwatch Into a Dive Computer/);
   assert.match(index, /Claim Your Early Access/);
   assert.match(index, /Yes\. WatchDive can be used as your primary dive computer\./);
   assert.match(index, /41–49 mm/);
-  assert.match(index, /Discussions<span class="ml-2 inline-flex">\(5\)<\/span>/);
   assert.match(reservation, /Reserve Your Special Discount/);
   assert.match(reservation, /\$152 USD before any applicable shipping and tax/);
   assert.match(reservation, /refund the \$3 fee only if we cancel the launch/);
@@ -57,19 +55,17 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.doesNotMatch(behavior, /fbq\(/);
   assert.doesNotMatch(behavior, /gtag\(/);
   assert.doesNotMatch(behavior, /\/api\/meta/);
-  assert.match(signIn, /Sign in with your username and password/);
-  assert.match(signIn, /This preview does not create an account or send what you type\./);
   assert.doesNotMatch(behavior, /sessionStorage/);
   assert.doesNotMatch(behavior, /\/api\/reservation/);
   assert.doesNotMatch(behavior, /js\.stripe\.com/);
   assert.doesNotMatch(behavior, /notion\.so/);
   assert.doesNotMatch(behavior, /amazoncognito/);
-  assert.match(index, /https:\/\/www\.prelaunch\.com\/dashboard\/sign-in\?redirectURL=/);
   assert.doesNotMatch(index, /href="\/prelaunch-preview\/sign-in"/);
 
   for (const page of [index, reservation, discussions, thanks]) {
     assert.match(page, /<footer\b[^>]*>[\s\S]*?WatchDive is operated by DIVEROID LTD\./);
     assert.match(page, /DIVEROID LTD<\/title>/);
+    assert.doesNotMatch(page, /Login to Comment|dashboard\/sign-in|Get Started for free|Log in to join/);
     assert.match(page, /alt="DIVEROID"/);
     assert.match(page, /src="\/brand\/reservation\/diveroid-wordmark-color-transparent\.png"/);
     assert.match(page, /href="\/favicon\.png"/);
@@ -83,7 +79,7 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(index, /39a141ae-6379-41c6-9fc5-8ea36fa9c230\.gif/);
   assert.match(reservation, /watchdive-black\.webp/);
 
-  for (const page of [index, reservation, discussions, thanks, signIn]) {
+  for (const page of [index, reservation, discussions, thanks]) {
     assert.match(page, /name="robots" content="noindex, nofollow"/);
     assert.match(page, /\/prelaunch-preview\/behavior\.js/);
     assert.doesNotMatch(page, /\/api\/reservation/);
