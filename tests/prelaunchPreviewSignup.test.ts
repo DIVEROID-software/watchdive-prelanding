@@ -194,7 +194,7 @@ test("refusal and Global Privacy Control omit browser and click identifiers", as
     const req = request({ email: "person@example.com", placement: "hero", measurementConsent: gpc,
       fbp: "fb.1.123456.123", googleClientId: "123.456", attribution: { fbclid: "click", utmSource: "campaign" } });
     if (gpc) req.headers.set("sec-gpc", "1");
-    await previewSignupResponse(req, async input => {
+    const response = await previewSignupResponse(req, async input => {
       assert.equal(input.measurementConsent, false);
       assert.equal(input.fbp, undefined);
       assert.equal(input.googleClientId, undefined);
@@ -202,5 +202,6 @@ test("refusal and Global Privacy Control omit browser and click identifiers", as
       assert.equal(input.attribution?.utmSource, "campaign");
       return { status: "closed" };
     });
+    assert.equal(response.status, 200);
   }
 });
