@@ -242,6 +242,11 @@ def strip_typeform_shell(page: str) -> str:
 def finish_document(page: str, *, project_faq: bool, reservation_offer: bool, discussions: bool = False) -> str:
     page = strip_element_by_id(page, "CybotCookiebotDialog")
     page = strip_scripts(page)
+    # The imported fallback pixels fire on visits, including Lead on the offer
+    # and Purchase on the thank-you page. Only WatchDive's consent-aware tags
+    # and verified server events should report conversions.
+    page = re.sub(r"<noscript\b[^>]*>.*?</noscript>", "", page, flags=re.DOTALL | re.IGNORECASE)
+    page = re.sub(r'<iframe\b[^>]*class="CybotCookiebot[^"]*"[^>]*>.*?</iframe>', "", page, flags=re.DOTALL)
     page = strip_typeform_shell(page)
     page = rewrite_assets(page)
     page = rewrite_links(page)
