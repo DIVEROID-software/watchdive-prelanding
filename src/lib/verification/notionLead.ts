@@ -969,12 +969,7 @@ async function createLeadPage(
   }
 }
 
-export const COUNTABLE_STATUS_FILTER = {
-  or: [
-    { property: FIELD_VERIFICATION_STATUS, select: { equals: STATUS_VERIFIED } },
-    { property: FIELD_VERIFICATION_STATUS, select: { is_empty: true } },
-  ],
-} as const;
+export { COUNTABLE_STATUS_FILTER } from "./contracts.ts";
 
 export function createNotionLeadStore(request: NotionRequest, databaseId: string): LeadStore {
   async function queryOne(filter: unknown): Promise<LeadRecord | undefined> {

@@ -18,9 +18,9 @@ import {
 } from "@/lib/attribution";
 import { createServiceDependencies, sanitizeServerError } from "@/lib/verification/deps.server";
 import { sanitizePressRef } from "@/lib/press/pressAttribution.server";
-import { COUNTABLE_STATUS_FILTER, createNotionRequest } from "@/lib/verification/notionLead";
+import { createNotionRequest } from "@/lib/verification/notionLead";
 import { persistableExperimentContext } from "@/lib/conversionExperimentContract";
-import { conversionBlocked, WAITLIST_CLOSED_MESSAGE } from "@/lib/verification/contracts";
+import { COUNTABLE_STATUS_FILTER, conversionBlocked, WAITLIST_CLOSED_MESSAGE } from "@/lib/verification/contracts";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locale";
 import { referralProgramEnabled } from "@/lib/referral/program";
 import { waitlistClosed } from "@/lib/waitlistProgress";
@@ -98,6 +98,7 @@ async function notionFetch(path: string, body: unknown): Promise<NotionQueryPage
   // Reuse the verification store's bounded, redacted Notion client. In
   // particular, response bodies can echo rejected property values and must
   // never be surfaced by the public count endpoints.
+  const { createNotionRequest } = await import("@/lib/verification/notionLead");
   return (await createNotionRequest()("POST", path, body)) as NotionQueryPage;
 }
 
