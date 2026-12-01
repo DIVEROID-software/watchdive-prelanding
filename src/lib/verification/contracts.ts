@@ -114,6 +114,8 @@ export const FIELD_WELCOME_EMAIL = "Welcome email";
  * Absent on rows scheduled before the column existed. Never backfilled.
  */
 export const FIELD_WELCOME_EMAIL_ID = "Welcome email id";
+export const FIELD_VERIFICATION_CHOICE_DIGEST = "Verification choice digest";
+export const FIELD_VERIFICATION_ATTEMPT_LOCALE = "Verification attempt locale";
 /**
  * The one confirmation reminder (rich_text). NOT yet provisioned: it has to be
  * added to the live database by hand. Until it exists, Notion rejects every
@@ -288,6 +290,8 @@ export type LeadRecord = {
    * is unchanged. This flow does not backfill those rows.
    */
   emailMarketingConsent?: string;
+  verificationChoiceDigest?: string;
+  verificationAttemptLocale?: string;
   /**
    * Meta click cookie value (`fb.1.<ms>.<fbclid>`), stored only once measurement
    * was allowed and only when `NOTION_META_FBC_PROPERTY` names the column. It is
@@ -459,6 +463,7 @@ export type CreatePendingInput = {
 
 /** Written when a new attempt is minted — this is what kills the previous link. */
 export type StartAttemptInput = {
+  verificationAttemptLocale?: string;
   leadId: string;
   expiresAt: string;
   sends: number;
@@ -537,7 +542,7 @@ export interface LeadStore {
   /** Send counter and sent time only. Does not replace Lead ID or Verified at. */
   noteVerificationSend?(
     pageId: string,
-    input: { sends: number; sentAt: string; leadId?: string; expiresAt?: string },
+    input: { sends: number; sentAt: string; leadId?: string; expiresAt?: string; verificationChoiceDigest?: string },
   ): Promise<void>;
   /** Latest signed-link reconfirmation; never overwrites original Verified at. */
   noteReconfirmation?(pageId: string, at: string): Promise<void>;

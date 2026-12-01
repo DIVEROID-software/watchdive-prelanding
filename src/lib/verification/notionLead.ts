@@ -72,6 +72,8 @@ import {
   FIELD_UTM_TERM,
   FIELD_WELCOME_EMAIL,
   FIELD_WELCOME_EMAIL_ID,
+  FIELD_VERIFICATION_CHOICE_DIGEST,
+  FIELD_VERIFICATION_ATTEMPT_LOCALE,
   FIELD_VERIFICATION_EXPIRES,
   FIELD_VERIFICATION_SENDS,
   FIELD_VERIFICATION_SENT,
@@ -319,6 +321,8 @@ function optionalColumnsMentioned(rawBody: string): string[] {
     FIELD_PRESS_SYNC,
     FIELD_EMAIL_MARKETING_CONSENT,
     FIELD_WELCOME_EMAIL_ID,
+    FIELD_VERIFICATION_CHOICE_DIGEST,
+    FIELD_VERIFICATION_ATTEMPT_LOCALE,
     process.env.NOTION_META_FBC_PROPERTY?.trim() ?? "",
     process.env.NOTION_FBCLID_PROPERTY?.trim() ?? "",
   ].filter((name) => name.length > 0);
@@ -702,6 +706,8 @@ export function toLeadRecord(page: Record<string, unknown>): LeadRecord | undefi
   const verifiedAt = readDate(properties[FIELD_VERIFIED_AT]);
   const welcomeAt = readDate(properties[FIELD_WELCOME_EMAIL]);
   const welcomeSchedule = readText(properties[FIELD_WELCOME_EMAIL_ID]);
+  const verificationChoiceDigest = readText(properties[FIELD_VERIFICATION_CHOICE_DIGEST]);
+  const verificationAttemptLocale = readText(properties[FIELD_VERIFICATION_ATTEMPT_LOCALE]);
   const reminder = readText(properties[FIELD_VERIFICATION_REMINDER]);
   const landingPath = readText(properties[FIELD_LANDING_PATH]);
   const measurementConsent = readText(properties[FIELD_MEASUREMENT_CONSENT]);
@@ -745,6 +751,8 @@ export function toLeadRecord(page: Record<string, unknown>): LeadRecord | undefi
     ...(verifiedAt ? { verifiedAt } : {}),
     ...(welcomeAt ? { welcomeAt } : {}),
     ...(welcomeSchedule ? { welcomeSchedule } : {}),
+    ...(verificationChoiceDigest ? { verificationChoiceDigest } : {}),
+    ...(verificationAttemptLocale ? { verificationAttemptLocale } : {}),
     // Opt-out markers only (launchMail/audience.ts, reservation-mail/campaign.ts).
     ...optOutCells(properties),
     ...(reminder ? { reminder } : {}),
@@ -1154,6 +1162,9 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
           [FIELD_VERIFICATION_SENDS]: { number: input.sends },
           ...(input.leadId ? { [FIELD_LEAD_ID]: textProp(input.leadId) } : {}),
           [FIELD_VERIFICATION_SENT]: { date: { start: input.sentAt } },
+          ...(input.verificationChoiceDigest
+            ? { [FIELD_VERIFICATION_CHOICE_DIGEST]: textProp(input.verificationChoiceDigest) }
+            : {}),
           ...(input.expiresAt
             ? { [FIELD_VERIFICATION_EXPIRES]: { date: { start: input.expiresAt } } }
             : {}),
@@ -1273,6 +1284,9 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
       // Replacing `Lead ID` is the revocation: the previous token names an
       // attempt id that no row carries any more, so its link is dead.
       const core = {
+        ...(input.verificationAttemptLocale
+          ? { [FIELD_VERIFICATION_ATTEMPT_LOCALE]: textProp(input.verificationAttemptLocale) }
+          : {}),
         [FIELD_LEAD_ID]: textProp(input.leadId),
         [FIELD_VERIFICATION_EXPIRES]: { date: { start: input.expiresAt } },
         [FIELD_VERIFICATION_SENDS]: { number: input.sends },

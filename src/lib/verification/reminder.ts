@@ -192,9 +192,10 @@ export function reminderSkipReason(
   return undefined;
 }
 
-/** Prefer the saved signup language; fall back to the legacy first-touch path. */
+/** Follow the active verification attempt, then the original signup on older rows. */
 export function reminderLocale(record: LeadRecord): Locale {
-  const saved = (record as LeadRecord & { signupLocale?: string }).signupLocale;
+  if (record.verificationAttemptLocale && isLocale(record.verificationAttemptLocale)) return record.verificationAttemptLocale;
+  const saved = record.signupLocale;
   if (saved && isLocale(saved)) return saved;
   if (!record.landingPath) return DEFAULT_LOCALE;
   try {

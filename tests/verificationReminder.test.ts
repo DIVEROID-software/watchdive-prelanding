@@ -627,5 +627,7 @@ test("a verified timestamp excludes an inconsistent pending row", async () => {
 test("reminder keeps saved signup language ahead of legacy landing path", () => {
   const row = { ...seedPending({ landingPath: "/en" }), signupLocale: "ko" };
   assert.equal(reminderLocale(row), "ko");
+  assert.equal(reminderLocale({ ...row, verificationAttemptLocale: "fr" }), "fr");
+  assert.equal(reminderLocale({ ...row, verificationAttemptLocale: "invalid" }), "ko");
   assert.equal(reminderLocale({ ...row, signupLocale: "invalid" }), "en");
 });

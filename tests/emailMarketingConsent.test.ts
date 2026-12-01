@@ -384,6 +384,32 @@ test("a verified legacy address opts in from the latest explicit link and a stor
   assert.equal(harness.mailer.welcomes.length, 0);
 });
 
+test("a verified visitor's current signed choice survives Notion rounding the date to minutes", async () => {
+  const harness = serviceHarness();
+  seedVerified(harness.store, { emailMarketingConsent: EMAIL_MARKETING_CONSENT_GRANTED });
+  harness.advance(57_000);
+  await requestVerificationService(submit(false, "it"), harness.deps());
+  const link = harness.mailer.sent.at(-1)!.token;
+  const row = [...harness.store.rows.values()][0]!;
+  assert.match(row.verificationChoiceDigest ?? "", /^[0-9a-f]{64}$/);
+  const rounded = Math.floor(Date.parse(row.expiresAt!) / 60_000) * 60_000;
+  assert.notEqual(rounded, Date.parse(row.expiresAt!));
+  harness.store.rows.set(row.pageId, { ...row, expiresAt: new Date(rounded).toISOString() });
+  assert.equal((await confirmVerificationService(link, harness.deps())).status, "already_verified");
+  assert.equal(harness.store.rows.get(row.pageId)?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+});
+
+test("a pending language change follows the active attempt and preserves the first-touch language", async () => {
+  const harness = serviceHarness();
+  await requestVerificationService(submit(false, "en"), harness.deps());
+  harness.advance(70_000);
+  await requestVerificationService(submit(false, "it"), harness.deps());
+  const row = [...harness.store.rows.values()][0]!;
+  assert.equal(row.signupLocale, "en");
+  assert.equal(row.verificationAttemptLocale, "it");
+  assert.equal(harness.mailer.sent.at(-1)?.locale, "it");
+});
+
 test("an older grant link does not land after a newer decline is issued", async () => {
   const harness = serviceHarness();
   seedVerified(harness.store);

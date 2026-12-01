@@ -201,7 +201,7 @@ export class FakeLeadStore implements LeadStore {
 
   async noteVerificationSend(
     pageId: string,
-    input: { sends: number; sentAt: string; leadId?: string; expiresAt?: string },
+    input: { sends: number; sentAt: string; leadId?: string; expiresAt?: string; verificationChoiceDigest?: string },
   ): Promise<void> {
     const row = this.rows.get(pageId);
     if (!row) return;
@@ -211,6 +211,7 @@ export class FakeLeadStore implements LeadStore {
       sentAt: input.sentAt,
       ...(input.leadId ? { leadId: input.leadId } : {}),
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
+      ...(input.verificationChoiceDigest ? { verificationChoiceDigest: input.verificationChoiceDigest } : {}),
     });
   }
 
@@ -273,6 +274,7 @@ export class FakeLeadStore implements LeadStore {
     this.rows.set(pageId, {
       ...row,
       status: "pending",
+      ...(input.verificationAttemptLocale ? { verificationAttemptLocale: input.verificationAttemptLocale } : {}),
       leadId: input.leadId,
       expiresAt: input.expiresAt,
       sends: input.sends,

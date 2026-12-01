@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   prepareCompatibilityRequest,
   type CompatibilityRequest,
@@ -562,12 +563,17 @@ export async function requestVerificationService(
       scopedChoice,
     );
     const signedExpiry = new Date(Math.floor(repeatExpiresMs / 1000) * 1000).toISOString();
-    await store.noteVerificationSend(existing.pageId, { sends: existing.sends + 1, sentAt: now.toISOString(),
-      ...(!isLeadId(existing.leadId) ? {leadId:repeatLeadId} : {}),
-      ...(scopedChoice !== undefined ? { expiresAt: signedExpiry } : {}) });
+    const digest = scopedChoice === undefined ? undefined : verificationChoiceDigest(token);
+    await store.noteVerificationSend(existing.pageId, {
+      sends: existing.sends + 1,
+      sentAt: now.toISOString(),
+      ...(!isLeadId(existing.leadId) ? { leadId: repeatLeadId } : {}),
+      ...(digest ? { expiresAt: signedExpiry, verificationChoiceDigest: digest } : {}),
+    });
     const fresh = await store.reread(existing.pageId);
     if (!fresh || fresh.status === "unsubscribed" || fresh.leadId !== repeatLeadId)
       return floor(pendingResponse(decoyHandle()));
+    if (digest && fresh.verificationChoiceDigest !== digest) throw new EmailMarketingConsentUnstored();
     await dependencies.mailer.send({ to: existing.email, token, leadId: mintLeadId(), publicOrigin, locale: mailLocale });
     // A decoy poll handle keeps the signup tab pending until the mailbox owner
     // follows the signed link. Publicly typing the address conveys no access.
@@ -659,6 +665,10 @@ export async function requestVerificationService(
     }
   }
 
+  const mailLocale =
+    compatibility && isLocale(existing?.signupLocale)
+      ? existing.signupLocale
+      : (input.locale ?? DEFAULT_LOCALE);
   let record: LeadRecord;
   if (existing) {
     // Count the attempt before it can fail, so a provider stuck at 500 cannot
@@ -701,6 +711,7 @@ export async function requestVerificationService(
       leadId,
       expiresAt,
       sends: existing.sends + 1,
+      verificationAttemptLocale: mailLocale,
       ...(countryFill ? { signupCountry: countryFill } : {}),
     });
     if (typeof input.emailMarketingConsent !== "boolean") {
@@ -760,10 +771,6 @@ export async function requestVerificationService(
     }
   }
 
-  const mailLocale =
-    compatibility && isLocale(existing?.signupLocale)
-      ? existing.signupLocale
-      : (input.locale ?? DEFAULT_LOCALE);
   if (dependencies.captureGoogleContext) {
     try {
       const fresh = measurementOpen ? await dependencies.store.reread(record.pageId) : undefined;
@@ -866,6 +873,11 @@ async function syncEmailMarketingIntent(
   await store.recordEmailMarketingConsent(pageId, next);
 }
 
+// Notion date fields round to the minute. Bind new choices to the entire signed link.
+function verificationChoiceDigest(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
 function signedExpiryMatches(stored: string | undefined, tokenExpiresAtMs: number): boolean {
   const storedMs = stored ? Date.parse(stored) : Number.NaN;
   if (!Number.isFinite(storedMs) || !Number.isFinite(tokenExpiresAtMs)) return false;
@@ -948,10 +960,14 @@ async function applyReturningConsent(
   record: LeadRecord,
   tokenChoice: boolean | undefined,
   tokenExpiresAtMs: number,
+  rawToken: string,
   store: LeadStore,
 ): Promise<string | undefined> {
   if (typeof tokenChoice !== "boolean") return undefined;
-  if (!signedExpiryMatches(record.expiresAt, tokenExpiresAtMs)) return undefined;
+  const currentLink = record.verificationChoiceDigest
+    ? verificationChoiceDigest(rawToken) === record.verificationChoiceDigest
+    : signedExpiryMatches(record.expiresAt, tokenExpiresAtMs);
+  if (!currentLink) return undefined;
   const kind = parseEmailMarketingConsent(record.emailMarketingConsent);
   if (tokenChoice === false) {
     if (kind === "declined" || kind === "unrecognised") return undefined;
@@ -1454,6 +1470,7 @@ export async function confirmVerificationService(
       record,
       parsed.emailMarketingConsent,
       parsed.expiresAtMs,
+      rawToken,
       dependencies.store,
     );
     if (emailMarketingConsent) {
