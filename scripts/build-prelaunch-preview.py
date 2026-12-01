@@ -103,7 +103,7 @@ def strip_element_by_id(page: str, element_id: str) -> str:
 
 
 # Official files already published by this site. The wordmark is 1033×152;
-# height 32 matches the captured header slot and 217 preserves the ratio.
+# the 190 × 28 display size preserves its aspect ratio.
 OFFICIAL_WORDMARK = "/brand/reservation/diveroid-wordmark-color-transparent.png"
 OFFICIAL_MARK = "/favicon.png"
 OFFICIAL_TOUCH = "/apple-touch-icon.png"
@@ -123,8 +123,8 @@ def replace_prelaunch_logo(page: str) -> str:
             tag = re.sub(r'\balt="[^"]*"', 'alt="DIVEROID"', tag, count=1)
         else:
             tag = tag[:-1] + ' alt="DIVEROID">'
-        tag = re.sub(r'\bwidth="\d+"', 'width="217"', tag, count=1)
-        tag = re.sub(r'\bheight="\d+"', 'height="32"', tag, count=1)
+        tag = re.sub(r'\bwidth="\d+"', 'width="190"', tag, count=1)
+        tag = re.sub(r'\bheight="\d+"', 'height="28"', tag, count=1)
         return tag
 
     page = re.sub(r"<img\b[^>]*logo\.svg[^>]*>", logo_img, page, flags=re.IGNORECASE)
@@ -272,6 +272,14 @@ def finish_document(page: str, *, project_faq: bool, reservation_faq: bool) -> s
     page = strip_typeform_shell(page)
     page = rewrite_assets(page)
     page = rewrite_links(page)
+    page = re.sub(
+        r"<footer\b[^>]*>.*?</footer>",
+        '<footer class="border-t bg-zinc-50 mt-16">'
+        '<nav aria-label="Legal" class="mx-auto flex max-w-[1200px] flex-wrap gap-4 px-5 py-6 text-sm">'
+        '<a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a>'
+        '</nav></footer>',
+        page, flags=re.DOTALL,
+    )
     if project_faq:
         page = inject_project_faq(page)
     if reservation_faq:

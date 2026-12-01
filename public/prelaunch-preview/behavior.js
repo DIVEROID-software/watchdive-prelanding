@@ -522,7 +522,7 @@
     wrap.innerHTML =
       '<div style="display:flex;height:100%;width:min(1180px,100%);margin:0 auto;flex-direction:column;overflow:auto;border-radius:8px;background:#fff;color:#18181b;font-family:Geist,ui-sans-serif,system-ui,sans-serif">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e4e4e7;padding:12px 16px">' +
-      '<img alt="DIVEROID" src="' + OFFICIAL_WORDMARK + '" width="217" height="32" style="height:32px;width:auto">' +
+      '<img alt="DIVEROID" src="' + OFFICIAL_WORDMARK + '" width="190" height="28" style="height:28px;width:auto">' +
       '<div style="display:flex;align-items:center;gap:12px;font-size:14px">' +
       '<a href="' + OFFICIAL_REGISTER + '" style="color:#3f3f46;text-decoration:none">Become a creator</a>' +
       '<a href="' + OFFICIAL_REGISTER + '" style="border-radius:999px;background:#12b981;color:#fff;padding:6px 12px;text-decoration:none">Get Started for free</a>' +
