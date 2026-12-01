@@ -249,4 +249,27 @@ export const phoneOptInCopy: Record<Locale, Copy> = {
     emailHint:
       "Na het bevestigen van je e-mail kun je een optionele sms-herinnering op de lanceringsdag toevoegen, zodat je snel kunt handelen voor de eerste 100 early-birdplekken op Kickstarter. Een telefoonnummer legt geen plek vast.",
   },
+  it: {
+    eyebrow: "FACOLTATIVO · SMS IL GIORNO DEL LANCIO",
+    title: "Preparati per i primi 100.",
+    body: "Aggiungi un promemoria SMS il giorno del lancio, oltre all’email, così vedi l’avviso e puoi agire in fretta quando WatchDive apre su Kickstarter.",
+    terms:
+      "L’offerta early bird è per i primi 100 sostenitori su Kickstarter. Aggiungere un numero non prenota un posto e non garantisce l’offerta.",
+    country: "Paese / prefisso",
+    search: "Cerca paese o prefisso (es. Italia, +39)",
+    empty: "Nessun paese trovato. Prova il nome o il prefisso.",
+    number: "Numero di cellulare",
+    consent:
+      "Inviami un avviso SMS sul lancio di WatchDive su Kickstarter. È facoltativo e posso annullarlo quando voglio. Potrebbero applicarsi costi di messaggi e dati.",
+    button: "Aggiungi il promemoria SMS",
+    busy: "Salvataggio…",
+    invalid: "Controlla il prefisso e inserisci un numero di cellulare completo.",
+    consentRequired: "Accetta l’avviso SMS facoltativo per aggiungere il numero.",
+    error: "Non siamo riusciti a salvare il numero. Riprova, oppure riapri il link di conferma nell’email.",
+    accepted:
+      "Richiesta ricevuta. Conferma l’email per completare l’iscrizione. Un SMS non prenota un posto early bird.",
+    saved: "Numero e preferenza SMS salvati. Puoi continuare a ricevere le email.",
+    emailHint:
+      "Dopo aver confermato l’email, puoi aggiungere un promemoria SMS facoltativo il giorno del lancio, per agire in fretta sui primi 100 posti early bird su Kickstarter. Un numero di telefono non prenota né garantisce un posto.",
+  },
 };

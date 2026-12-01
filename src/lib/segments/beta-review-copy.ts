@@ -58,6 +58,11 @@ export const SEGMENT_BETA_COPY = {
     context: "Notities van mensen die WatchDive tijdens de bètatest hebben geprobeerd.",
     more: "Meer bèta-ervaringen",
   },
+  it: {
+    title: "Dai nostri tester beta",
+    context: "Note di chi ha provato WatchDive durante il beta test.",
+    more: "Altre esperienze del beta",
+  },
 } as const satisfies Record<Locale, SegmentBetaCopy>;
 
 export function segmentBetaCopy(locale: Locale): SegmentBetaCopy {

@@ -68,6 +68,12 @@ const COUNT: Record<Locale, { unknown: string; known: string; loading: string; e
     loading: "Bevestigde e-mails: wordt gecontroleerd",
     error: "Bevestigde e-mails: controle mislukt",
   },
+  it: {
+    unknown: "Email confermate: sconosciuto",
+    known: "Email confermate: {count} di {goal}",
+    loading: "Email confermate: verifica in corso",
+    error: "Email confermate: verifica non riuscita",
+  },
 };
 
 export function teamGoalFriends(): number {

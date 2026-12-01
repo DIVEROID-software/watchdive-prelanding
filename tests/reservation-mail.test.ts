@@ -1116,6 +1116,7 @@ const LOWEST_WORD: Record<(typeof SUPPORTED_LOCALES)[number], string> = {
   de: "niedrigst",
   "pt-BR": "menor",
   nl: "laagste",
+  it: "più basso",
 };
 
 function claimsEmail(html: string): string | undefined {

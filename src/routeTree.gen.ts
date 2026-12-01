@@ -33,6 +33,7 @@ import { Route as ApiConversionHealthRouteImport } from './routes/api.conversion
 import { Route as ApiExperimentReportRouteImport } from './routes/api.experiment-report'
 import { Route as ApiMayaReportRouteImport } from './routes/api.maya-report'
 import { Route as ApiSocialKitReportRouteImport } from './routes/api.social-kit-report'
+import { Route as ItScubaRouteImport } from './routes/it.scuba'
 import { Route as LaunchFreedivingRouteImport } from './routes/launch.freediving'
 import { Route as LaunchScubaRouteImport } from './routes/launch.scuba'
 import { Route as PrelaunchPreviewDiscussionsRouteImport } from './routes/prelaunch-preview.discussions'
@@ -185,6 +186,11 @@ const ApiMayaReportRoute = ApiMayaReportRouteImport.update({
 const ApiSocialKitReportRoute = ApiSocialKitReportRouteImport.update({
   id: '/api/social-kit-report',
   path: '/api/social-kit-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItScubaRoute = ItScubaRouteImport.update({
+  id: '/it/scuba',
+  path: '/it/scuba',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LaunchFreedivingRoute = LaunchFreedivingRouteImport.update({
@@ -387,6 +393,7 @@ export interface FileRoutesByFullPath {
   '/api/experiment-report': typeof ApiExperimentReportRoute
   '/api/maya-report': typeof ApiMayaReportRoute
   '/api/social-kit-report': typeof ApiSocialKitReportRoute
+  '/it/scuba': typeof ItScubaRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
   '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
@@ -445,6 +452,7 @@ export interface FileRoutesByTo {
   '/api/experiment-report': typeof ApiExperimentReportRoute
   '/api/maya-report': typeof ApiMayaReportRoute
   '/api/social-kit-report': typeof ApiSocialKitReportRoute
+  '/it/scuba': typeof ItScubaRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
   '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
@@ -505,6 +513,7 @@ export interface FileRoutesById {
   '/api/experiment-report': typeof ApiExperimentReportRoute
   '/api/maya-report': typeof ApiMayaReportRoute
   '/api/social-kit-report': typeof ApiSocialKitReportRoute
+  '/it/scuba': typeof ItScubaRoute
   '/launch/freediving': typeof LaunchFreedivingRoute
   '/launch/scuba': typeof LaunchScubaRoute
   '/prelaunch-preview/discussions': typeof PrelaunchPreviewDiscussionsRoute
@@ -566,6 +575,7 @@ export interface FileRouteTypes {
     | '/api/experiment-report'
     | '/api/maya-report'
     | '/api/social-kit-report'
+    | '/it/scuba'
     | '/launch/freediving'
     | '/launch/scuba'
     | '/prelaunch-preview/discussions'
@@ -624,6 +634,7 @@ export interface FileRouteTypes {
     | '/api/experiment-report'
     | '/api/maya-report'
     | '/api/social-kit-report'
+    | '/it/scuba'
     | '/launch/freediving'
     | '/launch/scuba'
     | '/prelaunch-preview/discussions'
@@ -683,6 +694,7 @@ export interface FileRouteTypes {
     | '/api/experiment-report'
     | '/api/maya-report'
     | '/api/social-kit-report'
+    | '/it/scuba'
     | '/launch/freediving'
     | '/launch/scuba'
     | '/prelaunch-preview/discussions'
@@ -736,6 +748,7 @@ export interface RootRouteChildren {
   ApiExperimentReportRoute: typeof ApiExperimentReportRoute
   ApiMayaReportRoute: typeof ApiMayaReportRoute
   ApiSocialKitReportRoute: typeof ApiSocialKitReportRoute
+  ItScubaRoute: typeof ItScubaRoute
   LaunchFreedivingRoute: typeof LaunchFreedivingRoute
   LaunchScubaRoute: typeof LaunchScubaRoute
   RCodeRoute: typeof RCodeRoute
@@ -932,6 +945,13 @@ declare module '@tanstack/react-router' {
       path: '/api/social-kit-report'
       fullPath: '/api/social-kit-report'
       preLoaderRoute: typeof ApiSocialKitReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/scuba': {
+      id: '/it/scuba'
+      path: '/it/scuba'
+      fullPath: '/it/scuba'
+      preLoaderRoute: typeof ItScubaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/launch/freediving': {
@@ -1233,6 +1253,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExperimentReportRoute: ApiExperimentReportRoute,
   ApiMayaReportRoute: ApiMayaReportRoute,
   ApiSocialKitReportRoute: ApiSocialKitReportRoute,
+  ItScubaRoute: ItScubaRoute,
   LaunchFreedivingRoute: LaunchFreedivingRoute,
   LaunchScubaRoute: LaunchScubaRoute,
   RCodeRoute: RCodeRoute,

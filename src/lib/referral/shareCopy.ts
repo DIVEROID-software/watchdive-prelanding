@@ -57,6 +57,10 @@ export const REFERRAL_SHARE_COPY: Record<Locale, ReferralShareCopy> = {
     button: "Deel mijn link",
     text: "WatchDive maakt van de Apple Watch of Galaxy Watch die ik al draag een duikcomputer. Schrijf je via mijn link in op de wachtlijst.",
   },
+  it: {
+    button: "Condividi il mio link",
+    text: "WatchDive trasforma l’Apple Watch o il Galaxy Watch che porto già in un computer subacqueo. Iscriviti alla lista d’attesa con il mio link.",
+  },
 };
 
 export function referralShareCopy(locale: Locale): ReferralShareCopy {

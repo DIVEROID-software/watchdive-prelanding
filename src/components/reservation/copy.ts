@@ -842,6 +842,84 @@ const dutch: ReservationCopy = {
   returnUnavailable: "De link kon nu niet worden verstuurd. Probeer het later opnieuw.",
 };
 
+const italian: ReservationCopy = {
+  metaTitle: "Riserva il prezzo di lancio più basso di $149 per $3",
+  metaDescription: `La quota di prenotazione di ${fee} sta a parte dal prezzo del prodotto di ${product}. Insieme sono ${total} prima di spedizione e imposte.`,
+  languageLabel: "Lingua",
+  english: "English",
+  korean: "한국어",
+  home: "Home di WatchDive",
+  title: "Riserva ora il prezzo di lancio più basso di $149 per $3.",
+  intro:
+    "La quota di prenotazione di $3 sta a parte. Non viene sottratta dal prezzo del prodotto di $149 al lancio.",
+  priceHeading: "Prezzi",
+  priceRows: [
+    {
+      id: "fee",
+      label: "Da pagare ora",
+      amount: fee,
+      detail: "Quota di prenotazione. A parte, e non scontata dal prezzo del prodotto.",
+    },
+    {
+      id: "product",
+      label: "Al lancio",
+      amount: product,
+      detail: "Prezzo del prodotto. Lo paghi tu. Non viene addebitato in automatico.",
+    },
+    {
+      id: "total",
+      label: "Quota più prezzo del prodotto",
+      amount: total,
+      detail: "Prima di spedizione e imposte, se previste.",
+    },
+  ],
+  termsHeading: "Prima di pagare",
+  terms: [
+    `Paghi ora ${fee}. Questa quota sta a parte. Non viene scontata dal prezzo del prodotto di ${product}, e non lo abbassa.`,
+    `Una prenotazione pagata ti dà al 100% il prezzo di lancio più basso, ${product}, anche se non sei tra i primi 100. Quel prezzo lo paghi tu al lancio. WatchDive non lo addebita in automatico.`,
+    `${total} è la somma della quota e del prezzo del prodotto, prima di spedizione e imposte se previste.`,
+    `La quota di ${fee} viene rimborsata solo se annulliamo il lancio. I diritti che la legge richiede restano validi.`,
+  ],
+  markRead: "Ho letto questo",
+  markReadDone: "Segnato come letto",
+  acceptLabel: "Accetto, e voglio pagare la quota di prenotazione.",
+  checkout: `Continua per pagare ${fee}`,
+  checkingOut: "Apertura del pagamento",
+  checkAgain: "Controlla di nuovo",
+  checkingStatus: "Il pagamento è in verifica.",
+  checkoutHintUnread: "Leggi le condizioni e accetta prima di pagare.",
+  checkoutHintUnaccepted: "Accetta le condizioni prima di pagare.",
+  checkoutHintPending: "Il pagamento non è ancora confermato.",
+  checkoutHintUnavailable: "Il pagamento resta chiuso finché WatchDive non può confermare lo stato.",
+  checkoutFailed: "Il pagamento non si è aperto. Nulla è stato confermato.",
+  needsInvitation: "Apri il link di prenotazione dalla tua email.",
+  invalidInvitation: "Questo link di prenotazione non si può usare. Riapri il link dalla tua email.",
+  offerStatus: "La quota di prenotazione non è ancora pagata.",
+  pendingStatus: "Stiamo ancora confermando il pagamento.",
+  paidStatus: `La quota di prenotazione di ${fee} è pagata. Sta a parte dal prezzo del prodotto di ${product} e non viene scontata da esso.`,
+  canceledStatus: "Il pagamento è stato annullato.",
+  canceledRetry: "Puoi accettare le condizioni e continuare quando sei pronto.",
+  openStatus: "C’è già un pagamento aperto. Non è concluso.",
+  refundedStatus: "La quota di prenotazione è stata rimborsata.",
+  partialRefundStatus: "Una parte della quota di prenotazione è stata rimborsata.",
+  refundPendingStatus: "Un rimborso è ancora in corso.",
+  disputedStatus: "Questo pagamento è contestato. Il checkout resta chiuso.",
+  invalidStatus: "Non siamo riusciti a confermare questo pagamento.",
+  checkoutConflict: "Non abbiamo avviato un secondo pagamento. Controlliamo di nuovo il pagamento.",
+  unavailableStatus: "Non siamo ancora riusciti a confermare il pagamento.",
+  privacy: "Privacy",
+  siteTerms: "Condizioni",
+  contact: "Domande: help@diveroid.com",
+  returnLead: "Invia il link di prenotazione all’indirizzo email che ho già usato.",
+  returnEmailLabel: "Email",
+  returnSubmit: "Invia il mio link",
+  returnSending: "Invio in corso",
+  returnAccepted:
+    "Se questo indirizzo ha un’iscrizione WatchDive confermata e non pagata, inviamo lì il link di prenotazione. Se non è ancora confermata, guarda l’email di conferma che hai già ricevuto.",
+  returnInvalid: "Inserisci un indirizzo email valido.",
+  returnUnavailable: "Il link non si è potuto inviare ora. Riprova più tardi.",
+};
+
 const COPY: Record<ReservationLocale, ReservationCopy> = {
   en: english,
   ko: korean,
@@ -853,6 +931,7 @@ const COPY: Record<ReservationLocale, ReservationCopy> = {
   de: german,
   "pt-BR": portuguese,
   nl: dutch,
+  it: italian,
 };
 
 export function reservationCopy(locale: ReservationLocale): ReservationCopy {

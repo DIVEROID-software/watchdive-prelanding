@@ -184,6 +184,7 @@ test("locale type remains the exact ten-language contract", () => {
     "de",
     "pt-BR",
     "nl",
+    "it",
   ];
   assert.deepEqual(SUPPORTED_LOCALES, expected);
 });

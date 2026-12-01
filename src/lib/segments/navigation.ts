@@ -12,9 +12,13 @@ export function isLandingSegment(value: unknown): value is LandingSegment {
   return value === "freediving" || value === "scuba";
 }
 
+/** Prefixes stay in lockstep with LOCALE_PATH_SEGMENTS, including Italian `it`. */
+const LOCALE_PREFIX = Object.values(LOCALE_PATH_SEGMENTS).join("|");
+const SEGMENT_PATH = new RegExp(`^/(?:(${LOCALE_PREFIX})/)?(?:launch/)?(freediving|scuba)/?$`);
+
 /** Recognize only complete app paths, not query values, lookalikes or arbitrary next URLs. */
 export function segmentFromPathname(pathname: string): LandingSegment | undefined {
-  const match = /^\/(?:(en|ko|zh-cn|zh-tw|ja|es|fr|de|pt-br|nl)\/)?(?:launch\/)?(freediving|scuba)\/?$/.exec(pathname);
+  const match = SEGMENT_PATH.exec(pathname);
   if (!match || match[0] !== pathname) return undefined;
   const prefix = match[1];
   if (prefix && prefix !== "en" && !Object.values(LOCALE_PATH_SEGMENTS).some((value) => value === prefix)) return undefined;

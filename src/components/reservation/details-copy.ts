@@ -145,4 +145,17 @@ export const RESERVATION_DETAILS_COPY: Record<Locale, ReservationDetailsCopy> = 
     inboxCta: "Bekijk de e-mailinstructies",
     phoneOptional: "Een telefoonnummer is optioneel en is niet nodig voor deze reservering.",
   },
+  it: {
+    closeLabel: "Chiudi",
+    statusChip: "Non pagato · Email non confermata",
+    lead: "Se paghi la quota di prenotazione di $3, tieni il prezzo di lancio più basso di $149, in qualunque punto della fila. Qui non è stato pagato nulla, quindi il prezzo non è ancora fissato.",
+    emailPending: "La tua email non è confermata.",
+    notGuaranteed: "Il prezzo di lancio più basso vale solo dopo che il pagamento di $3 è completo.",
+    noticePending: "Le email di lancio si completano solo quando apri il link di conferma in quella email.",
+    stepReview: "1. Leggi le condizioni della prenotazione",
+    stepVerify: "1. Apri il link di conferma nella tua email",
+    stepPay: "2. Il pagamento di $3 si apre dopo che quel link conferma l’email",
+    inboxCta: "Vedi le istruzioni dell’email",
+    phoneOptional: "Il numero di telefono è facoltativo e non serve per questa prenotazione.",
+  },
 };

@@ -543,6 +543,28 @@ const EMAIL_COPY = {
       outro: "We mailen je wanneer WatchDive op Kickstarter opent.",
     },
   },
+  it: {
+    verification: {
+      subject: "Conferma la tua email per la lista d’attesa WatchDive",
+      heading: "Conferma il tuo indirizzo email",
+      intro:
+        "Apri il link qui sotto per confermare l’indirizzo a cui vuoi ricevere le novità di pre-lancio di WatchDive.",
+      button: "Conferma il mio indirizzo",
+      fallback: "Se il pulsante non funziona, incolla questo link nel browser:",
+      expires: "Il link scade tra 24 ore.",
+      ignore:
+        "Se non hai fatto tu questa richiesta, ignora questo messaggio. Non faremo nulla.",
+    },
+    welcome: {
+      subject: "Sei nella lista d’attesa WatchDive",
+      heading: "Sei nella lista d’attesa WatchDive",
+      intro:
+        "Il tuo indirizzo email è confermato. Questo è il tuo link di invito personale, da condividere con altri subacquei.",
+      button: "Apri il mio link di invito",
+      fallback: "Puoi anche copiare questo link:",
+      outro: "Ti scriveremo quando WatchDive aprirà su Kickstarter.",
+    },
+  },
 } as const satisfies Record<Locale, EmailCopy>;
 
 /** Safe page/email alignment contract: no address, token, provider key or body. */

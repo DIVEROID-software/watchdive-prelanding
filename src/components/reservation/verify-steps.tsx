@@ -60,6 +60,11 @@ export const VERIFY_CHOICE_COPY: Record<
     reservation: { mark: "Optioneel", title: reservationChoiceTitle("nl") },
     phone: { mark: "Optioneel", title: "Ontvang een sms-alert" },
   },
+  it: {
+    buddy: { mark: "Facoltativo", title: "Invita i tuoi compagni di immersione" },
+    reservation: { mark: "Facoltativo", title: reservationChoiceTitle("it") },
+    phone: { mark: "Facoltativo", title: "Ricevi un avviso SMS" },
+  },
 };
 
 /** Presentation only: the existing cards retain their consent and payment logic. */

@@ -40,6 +40,7 @@ const PRIMARY_TERMS = {
   de: { housing: /Gehäuse/iu, sensor: /Sensor/iu },
   "pt-BR": { housing: /caixa/iu, sensor: /sensor/iu },
   nl: { housing: /behuizing/iu, sensor: /sensor/iu },
+  it: { housing: /custodia/iu, sensor: /sensore/iu },
 } as const satisfies Record<Locale, { housing: RegExp; sensor: RegExp }>;
 
 const CARD_STATE = {
@@ -93,6 +94,11 @@ const CARD_STATE = {
     comingSoon: /Later/u,
     unavailable: /niet in deze lancering/iu,
   },
+  it: {
+    available: "Questo lancio",
+    comingSoon: /Più avanti/u,
+    unavailable: /non (?:è )?in questo lancio/iu,
+  },
 } as const satisfies Record<Locale, { available: string; comingSoon: RegExp; unavailable: RegExp }>;
 
 const WATER_RESISTANCE_TEST = {
@@ -106,6 +112,7 @@ const WATER_RESISTANCE_TEST = {
   de: /Dichtigkeitstest/iu,
   "pt-BR": /teste de resistência à água/iu,
   nl: /waterdichtheidstest/iu,
+  it: /test di resistenza all[’']acqua/iu,
 } as const satisfies Record<Locale, RegExp>;
 
 const DEPTH_VALUE = /197\s*ft|60\s*(?:m\b|米|公尺)/iu;

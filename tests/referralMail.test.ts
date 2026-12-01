@@ -84,9 +84,11 @@ function guideLinks(locale: Locale) {
 // by createResendMailer().sendWelcome while the program switch is off.
 // The 2026-10-26 brutalism pass replaced the visual HTML. The 2026-10-30
 // sender fix put WatchDive <help@diveroid.com> in From, and Dutch was added.
+// 2026-12-01: Italian bodies joined this digest. The previous 10-locale digest
+// is 31e0fe892dfa550dab663336fa1df4bb1da187908b70c5d24216c24e2982309c.
 // Subjects, plain text, the single share link, and the idempotency key stay.
 const LEGACY_WELCOME_BODIES_SHA256 =
-  "31e0fe892dfa550dab663336fa1df4bb1da187908b70c5d24216c24e2982309c";
+  "458055ff09e790f4cb5171fdca283ddaf595a63e432c3f0e18acf4835b5e1c55";
 
 test("switch off: the welcome request bodies are byte-identical to the pre-program mail", async () => {
   for (const withLinks of [false, true]) {
@@ -167,7 +169,7 @@ test("switch on: confirmation schedules the guide 30 minutes out with signed sta
   assert.equal(sent.rulesUrl, `${TEST_ORIGIN}/ko/buddy-rules`);
 });
 
-test("owner verification QA confirms without scheduling legacy or Buddy welcome mail", async () => {
+test("dedicated QA aliases skip welcome mail while the primary owner inbox receives it", async () => {
   for (const enabled of [false, true]) {
     for (const email of ["jay@diveroid.com", "JAY@diveroid.com", "jay+wdtest-us-20261114@diveroid.com"]) {
       const env = { ...TEST_ENV, ...(enabled ? { WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1" } : {}) };
@@ -175,15 +177,16 @@ test("owner verification QA confirms without scheduling legacy or Buddy welcome 
       assert.equal((await confirmVerificationService(token, deps)).status, "verified");
       assert.equal((await confirmVerificationService(token, deps)).status, "already_verified");
       assert.equal(deps.store.markVerifiedCalls, 1, "first verification is preserved");
-      assert.equal(mailer.welcomes.length, 0, "no delayed promotion for a QA inbox");
-      assert.equal(deps.store.markWelcomeCalls, 0, "do not invent a scheduled-mail record");
+      const expected = email.toLowerCase() === "jay@diveroid.com" ? 1 : 0;
+      assert.equal(mailer.welcomes.length, expected);
+      assert.equal(deps.store.markWelcomeCalls, expected);
     }
   }
 });
 
-test("social verification uses the same owner QA welcome exclusion", async () => {
+test("social verification uses the same dedicated QA alias exclusion", async () => {
   const { deps, mailer, confirmedAt } = confirmable(
-    { ...TEST_ENV, WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1" }, "en", "jay@diveroid.com",
+    { ...TEST_ENV, WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1" }, "en", "jay+wdtest-social@diveroid.com",
   );
   const record = [...deps.store.rows.values()][0]!;
   assert.equal(await completeSocialVerification(record, deps, {}, confirmedAt), "verified");

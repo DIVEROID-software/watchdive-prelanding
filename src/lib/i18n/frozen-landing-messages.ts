@@ -120,6 +120,7 @@
  */
 
 import { EN_FROZEN_LANDING_MESSAGES, type FrozenLandingMessages } from "./frozen-landing-en.ts";
+import { IT_FROZEN_LANDING_MESSAGES } from "./frozen-landing-it.ts";
 import { NL_FROZEN_LANDING_MESSAGES } from "./frozen-landing-nl.ts";
 
 export const FROZEN_LANDING_LOCALES = [
@@ -133,6 +134,7 @@ export const FROZEN_LANDING_LOCALES = [
   "de",
   "pt-BR",
   "nl",
+  "it",
 ] as const;
 
 export type FrozenLandingLocale = (typeof FROZEN_LANDING_LOCALES)[number];
@@ -3956,6 +3958,10 @@ const LOWEST_LAUNCH_PRICE: Record<FrozenLandingLocale, { after: string; sentence
     after: "of je nu wel of niet bij de openbare eerste 100 hoort.",
     sentence: "Die prijs van USD $149 is de laagste lanceringsprijs.",
   },
+  it: {
+    after: "che tu sia o no tra i primi 100 pubblici.",
+    sentence: "USD $149 è il prezzo di lancio più basso.",
+  },
 };
 
 function insertAfter(text: string, after: string, sentence: string): string {
@@ -3994,4 +4000,5 @@ export const FROZEN_LANDING_MESSAGES: Record<FrozenLandingLocale, FrozenLandingM
   de: withLowestLaunchPrice(de, "de"),
   "pt-BR": withLowestLaunchPrice(ptBR, "pt-BR"),
   nl: withLowestLaunchPrice(NL_FROZEN_LANDING_MESSAGES, "nl"),
+  it: withLowestLaunchPrice(IT_FROZEN_LANDING_MESSAGES, "it"),
 };

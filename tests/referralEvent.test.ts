@@ -104,6 +104,7 @@ test("badges express invitations with localized units, singulars and ranking cap
     de: ["", "Buddy eingeladen", "Buddys eingeladen", "Einladungsrang"],
     "pt-BR": ["", "amigo convidado", "amigos convidados", "Ranking de convites"],
     nl: ["", "buddy uitgenodigd", "buddies uitgenodigd", "Uitnodigingsrang"],
+    it: ["", "compagno invitato", "compagni invitati", "Classifica inviti"],
   };
   for (const locale of SUPPORTED_LOCALES) {
     const model = referralEvent(locale);

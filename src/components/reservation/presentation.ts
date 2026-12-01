@@ -138,6 +138,20 @@ export const RESERVATION_PRESENTATION = {
     imageAlt:
       "Maak van een compatibele smartwatch een duikcomputer met WatchDive. Diepte, temperatuur en tijd zonder decompressie, op je pols.",
   },
+  it: {
+    eyebrow: "Il tuo prezzo di lancio più basso, fissato",
+    feeLabel: "Prenotazione una tantum · USD",
+    reassurance: "Nessun addebito futuro automatico.",
+    testMode: "Modalità di prova — nessun addebito reale",
+    consent: "Accetto le condizioni e fisso il mio prezzo per $3.",
+    headline: "Il tuo smartwatch di ogni giorno.\nOra anche sott’acqua.",
+    benefit: "Fuori dai primi 100. Tieni il prezzo più basso.",
+    description:
+      "Temi di restare fuori dai primi 100? Paga ora la quota di prenotazione di $3 e tieni il prezzo di lancio più basso di $149, al 100%, in qualunque punto della fila.",
+    cta: "Fissa il mio prezzo per $3",
+    imageAlt:
+      "Con WatchDive, uno smartwatch compatibile diventa un computer subacqueo. Profondità, temperatura e tempo senza decompressione, al polso.",
+  },
 } as const satisfies Record<
   ReservationLocale,
   {

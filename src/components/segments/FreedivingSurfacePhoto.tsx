@@ -13,6 +13,7 @@ const descriptions: Record<Locale, string> = {
   de: 'Freitaucher prüfen ihre WatchDive am Handgelenk an der Oberfläche',
   'pt-BR': 'Mergulhadores de apneia conferem o WatchDive no pulso na superfície',
   nl: 'Freedivers controleren WatchDive om hun pols aan de oppervlakte',
+  it: 'Apneisti controllano WatchDive al polso in superficie',
 };
 
 /** Owner-selected real photo; the hero remains the underwater video. */

@@ -253,6 +253,28 @@ export const SUBSCRIPTION_COPY: Record<Locale, SubscriptionCopy> = {
       "USD-adviesprijzen in de Amerikaanse App Store, gecontroleerd op 2026-10-25. Dit zijn abonnementskosten van de Oceanic+-app voor de Apple Watch Ultra. Uitgangspunt: twee aaneengesloten jaren tegen een ongewijzigde prijs. Scuba is het individuele jaarplan, dat ook freediven bevat: twee betalingen, $79.99 × 2 = $159.98. Regio's en prijzen kunnen verschillen. Gebruik per dag of per seizoen telt niet mee.",
     sourceLabel: "Oceanic+ · Amerikaanse App Store",
   },
+  it: {
+    usp: "Funzioni da computer subacqueo, senza un abbonamento a parte.",
+    uspShort: "Funzioni da computer subacqueo · Nessun abbonamento a parte",
+    benefitTitle: "Nessun abbonamento a parte.",
+    benefitBody: "Le funzioni da computer subacqueo di WatchDive non richiedono un abbonamento a parte.",
+    faqQuestion: "Le funzioni da computer subacqueo richiedono un abbonamento?",
+    faqAnswer: "No. Le funzioni da computer subacqueo di WatchDive non richiedono un abbonamento a parte.",
+    kicker: "Costo su due anni",
+    title: "Due anni di abbonamento, oppure un acquisto.",
+    lead: "Quanto costano due anni di funzioni da computer subacqueo?",
+    competitorPlan: "Oceanic+ · Abbonamento annuale per lo scuba",
+    calculation: "$79.99/anno × 2 anni",
+    twoYearLabel: "Totale dell’abbonamento in 2 anni",
+    oneTimeLabel: "Acquisto una tantum",
+    watchIncludes: "Custodia + funzioni da computer subacqueo",
+    watchOffer: "Prezzo Kickstarter per i primi 100",
+    caveat: "Il prezzo dello smartwatch, la spedizione e le imposte restano fuori da questo confronto.",
+    basisLabel: "Base del prezzo",
+    basis:
+      "Prezzi di listino in USD sull’App Store degli Stati Uniti, controllati il 2026-10-25. Sono i costi di abbonamento dell’app Oceanic+ per Apple Watch Ultra. Ipotesi: due anni consecutivi a prezzo invariato. Lo scuba è il piano annuale individuale, che include anche l’apnea: due pagamenti, $79.99 × 2 = $159.98. Regione e prezzo possono cambiare. L’uso al giorno o a stagione non entra nel conto.",
+    sourceLabel: "Oceanic+ · App Store degli Stati Uniti",
+  },
 };
 
 export function subscriptionCopy(locale: Locale): SubscriptionCopy {

@@ -31,6 +31,7 @@ const EFFECTIVE: Record<FrozenLandingLocale, string> = {
   de: "18. Oktober 2026",
   "pt-BR": "18 de outubro de 2026",
   nl: "18 oktober 2026",
+  it: "18 ottobre 2026",
 };
 
 const GOVERNING: Record<FrozenLandingLocale, string> = {
@@ -44,6 +45,7 @@ const GOVERNING: Record<FrozenLandingLocale, string> = {
   de: "Diese Bedingungen unterliegen dem Recht der Republik Korea.",
   "pt-BR": "Estes termos são regidos pelas leis da República da Coreia.",
   nl: "Op deze voorwaarden is het recht van de Republiek Korea van toepassing.",
+  it: "Questi termini sono regolati dalle leggi della Repubblica di Corea.",
 };
 
 const FREE_SIGNUP_STILL_DOES_NOT_RESERVE: Record<FrozenLandingLocale, RegExp> = {
@@ -57,6 +59,7 @@ const FREE_SIGNUP_STILL_DOES_NOT_RESERVE: Record<FrozenLandingLocale, RegExp> = 
   de: /reserviert kein/,
   "pt-BR": /não reserva/i,
   nl: /reserveert geen exemplaar/,
+  it: /non riserva un pezzo/,
 };
 
 const ANCHORS: Record<FrozenLandingLocale, Record<string, string>> = {
@@ -239,6 +242,24 @@ const ANCHORS: Record<FrozenLandingLocale, Record<string, string>> = {
     retention: "alleen om de reservering te beheren en om aan toepasselijke juridische en boekhoudkundige eisen te voldoen",
     freeNoPay: "Een gratis e-mailaanmelding verzamelt geen betaalgegevens.",
     noCard: "bewaren niet het volledige kaartnummer, de kaartbeveiligingscode of andere volledige kaartgegevens",
+  },
+  it: {
+    exactly: "esattamente USD $3 ora",
+    notDeducted: "non viene detratta da esso",
+    guarantee: "garantisce che puoi acquistare il prodotto a USD $149 al lancio",
+    independent: "che tu sia o no tra i primi 100 pubblici",
+    manual: "solo quando scegli di acquistare",
+    noAuto: "non lo addebitiamo, programmiamo o autorizziamo in automatico",
+    sum: "USD $152 prima di spedizione o imposta del prodotto, se previste",
+    disclose: "Se spedizione o imposta del prodotto si applicano, lo diciamo prima che tu acquisti il prodotto.",
+    refund: "non è rimborsabile, salvo se annulliamo il lancio del prodotto",
+    rights: "non ti chiedono di rinunciare a un tale diritto",
+    country: "separato dalla misurazione facoltativa della pagina",
+    unknown: "il paese è salvato come sconosciuto",
+    noRaw: "Non conserviamo l’indirizzo IP grezzo insieme a quel codice paese",
+    retention: "solo per gestire la prenotazione e per rispettare gli obblighi legali e contabili applicabili",
+    freeNoPay: "Un’iscrizione email senza pagamento non raccoglie dati di pagamento",
+    noCard: "Non conserviamo il numero completo della carta",
   },
 };
 
@@ -442,6 +463,7 @@ const LOWEST_LAUNCH_PRICE: Record<FrozenLandingLocale, string> = {
   de: "USD $149 ist der niedrigste Startpreis.",
   "pt-BR": "USD $149 é o menor preço de lançamento.",
   nl: "Die prijs van USD $149 is de laagste lanceringsprijs.",
+  it: "USD $149 è il prezzo di lancio più basso.",
 };
 
 test("every locale says the guaranteed USD $149 price is the lowest launch price", () => {
