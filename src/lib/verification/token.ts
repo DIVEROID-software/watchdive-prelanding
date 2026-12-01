@@ -124,7 +124,9 @@ export type ParsedToken = {
  * `v3.<leadId>.<expiry>.<measurement>.<locale>.<marketing 0|1>.<mac>`.
  * Omitting that argument keeps the v2 bytes exactly. A reminder repeats a
  * pending choice already stored for the attempt. A verified resend stays v2
- * unless it is an explicit opt-out, which carries a decline and nothing else.
+ * unless it carries an explicit opt-out, or an explicit opt-in for an empty
+ * historic cell or a grant that ownership has not committed yet. A stored
+ * decline is not turned into a grant by this token.
  */
 export function createVerificationToken(
   leadId: string,

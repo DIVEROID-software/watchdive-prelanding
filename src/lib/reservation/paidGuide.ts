@@ -30,7 +30,7 @@ export const ENV_PAID_GUIDE_ENABLED = "WATCHDIVE_PAID_GUIDE_ENABLED";
 const SESSION_ID = /^cs_(?:test|live)_[A-Za-z0-9]+$/;
 
 /** A charge strictly before this instant is a pre-feature payment. */
-export const PAID_GUIDE_CUTOVER_MS = Date.parse("2026-12-02T00:00:00.000Z");
+export const PAID_GUIDE_CUTOVER_MS = Date.parse("2026-12-01T18:05:00.000Z");
 /**
  * Resend keeps an idempotency key for about 24 hours. Stop one hour earlier
  * so a replay cannot become a second send after the key expires.

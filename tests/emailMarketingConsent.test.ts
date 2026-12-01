@@ -43,6 +43,7 @@ import {
 } from "../src/lib/verification/token.ts";
 import { verificationTokenFromFragment } from "../src/lib/verification/tokenShape.ts";
 import { canonicalEmail } from "../src/lib/api/abuse.ts";
+import type { Locale } from "../src/lib/i18n/locale.ts";
 import {
   FakeLeadStore,
   FakeMailer,
@@ -199,7 +200,7 @@ function serviceHarness() {
   };
 }
 
-function submit(choice?: boolean) {
+function submit(choice?: boolean, locale?: Locale) {
   return {
     email: EMAIL,
     canonical: canonicalEmail(EMAIL),
@@ -209,7 +210,25 @@ function submit(choice?: boolean) {
     measurementConsent: false,
     networkSendBlocked: false,
     ...(typeof choice === "boolean" ? { emailMarketingConsent: choice } : {}),
+    ...(locale ? { locale } : {}),
   };
+}
+
+function seedVerified(store: FakeLeadStore, extra: Partial<LeadRecord> = {}) {
+  store.seed({
+    email: EMAIL,
+    canonical: canonicalEmail(EMAIL),
+    status: "verified",
+    emailVerified: true,
+    leadId: LEAD,
+    expiresAt: "2026-08-02T00:00:00.000Z",
+    sends: 0,
+    sentAt: "2026-07-01T00:00:00.000Z",
+    welcomeAt: "2026-07-02T00:00:00.000Z",
+    refCode: "abcd1234",
+    verifiedAt: "2026-07-01T01:00:00.000Z",
+    ...extra,
+  });
 }
 
 async function confirmLink(mailer: FakeMailer, store: FakeLeadStore, deps: ReturnType<typeof serviceHarness>["deps"]) {
@@ -303,6 +322,138 @@ test("a verified owner opts out only after confirming the new declined link", as
   const replay = await confirmVerificationService(original, harness.deps());
   assert.equal(replay.status, "already_verified");
   assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+});
+
+test("a verified legacy address opts in from the latest explicit link and a stored decline stays", async () => {
+  const harness = serviceHarness();
+  seedVerified(harness.store);
+  const seenAt = Date.parse("2026-08-01T00:10:00.000Z");
+  await requestVerificationService(submit(), harness.deps());
+  const generic = harness.mailer.sent.at(-1)!.token;
+  assert.equal(generic.startsWith("v2."), true);
+  assert.equal((await confirmVerificationService(generic, harness.deps())).status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, undefined);
+  assert.equal(harness.store.reconfirmations.length, 1);
+
+  harness.advance(61_000);
+  await requestVerificationService(submit(true, "fr"), harness.deps());
+  const grant = harness.mailer.sent.at(-1)!.token;
+  assert.equal(grant.startsWith("v3."), true);
+  assert.equal(parseVerificationToken(grant, TEST_SECRET, seenAt)?.locale, "fr");
+  assert.equal(parseVerificationToken(grant, TEST_SECRET, seenAt)?.emailMarketingConsent, true);
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, undefined);
+  assert.equal([...harness.store.rows.values()][0]?.leadId, LEAD);
+  const granted = await confirmVerificationService(grant, harness.deps());
+  assert.equal(granted.status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  assert.equal(harness.mailer.welcomes.length, 0);
+
+  harness.advance(61_000);
+  await requestVerificationService(submit(false, "it"), harness.deps());
+  const decline = harness.mailer.sent.at(-1)!.token;
+  assert.equal(decline.startsWith("v3."), true);
+  assert.equal(parseVerificationToken(decline, TEST_SECRET, seenAt)?.locale, "it");
+  assert.equal(parseVerificationToken(decline, TEST_SECRET, seenAt)?.emailMarketingConsent, false);
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  const staleGrant = await confirmVerificationService(grant, harness.deps());
+  assert.equal(staleGrant.status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  const declined = await confirmVerificationService(decline, harness.deps());
+  assert.equal(declined.status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+
+  harness.advance(61_000);
+  await requestVerificationService(submit(true, "es"), harness.deps());
+  const spanish = harness.mailer.sent.at(-1)!.token;
+  assert.equal(spanish.startsWith("v2."), true);
+  assert.equal(parseVerificationToken(spanish, TEST_SECRET, seenAt)?.locale, "es");
+  assert.equal(parseVerificationToken(spanish, TEST_SECRET, seenAt)?.emailMarketingConsent, undefined);
+  const repeat = await confirmVerificationService(spanish, harness.deps());
+  assert.equal(repeat.status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+  const replayGrant = await confirmVerificationService(grant, harness.deps());
+  assert.equal(replayGrant.status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+
+  harness.advance(61_000);
+  await requestVerificationService(submit(), harness.deps());
+  const reconfirm = harness.mailer.sent.at(-1)!.token;
+  assert.equal(reconfirm.startsWith("v2."), true);
+  assert.equal((await confirmVerificationService(reconfirm, harness.deps())).status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+  assert.equal(harness.mailer.welcomes.length, 0);
+});
+
+test("an older grant link does not land after a newer decline is issued", async () => {
+  const harness = serviceHarness();
+  seedVerified(harness.store);
+  const seenAt = Date.parse("2026-08-01T00:10:00.000Z");
+  await requestVerificationService(submit(true, "fr"), harness.deps());
+  const grant = harness.mailer.sent.at(-1)!.token;
+  harness.advance(61_000);
+  await requestVerificationService(submit(false, "it"), harness.deps());
+  const decline = harness.mailer.sent.at(-1)!.token;
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, undefined);
+  assert.equal((await confirmVerificationService(grant, harness.deps())).status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, undefined);
+  assert.equal(parseVerificationToken(decline, TEST_SECRET, seenAt)?.emailMarketingConsent, false);
+  const stored = await confirmVerificationService(decline, harness.deps());
+  assert.equal(stored.status, "already_verified");
+  assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+});
+
+test("a verified opt-in does not lift an unsubscribe and fails closed when the write misses", async () => {
+  const optedOut = serviceHarness();
+  seedVerified(optedOut.store, { launchMail: "unsubscribed 2026-07-01" });
+  await requestVerificationService(submit(true, "fr"), optedOut.deps());
+  assert.equal(optedOut.mailer.sent.at(-1)?.token.startsWith("v2."), true);
+  const row = [...optedOut.store.rows.values()][0]!;
+  const crafted = createVerificationToken(
+    LEAD,
+    Date.parse(row.expiresAt!),
+    false,
+    TEST_SECRET,
+    "fr",
+    true,
+  );
+  assert.equal((await confirmVerificationService(crafted, optedOut.deps())).status, "already_verified");
+  assert.equal([...optedOut.store.rows.values()][0]?.emailMarketingConsent, undefined);
+
+  const suppressed = serviceHarness();
+  seedVerified(suppressed.store, { status: "suppressed", emailVerified: true });
+  await requestVerificationService(submit(true), suppressed.deps());
+  assert.equal(suppressed.mailer.sent.at(-1)?.token.startsWith("v2."), true);
+  assert.equal([...suppressed.store.rows.values()][0]?.emailMarketingConsent, undefined);
+
+  const missed = serviceHarness();
+  seedVerified(missed.store);
+  await requestVerificationService(submit(true), missed.deps());
+  missed.store.recordEmailMarketingConsent = async () => {
+    throw new Error("notion down");
+  };
+  await assert.rejects(() => confirmLink(missed.mailer, missed.store, missed.deps));
+  assert.equal([...missed.store.rows.values()][0]?.emailMarketingConsent, undefined);
+  assert.equal([...missed.store.rows.values()][0]?.emailVerified, true);
+  assert.equal(missed.mailer.welcomes.length, 0);
+});
+
+test("a verified uncommitted grant commits from the latest explicit link", async () => {
+  const harness = serviceHarness();
+  seedVerified(harness.store, { emailMarketingConsent: EMAIL_MARKETING_CONSENT_PENDING_GRANTED });
+  await requestVerificationService(submit(), harness.deps());
+  assert.equal(harness.mailer.sent.at(-1)?.token.startsWith("v2."), true);
+  assert.equal((await confirmVerificationService(harness.mailer.sent.at(-1)!.token, harness.deps())).status, "already_verified");
+  assert.equal(
+    [...harness.store.rows.values()][0]?.emailMarketingConsent,
+    EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
+  );
+  harness.advance(61_000);
+  await requestVerificationService(submit(true), harness.deps());
+  assert.equal(harness.mailer.sent.at(-1)?.token.startsWith("v3."), true);
+  const committed = await confirmLink(harness.mailer, harness.store, harness.deps);
+  assert.equal(committed.result.status, "already_verified");
+  assert.equal(committed.row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  assert.equal(harness.mailer.welcomes.length, 0);
 });
 
 test("an omitted retry keeps a pending refusal and does not restore a welcome", async () => {

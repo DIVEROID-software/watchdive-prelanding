@@ -12,8 +12,11 @@
 // promoted to a durable value only when that attempt is confirmed. An
 // omitted resend keeps the pending cell. An anonymous submit does not
 // replace a durable granted or declined cell. A verified owner can still
-// opt out by confirming a new explicitly declined link. Global unsubscribe
-// is a separate marker and still wins.
+// opt out by confirming a new explicitly declined link. A verified owner
+// whose cell is empty, or whose grant is still uncommitted, can opt in by
+// confirming a new explicitly granted link. A stored decline is not lifted
+// by that link: this flow has no resubscribe. Global unsubscribe, a
+// suppressed row, and an unsubscribed launch or reservation marker still win.
 //
 // Marketing that reads this cell: welcome, launch mail, reservation
 // invitation, reservation drip (same audience), Buddy Invite notices, and

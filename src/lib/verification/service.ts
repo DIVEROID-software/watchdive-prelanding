@@ -532,10 +532,18 @@ export async function requestVerificationService(
       return floor(pendingResponse(decoyHandle()));
     const mailLocale = input.locale ?? DEFAULT_LOCALE;
     const repeatLeadId = isLeadId(existing.leadId) ? existing.leadId : mintLeadId();
-    // An explicit decline is a new opt-out attempt. The cell stays as it is
-    // until this link is confirmed. A legacy resend and an explicit grant do
-    // not mint a marketing bit.
+    // The cell stays as it is until this link is confirmed. An explicit
+    // decline is a new opt-out. An explicit grant is a new opt-in only when
+    // the cell is empty or the grant is still uncommitted, and the row is
+    // not already unsubscribed or suppressed. A stored decline has no
+    // resubscribe in this flow. A legacy resend mints no marketing bit.
+    const storedKind = parseEmailMarketingConsent(existing.emailMarketingConsent);
+    const freshOptIn =
+      input.emailMarketingConsent === true &&
+      !rowOptedOut(existing) &&
+      (storedKind === "absent" || storedKind === "pending-granted");
     const optOut = input.emailMarketingConsent === false;
+    const scopedChoice = freshOptIn ? true : optOut ? false : undefined;
     const repeatExpiresMs = now.getTime() + VERIFICATION_TTL_MS;
     const token = createVerificationToken(
       repeatLeadId,
@@ -543,12 +551,12 @@ export async function requestVerificationService(
       false,
       secret,
       mailLocale,
-      optOut ? false : undefined,
+      scopedChoice,
     );
     const signedExpiry = new Date(Math.floor(repeatExpiresMs / 1000) * 1000).toISOString();
     await store.noteVerificationSend(existing.pageId, { sends: existing.sends + 1, sentAt: now.toISOString(),
       ...(!isLeadId(existing.leadId) ? {leadId:repeatLeadId} : {}),
-      ...(optOut ? { expiresAt: signedExpiry } : {}) });
+      ...(scopedChoice !== undefined ? { expiresAt: signedExpiry } : {}) });
     const fresh = await store.reread(existing.pageId);
     if (!fresh || fresh.status === "unsubscribed" || fresh.leadId !== repeatLeadId)
       return floor(pendingResponse(decoyHandle()));
@@ -923,8 +931,10 @@ async function commitEmailMarketingConsent(
 
 /**
  * A verified owner's later link may change the cell only when it is the
- * latest one we issued. An explicit decline replaces a grant. A grant bit
- * commits a still-pending grant and does not overturn a refusal.
+ * latest one we issued. An explicit decline replaces a grant or an empty
+ * cell. An explicit grant commits an empty historic cell or a still-pending
+ * grant. A stored decline, an unreadable cell, and a global unsubscribe
+ * stay. A bit-less reconfirmation never reaches the write.
  */
 async function applyReturningConsent(
   record: LeadRecord,
@@ -939,7 +949,10 @@ async function applyReturningConsent(
     if (kind === "declined" || kind === "unrecognised") return undefined;
     return writeDurableMarketingConsent(store, record.pageId, false);
   }
-  if (kind === "pending-granted") return writeDurableMarketingConsent(store, record.pageId, true);
+  if (rowOptedOut(record)) return undefined;
+  if (kind === "absent" || kind === "pending-granted") {
+    return writeDurableMarketingConsent(store, record.pageId, true);
+  }
   return undefined;
 }
 

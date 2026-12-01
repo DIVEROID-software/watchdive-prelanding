@@ -5,6 +5,7 @@ import { hasDirectCheckoutProof, isDirectSession } from "./directIdentity.ts";
 // after that check. Payment state is then re-read from Stripe.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { paidGuideEventMatches } from "./paidGuide.ts";
 import { reservationCanonicalEmail } from "./emailIdentity.ts";
 import { META_EMAIL_SHA256, META_PRODUCT, PRODUCT_CODE } from "./constants.ts";
 import type { EnabledReservationConfig } from "./config.ts";
@@ -384,6 +385,39 @@ export async function processReservationWebhook(input: {
       (item) => "session" in item && item.session.id === snapshot.sessionId,
     );
     const finish = async (result: WebhookResult): Promise<WebhookResult> => {
+      // A receipt belongs to the settled fee. The CRM may select an older
+      // payment as the canonical reservation when the same inbox pays twice.
+      const fee = inspected.find(item => item.kind === "paid" && item.session.id === session?.id);
+      const eventObjectId = objectId(event);
+      let guideFailure: WebhookResult | undefined;
+      if (
+        result.httpStatus === 200 && input.paidGuide && rawEmail && fee?.kind === "paid" &&
+        paidGuideEventMatches({ eventType, eventObjectId, sessionId: fee.session.id, paymentIntentId: fee.session.paymentIntentId })
+      ) {
+        let guide: "sent" | "skipped" | "retry" | "uncertain" | "misconfigured" = "retry";
+        try {
+          guide = await input.paidGuide({
+            snapshot: aggregateInspections([fee]),
+            rawEmail,
+            inspected: [fee],
+            eventType,
+            eventObjectId,
+            chargeCreated: fee.chargeCreated,
+          });
+        } catch {
+          console.error("[reservation] paid guide failed");
+        }
+        if (guide === "uncertain") {
+          console.warn("[reservation] paid guide claim uncertain; reconcile before retry");
+        }
+        if (guide === "misconfigured") {
+          console.error("[reservation] paid guide misconfigured");
+          guideFailure = { httpStatus: 500, body: { error: "paid_guide_misconfigured", retryable: true } };
+        }
+        if (guide === "retry") {
+          guideFailure = { httpStatus: 500, body: { error: "paid_guide_unavailable", retryable: true } };
+        }
+      }
       if (
         result.httpStatus === 200 &&
         inbox &&
@@ -416,31 +450,6 @@ export async function processReservationWebhook(input: {
           console.warn("[reservation] measurement outcome uncertain; reconcile before retry");
         }
       }
-      if (result.httpStatus === 200 && input.paidGuide && rawEmail) {
-        let guide: "sent" | "skipped" | "retry" | "uncertain" | "misconfigured" = "retry";
-        try {
-          guide = await input.paidGuide({
-            snapshot,
-            rawEmail,
-            inspected,
-            eventType,
-            eventObjectId: objectId(event),
-            chargeCreated: chosen?.kind === "paid" ? chosen.chargeCreated : null,
-          });
-        } catch {
-          console.error("[reservation] paid guide failed");
-        }
-        if (guide === "uncertain") {
-          console.warn("[reservation] paid guide claim uncertain; reconcile before retry");
-        }
-        if (guide === "misconfigured") {
-          console.error("[reservation] paid guide misconfigured");
-          return { httpStatus: 500, body: { error: "paid_guide_misconfigured", retryable: true } };
-        }
-        if (guide === "retry") {
-          return { httpStatus: 500, body: { error: "paid_guide_unavailable", retryable: true } };
-        }
-      }
       if (result.httpStatus === 200 && input.onPaidSnapshot) {
         try {
           await input.onPaidSnapshot(snapshot, inbox);
@@ -448,7 +457,7 @@ export async function processReservationWebhook(input: {
           // Measurement never turns a paid acknowledgement into a retry.
         }
       }
-      return result;
+      return guideFailure ?? result;
     };
     if (!input.mirror) return finish(snapshotBody(id, snapshot));
     if (!rawEmail || !inbox) {
