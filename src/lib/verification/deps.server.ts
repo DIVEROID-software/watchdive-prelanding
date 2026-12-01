@@ -78,14 +78,6 @@ export function createServiceDependencies(
     // Outside that runtime the hook throws and the service awaits the send.
     // The package call alone is a no-op without the request context.
     scheduleAfterResponse: createVercelAfterResponse(),
-    resolveWelcomeShareCode: async (refCode) => {
-      const [{ referralServiceDeps }, { getMyShareCodeService }] = await Promise.all([
-        import("../api/referral.functions"),
-        import("../referral/service.server.ts"),
-      ]);
-      const result = await getMyShareCodeService(refCode, await referralServiceDeps());
-      return result.enabled ? result.code : null;
-    },
     // Completed press-attributed signups (pressAttribution.server.ts). Off unless configured.
     reportPress: (stage, row) => reportPressStage(stage, row, notionRequest),
     pollGate,

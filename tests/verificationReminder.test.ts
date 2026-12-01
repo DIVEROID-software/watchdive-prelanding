@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
 import { beforeEach, test } from "node:test";
 
 import type { LeadRecord } from "../src/lib/verification/contracts.ts";
@@ -233,6 +234,7 @@ test("a reminder repeats the pending marketing choice and confirmation keeps it"
   });
   assert.equal(declinedConfirm.status, "verified");
   assert.equal(store.rows.get(declined.pageId)?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
+  assert.equal(store.rows.get(declined.pageId)?.welcomeSchedule, undefined);
   assert.equal(mailer.welcomes.length, 0);
 
   mailer.sent.length = 0;
@@ -254,7 +256,13 @@ test("a reminder repeats the pending marketing choice and confirmation keeps it"
   });
   assert.equal(grantedConfirm.status, "verified");
   assert.equal(store.rows.get(granted.pageId)?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
+  assert.equal(mailer.welcomes.length, 0);
+  const scheduled = store.rows.get(granted.pageId)?.welcomeAt;
+  assert.ok(scheduled);
+  const due = await runDueWelcomes({ store, mailer, env: TEST_ENV, now: () => new Date(scheduled), dryRun: false });
+  assert.equal(due.sent, 1);
   assert.equal(mailer.welcomes.length, 1);
+  assert.equal(mailer.welcomes[0].leadId, granted.leadId);
 });
 
 test("an original link that is still valid survives a reminder", async () => {

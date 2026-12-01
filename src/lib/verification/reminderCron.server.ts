@@ -4,7 +4,8 @@
 // secrets have no path into a client bundle.
 import { createBehaviorNotion } from "../api/behaviorNotion.ts";
 import { checkCronAuthorization } from "./cronAuth.ts";
-import { createNotionReminderStore, createNotionRequest } from "./notionLead.ts";
+import { runDueWelcomes, type DueWelcomeSummary } from "./dueWelcome.ts";
+import { createNotionLeadStore, createNotionReminderStore, createNotionRequest } from "./notionLead.ts";
 import { replayPressOutbox } from "../press/pressReplay.server.ts";
 import { runVerificationReminders } from "./reminder.ts";
 import { createResendMailer, createResendReferralMailer } from "./resend.ts";
@@ -58,8 +59,51 @@ export async function handleVerificationReminderCron(request: Request): Promise<
   console.log("[watchdive] verification_reminder_run", result);
   if (!dryRun) await replayPressAttribution(databaseId);
   await sendReferralNotices(databaseId, dryRun);
+  // Same tick, after the reminder result is fixed. The launchd job
+  // com.diveroid.watchdive-verification-reminder owns this 300s schedule.
+  // runDueWelcomes owns who is sent. A failure here cannot change policy,
+  // ok, or the reminder counts. This is the only sender for a due welcome.
+  const dueWelcome = await runDueWelcomeRider(databaseId, dryRun);
   if (maintenance) await purgeExpiredBehavior();
-  return json(200, { ok: !result.aborted, policy: "wd-verification-reminder-24h-v1", ...result });
+  return json(200, {
+    ok: !result.aborted,
+    policy: "wd-verification-reminder-24h-v1",
+    ...result,
+    dueWelcome,
+  });
+}
+
+async function runDueWelcomeRider(
+  databaseId: string,
+  dryRun: boolean,
+): Promise<DueWelcomeSummary | { ok: false }> {
+  try {
+    const summary = await runDueWelcomes({
+      store: createNotionLeadStore(createNotionRequest(), databaseId),
+      mailer: createResendMailer(),
+      env: process.env,
+      now: () => new Date(),
+      dryRun,
+      resolveShareCode: welcomeShareCode,
+    });
+    console.log("[watchdive] due_welcome_run", summary);
+    return summary;
+  } catch (error) {
+    console.error("[watchdive] due_welcome_failed", {
+      error: error instanceof Error ? error.name : "unknown",
+    });
+    return { ok: false };
+  }
+}
+
+/** The same best-effort public code confirmation used to resolve. A miss sends the guide without it. */
+async function welcomeShareCode(refCode: string): Promise<string | null> {
+  const [{ referralServiceDeps }, { getMyShareCodeService }] = await Promise.all([
+    import("../api/referral.functions.ts"),
+    import("../referral/service.server.ts"),
+  ]);
+  const result = await getMyShareCodeService(refCode, await referralServiceDeps());
+  return result.enabled ? result.code : null;
 }
 
 /**

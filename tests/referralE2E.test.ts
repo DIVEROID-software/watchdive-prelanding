@@ -51,6 +51,7 @@ import {
 } from "../src/lib/referral/statusToken.ts";
 import { createNotionReferralStore } from "../src/lib/referral/store.ts";
 import { handleUnsubscribeRequest } from "../src/lib/launchMail/unsubscribe.server.ts";
+import { runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
 import { createNotionLeadStore, createNotionRequest } from "../src/lib/verification/notionLead.ts";
 import { handleVerificationReminderCron } from "../src/lib/verification/reminderCron.server.ts";
 import {
@@ -104,11 +105,11 @@ const SENDER_PHONE = "+82 10-6517-6232";
 
 // sha256 of the request body createResendMailer().sendWelcome produces for
 // exactly A's welcome while the program switch is off: en, diver@example.com,
-// code abc12345, lead A_LEAD, origin ORIGIN, scheduled 2026-08-02T00:00:00.000Z.
-// The 2026-10-26 brutalism pass replaced the visual HTML. The 2026-10-30
-// sender fix put WatchDive <help@diveroid.com> in From, so this digest moved.
-// Subject, plain text, the single share link and the idempotency key stay.
-const LEGACY_A_WELCOME_SHA256 = "b88cc2fd807adc0a9b007304870baefce7e4f52f275367aa6473d07af9018b52";
+// code abc12345, lead A_LEAD, origin ORIGIN. The due tick sends it immediately,
+// so this body has no scheduled_at. Subject, plain text, the single share
+// link and the idempotency key stay the scheduled welcome's. The previous
+// scheduled-body digest was b88cc2fd807adc0a9b007304870baefce7e4f52f275367aa6473d07af9018b52.
+const LEGACY_A_WELCOME_SHA256 = "03fb0af86448f794e4e1259af75af9e34dba76c7201b6c90295d2d1f7a49ea40";
 
 const BASE_ENV = {
   NOTION_API_KEY: "secret_fake_notion_key",
@@ -238,6 +239,17 @@ function createScenario(on: boolean) {
     return confirmVerificationService(mailedToken(email), verificationDeps(at));
   }
 
+  /** Sends due welcomes whose due time is at or before `at`. Does not use wall clock. */
+  function deliverDue(at: string | number) {
+    return runDueWelcomes({
+      store: createNotionLeadStore(request, DB),
+      mailer: createResendMailer(env, net.fetch, noSleep),
+      env,
+      now: () => new Date(at),
+      dryRun: false,
+    });
+  }
+
   function welcomeOf(email: string): ResendMessage[] {
     return net.resend.to(email).filter((m) => m.idempotencyKey.startsWith("watchdive-welcome-"));
   }
@@ -298,6 +310,7 @@ function createScenario(on: boolean) {
     participants,
     submit,
     confirm,
+    deliverDue,
     welcomeOf,
     referralDeps,
     cronTick,
@@ -496,11 +509,17 @@ async function runStory(on: boolean) {
   const aPage = net.notion.pageByEmail(A_EMAIL)!;
   assert.equal(net.notion.text(aPage.id, "Ref code"), A_CODE);
 
+  const aWelcomeAt = (
+    net.notion.pages.get(aPage.id)!.properties["Welcome email"] as { date?: { start?: string } }
+  ).date?.start;
+  assert.ok(aWelcomeAt, "confirmation records the welcome date");
+  const delay = Date.parse(aWelcomeAt) - Date.parse(A_CONFIRM);
+  await s.deliverDue(aWelcomeAt);
   const [welcome, ...extraWelcomes] = s.welcomeOf(A_EMAIL);
   assert.ok(welcome, "A's welcome mail was handed to Resend");
   assert.equal(extraWelcomes.length, 0);
   assert.equal(welcome.idempotencyKey, `watchdive-welcome-${A_LEAD}`);
-  const delay = Date.parse(welcome.body.scheduled_at) - Date.parse(A_CONFIRM);
+  assert.equal(welcome.body.scheduled_at, undefined);
   const share = /https:\/\/\S+?\/r\/[a-z0-9]{8}/.exec(welcome.body.text as string)?.[0];
   assert.equal(share, `${ORIGIN}/r/${A_CODE}`);
 
@@ -558,6 +577,13 @@ async function runStory(on: boolean) {
   const bEmail = friends[0];
   const bCode = net.notion.text(net.notion.pageByEmail(bEmail)!.id, "Ref code");
   const bLead = net.notion.text(net.notion.pageByEmail(bEmail)!.id, "Lead ID");
+  const bWelcomeAt = (
+    net.notion.pages.get(net.notion.pageByEmail(bEmail)!.id)!.properties["Welcome email"] as {
+      date?: { start?: string };
+    }
+  ).date?.start;
+  assert.ok(bWelcomeAt);
+  await s.deliverDue(bWelcomeAt);
   const bShare = /https:\/\/\S+?\/r\/[a-z0-9]{8}/.exec(s.welcomeOf(bEmail)[0].body.text)![0];
   // Every Buddy Invite mail hands out the unprefixed /r/<code>: the friend's own
   // language picks the page. The legacy welcome (OFF) keeps the sender's locale
@@ -646,6 +672,12 @@ async function runStory(on: boolean) {
   } else {
     assert.equal(dryTick.notices, undefined);
   }
+  assert.equal(dryTick.body.policy, "wd-verification-reminder-24h-v1");
+  assert.equal(dryTick.body.ok, true);
+  const dryDue = dryTick.body.dueWelcome as { dryRun?: boolean; sent?: number; examined?: number };
+  assert.equal(dryDue.dryRun, true);
+  assert.equal(dryDue.sent, 0);
+  assert.ok((dryDue.examined ?? 0) > 0, "open due welcomes are seen and not sent");
 
   const callsBeforeTick = net.notion.calls.length;
   const tick1 = await withGlobals(s, () => s.cronTick());
@@ -1203,6 +1235,12 @@ async function runStory(on: boolean) {
       // one-click link, f12 marked unsubscribed by ops. f12 is the day-two
       // friend, so losing it would show (a day-one loss is refilled by the
       // friend over that day's cap).
+      const f02Page = net.notion.pageByEmail(friends[1])!;
+      const f02Due = (
+        net.notion.pages.get(f02Page.id)!.properties["Welcome email"] as { date?: { start?: string } }
+      ).date?.start;
+      assert.ok(f02Due);
+      await s.deliverDue(f02Due);
       const f02Link = assertBuddyOptOut(s.welcomeOf(friends[1])[0]);
       assert.equal((await oneClick(f02Link, "POST")).status, 200);
       assert.match(net.notion.text(pageOf(friends[1]), "Launch mail"), /^unsubscribed /);
@@ -1284,29 +1322,32 @@ async function runStory(on: boolean) {
   }
 
   // ---- 7c. A Korean sign-up while WATCHDIVE_SENDER_PHONE is unset. ON: the
-  // guide is refused (no mail, `Welcome email` stays empty) and goes out on
-  // the next click once the phone is set. OFF: the legacy welcome never
-  // depended on it.
+  // due guide and its date are recorded, and the tick sends nothing until the
+  // phone is set. OFF: the legacy welcome does not need the phone.
   const kEmail = "k@example.net";
   const kAt = Date.now() - 10 * MIN;
+  const kConfirm = kAt + MIN;
   delete env.WATCHDIVE_SENDER_PHONE;
   try {
     assert.equal((await s.submit(kEmail, { at: kAt, locale: "ko" })).status, "pending");
-    assert.equal((await s.confirm(kEmail, kAt + MIN)).status, "verified");
+    assert.equal((await s.confirm(kEmail, kConfirm)).status, "verified");
   } finally {
     env.WATCHDIVE_SENDER_PHONE = SENDER_PHONE;
   }
   const kPage = net.notion.pageByEmail(kEmail)!.id;
   if (on) {
     assert.equal(s.welcomeOf(kEmail).length, 0, "no Korean guide without the sender phone");
-    assert.equal(net.notion.pages.get(kPage)!.properties["Welcome email"], undefined);
+    assert.ok(net.notion.pages.get(kPage)!.properties["Welcome email"], "the due date is kept");
+    assert.match(net.notion.text(kPage, "Welcome email id"), /^WD-WELCOME-DUE-V1:due:/);
     assert.equal((await s.confirm(kEmail, kAt + 2 * MIN)).status, "already_verified");
+    assert.equal(s.welcomeOf(kEmail).length, 0, "a later click does not send");
+    await s.deliverDue(kConfirm + BUDDY_GUIDE_DELAY_MS);
     const [kGuide, ...extra] = s.welcomeOf(kEmail);
-    assert.ok(kGuide, "the next click sends the guide once the phone is set");
+    assert.ok(kGuide, "the due tick sends the guide once the phone is set");
     assert.equal(extra.length, 0);
     assertKoreanAdMail(kGuide);
-    assert.ok(net.notion.pages.get(kPage)!.properties["Welcome email"]);
   } else {
+    await s.deliverDue(kConfirm + WELCOME_DELAY_MS);
     const [kWelcome, ...extra] = s.welcomeOf(kEmail);
     assert.ok(kWelcome, "OFF: the legacy Korean welcome goes out without the phone");
     assert.equal(extra.length, 0);

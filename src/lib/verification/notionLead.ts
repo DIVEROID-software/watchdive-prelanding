@@ -29,12 +29,14 @@ import {
   encodeLeadExperiment,
   FIELD_CONVERSION_EXPERIMENT,
 } from "../conversionExperimentContract.ts";
+import { DUE_WELCOME_OPEN_PREFIXES } from "./dueWelcome.ts";
 import {
   isWelcomeProviderId,
   welcomeScheduleCell,
   WelcomeScheduleUnstored,
 } from "./welcomeSchedule.ts";
 import {
+  EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
   FIELD_EMAIL_MARKETING_CONSENT,
   isEmailMarketingConsentWrite,
 } from "./emailMarketingConsent.ts";
@@ -1394,7 +1396,9 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
       const properties: Record<string, unknown> = {
         [FIELD_WELCOME_EMAIL]: { date: { start: input.scheduledAt } },
       };
-      if (input.providerId && isWelcomeProviderId(input.providerId)) {
+      if (input.dueCell) {
+        properties[FIELD_WELCOME_EMAIL_ID] = textProp(input.dueCell);
+      } else if (input.providerId && isWelcomeProviderId(input.providerId)) {
         properties[FIELD_WELCOME_EMAIL_ID] = textProp(
           welcomeScheduleCell("scheduled", input.providerId),
         );
@@ -1416,8 +1420,38 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
       });
     },
 
-    async reread(pageId: string) {
-      return toLeadRecord(await request("GET", `pages/${pageId}`));
+    async findDueWelcomes(query) {
+      const result = await request("POST", `databases/${databaseId}/query`, {
+        filter: {
+          and: [
+            { property: FIELD_WELCOME_EMAIL, date: { on_or_before: query.dueOnOrBefore } },
+            { or: [
+              { property: FIELD_EMAIL_MARKETING_CONSENT, rich_text: { is_empty: true } },
+              { property: FIELD_EMAIL_MARKETING_CONSENT, rich_text: { does_not_equal: EMAIL_MARKETING_CONSENT_PENDING_GRANTED } },
+            ] },
+            { or: DUE_WELCOME_OPEN_PREFIXES.map((prefix) => ({
+              property: FIELD_WELCOME_EMAIL_ID, rich_text: { starts_with: prefix },
+            })) },
+          ],
+        },
+        sorts: [{ property: FIELD_WELCOME_EMAIL, direction: "ascending" }],
+        page_size: Math.min(Math.max(query.limit, 1), 25),
+      });
+      return ((result.results as Record<string, unknown>[] | undefined) ?? [])
+        .map(toLeadRecord)
+        .filter((record): record is LeadRecord => Boolean(record));
+    },
+
+    async reread(pageId: string, options) {
+      const page = await request("GET", `pages/${pageId}`);
+      if (options?.requireMarketingConsent) {
+        // An existing, empty rich-text cell preserves the historic signup policy.
+        const properties = page.properties as Record<string, { rich_text?: unknown } | undefined> | undefined;
+        if (!Array.isArray(properties?.[FIELD_EMAIL_MARKETING_CONSENT]?.rich_text)) {
+          throw new Error("email_marketing_consent_unavailable");
+        }
+      }
+      return toLeadRecord(page);
     },
   };
 }

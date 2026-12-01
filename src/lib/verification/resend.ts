@@ -164,8 +164,22 @@ export type WelcomeMail = {
   refCode: string;
   leadId: string;
   publicOrigin: string;
-  /** ISO 8601 instant. Resend holds the message until then, up to 30 days out. */
+  /**
+   * ISO 8601 instant. A scheduled send passes this as `scheduled_at`.
+   * `deliverAt: "now"` keeps the instant for the caller and omits `scheduled_at`.
+   */
   scheduledAt: string;
+  /**
+   * Omitted sends on `scheduled_at`, which is the historical welcome.
+   * `"now"` sends immediately. The body and the idempotency key do not change.
+   */
+  deliverAt?: "now";
+  /**
+   * Frozen at schedule time. Omitted keeps the program-switch rule used by
+   * direct callers. `"guide"` sends the Buddy guide when the links are present.
+   * `"legacy"` sends the legacy welcome even if the switch is later on.
+   */
+  welcomeBody?: "legacy" | "guide";
   locale: Locale;
   /**
    * Signed Buddy Invite status page (core `statusUrl`) and the locale's
@@ -188,7 +202,7 @@ export type ScheduledCancelResult = {
 
 export type VerificationMailer = {
   send(input: VerificationMail): Promise<void>;
-  /** Resolves with the provider id of the scheduled message. */
+  /** Resolves with the provider id of the accepted welcome. */
   sendWelcome(input: WelcomeMail): Promise<{ id: string }>;
   /**
    * POST /emails/:id/cancel for one owned welcome. Absent on doubles that
@@ -1430,35 +1444,59 @@ export function createResendMailer(
       leadId,
       publicOrigin,
       scheduledAt,
+      deliverAt,
+      welcomeBody: welcomeChoice,
       locale,
       statusUrl,
       rulesUrl,
       signupCountry,
     }) {
       // The key is the same for both bodies, so one lead still gets one mail.
-      // Keyed on the lead, not the moment: two confirmations that race, or a
-      // retry from a later click, all collapse onto one scheduled message.
+      // Keyed on the lead, not the moment: a later tick retry collapses onto
+      // the message already accepted for this lead.
       const idempotencyKey = `watchdive-welcome-${leadId}`;
-      if (!(programOn && statusUrl && rulesUrl)) {
-        // Off, or missing either link: the legacy welcome, byte for byte.
-        const content = welcomeBody(referralUrl(publicOrigin, refCode, locale), locale);
-        const id = await deliver(config, fetchImpl, sleep, idempotencyKey, "welcome", {
+      const useGuide =
+        welcomeChoice === "legacy"
+          ? false
+          : welcomeChoice === "guide"
+            ? true
+            : Boolean(programOn && statusUrl && rulesUrl);
+      // `scheduled_at` stays between the body and the headers, which is the
+      // order every existing scheduled welcome was hashed in. An immediate
+      // send omits it and leaves the other fields in that same order.
+      const payload = (
+        content: { subject: string; text: string; html: string },
+        headers: Record<string, string>,
+      ): Record<string, unknown> => {
+        const body = {
           to: [to],
           subject: content.subject,
           text: content.text,
           html: content.html,
-          scheduled_at: scheduledAt,
-          // This message is closer to marketing than the confirmation is, so it
-          // carries a working opt-out that needs no new endpoint.
-          headers: {
+        };
+        if (deliverAt === "now") return { ...body, headers };
+        return { ...body, scheduled_at: scheduledAt, headers };
+      };
+      if (!useGuide) {
+        // Off, forced legacy, or missing either link: the legacy welcome.
+        const content = welcomeBody(referralUrl(publicOrigin, refCode, locale), locale);
+        const id = await deliver(
+          config,
+          fetchImpl,
+          sleep,
+          idempotencyKey,
+          "welcome",
+          payload(content, {
+            // This message is closer to marketing than the confirmation is, so it
+            // carries a working opt-out that needs no new endpoint.
             "List-Unsubscribe": listUnsubscribe(config),
-          },
-        });
+          }),
+        );
         return { id };
       }
+      if (!statusUrl || !rulesUrl) throw new Error("welcome guide links missing");
       // The guide is promotional: it refuses (throws, nothing sent) without an
       // https opt-out, or without the sender phone a Korean reader must see.
-      // scheduleWelcome then leaves `Welcome email` empty for a later retry.
       const unsubscribeUrl = buddyUnsubscribeUrl(publicOrigin, leadId, locale, env);
       const footer = buddyAdFooter({ locale, signupCountry, unsubscribeUrl, env });
       // The share link is the unprefixed /r/<code> (core `shareUrl`): the
@@ -1470,14 +1508,14 @@ export function createResendMailer(
         footer,
         shareCode,
       );
-      const id = await deliver(config, fetchImpl, sleep, idempotencyKey, "welcome", {
-        to: [to],
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-        scheduled_at: scheduledAt,
-        headers: buddyListUnsubscribeHeaders(footer.unsubscribeUrl, mailtoAddress(config)),
-      });
+      const id = await deliver(
+        config,
+        fetchImpl,
+        sleep,
+        idempotencyKey,
+        "welcome",
+        payload(content, buddyListUnsubscribeHeaders(footer.unsubscribeUrl, mailtoAddress(config))),
+      );
       return { id };
     },
 

@@ -27,6 +27,7 @@ import {
   marketingSendAllowed,
   parseEmailMarketingConsent,
 } from "../src/lib/verification/emailMarketingConsent.ts";
+import { DUE_WELCOME_SKIPPED, parseDueWelcome } from "../src/lib/verification/dueWelcome.ts";
 import { reminderSkipReason, VERIFICATION_REMINDER_DELAY_MS } from "../src/lib/verification/reminder.ts";
 import {
   completeSocialVerification,
@@ -246,7 +247,8 @@ test("an omitted marketing field keeps the historic welcome and writes no cell",
   assert.equal(harness.store.createPendingInputs[0]?.emailMarketingConsent, undefined);
   const { result, row } = await confirmLink(harness.mailer, harness.store, harness.deps);
   assert.equal(result.status, "verified");
-  assert.equal(harness.mailer.welcomes.length, 1);
+  assert.equal(harness.mailer.welcomes.length, 0);
+  assert.equal(parseDueWelcome(row?.welcomeSchedule).kind, "due");
   assert.equal(row?.emailMarketingConsent, undefined);
 });
 
@@ -272,11 +274,16 @@ test("an explicit grant is stored and welcomed once", async () => {
   const first = await confirmLink(harness.mailer, harness.store, harness.deps);
   assert.equal(first.result.status, "verified");
   assert.equal(first.row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
-  assert.equal(harness.mailer.welcomes.length, 1);
+  assert.equal(harness.mailer.welcomes.length, 0);
+  assert.equal(parseDueWelcome(first.row?.welcomeSchedule).kind, "due");
   const second = await confirmVerificationService(first.token, harness.deps());
   assert.equal(second.status, "already_verified");
   assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
-  assert.equal(harness.mailer.welcomes.length, 1);
+  assert.equal(harness.mailer.welcomes.length, 0);
+  assert.equal(
+    [...harness.store.rows.values()].filter((row) => parseDueWelcome(row.welcomeSchedule).kind === "due").length,
+    1,
+  );
 });
 
 test("a verified owner's omitted or granted resend does not change the durable choice", async () => {
@@ -318,7 +325,8 @@ test("a verified owner opts out only after confirming the new declined link", as
   const confirmed = await confirmVerificationService(optOut, harness.deps());
   assert.equal(confirmed.status, "already_verified");
   assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
-  assert.equal(harness.mailer.welcomes.length, 1);
+  assert.equal(harness.mailer.welcomes.length, 0);
+  assert.equal([...harness.store.rows.values()][0]?.welcomeSchedule, DUE_WELCOME_SKIPPED);
   const replay = await confirmVerificationService(original, harness.deps());
   assert.equal(replay.status, "already_verified");
   assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_DECLINED);
@@ -534,7 +542,8 @@ test("a later attempt replaces a pending choice and the old link cannot confirm"
   const { result, row } = await confirmLink(harness.mailer, harness.store, harness.deps);
   assert.equal(result.status, "verified");
   assert.equal(row?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
-  assert.equal(harness.mailer.welcomes.length, 1);
+  assert.equal(harness.mailer.welcomes.length, 0);
+  assert.equal(parseDueWelcome(row?.welcomeSchedule).kind, "due");
 });
 
 test("a reminder-shaped v2 link promotes a pending refusal and does not welcome", async () => {
@@ -638,7 +647,8 @@ test("an older link does not commit a pending grant", async () => {
   const committed = await confirmVerificationService(grant, harness.deps());
   assert.equal(committed.status, "already_verified");
   assert.equal([...harness.store.rows.values()][0]?.emailMarketingConsent, EMAIL_MARKETING_CONSENT_GRANTED);
-  assert.equal(harness.mailer.welcomes.length, 1);
+  assert.equal(harness.mailer.welcomes.length, 0);
+  assert.equal(parseDueWelcome([...harness.store.rows.values()][0]?.welcomeSchedule).kind, "due");
 });
 
 test("with Buddy Invite off, a sibling refusal does not consult other rows", async () => {
@@ -651,9 +661,10 @@ test("with Buddy Invite off, a sibling refusal does not consult other rows", asy
     leadId: LEAD_2,
     emailMarketingConsent: EMAIL_MARKETING_CONSENT_DECLINED,
   });
-  const { result } = await confirmLink(harness.mailer, harness.store, harness.deps);
+  const { result, row } = await confirmLink(harness.mailer, harness.store, harness.deps);
   assert.equal(result.status, "verified");
-  assert.equal(harness.mailer.welcomes.length, 1);
+  assert.equal(harness.mailer.welcomes.length, 0);
+  assert.equal(parseDueWelcome(row?.welcomeSchedule).kind, "due");
   assert.equal(harness.store.listByAddressCalls, 0);
 });
 
