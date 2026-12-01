@@ -1,3 +1,4 @@
+import { PRESS_REF_BOOTSTRAP } from "../pressRef";
 import { PRELAUNCH_OFFICIAL_SIGN_IN } from "./official";
 import { prelaunchPreviewPage, type PrelaunchPreviewPage } from "./paths";
 import indexPage from "./pages/index.html?raw";
@@ -48,7 +49,7 @@ export function prelaunchPreviewResponse(request: Request): Response {
     status: 302, headers: { ...HEADERS, location: safe.pathname + safe.search },
   });
   const entry = import.meta.env.DEV ? "/src/lib/prelaunchPreview/measurement.tsx" : "/prelaunch-preview/measurement.js";
-  const document = DOCUMENTS[page].replace("</head>", `<script type="module" src="${entry}"></script></head>`);
+  const document = DOCUMENTS[page].replace("</head>", `<script>${PRESS_REF_BOOTSTRAP}</script><script type="module" src="${entry}"></script></head>`);
   return new Response(request.method === "HEAD" ? null : document, {
     status: 200,
     headers: HEADERS,

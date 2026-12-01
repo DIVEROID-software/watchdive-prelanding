@@ -3,6 +3,7 @@ import { inject } from "@vercel/analytics";
 import appCss from "../../styles.css?url";
 import { LocalizedCookieChoiceBar } from "@/components/cookie-choice-bar";
 import { MEASUREMENT_CHOICE_EVENT, type MeasurementChoiceDetail } from "@/components/measurement-ask";
+import { getPressRef } from "@/lib/pressRef";
 import { getAttribution } from "@/lib/attribution";
 import { resolveGeoCountry, measurementAllowed } from "@/lib/consentRegion";
 import { getMetaCookies, initMetaPixel, newMetaEventId, trackMetaCustom } from "@/lib/metaPixel";
@@ -18,6 +19,7 @@ function signupContext() {
   return {
     measurementConsent,
     attribution: getAttribution(),
+    pressRef: getPressRef(),
     ...(measurementConsent ? { ...getMetaCookies(), googleClientId: googleClientId(), submitEventId: newMetaEventId() } : {}),
   };
 }

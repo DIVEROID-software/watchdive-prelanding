@@ -28,6 +28,7 @@ const ATTRIBUTION = z
 const BODY = z
   .object({
     email: z.string().trim().email().max(320),
+    pressRef: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional().catch(undefined),
     measurementConsent: z.boolean().optional(),
     googleClientId: z.string().regex(/^\d{1,20}\.\d{1,20}$/).optional().catch(undefined),
     submitEventId: z.string().regex(/^[A-Za-z0-9._:-]{8,64}$/).optional().catch(undefined),
@@ -43,6 +44,7 @@ export type PreviewSignupJoinInput = {
   email: string;
   source: "hero" | "offer";
   honeypot?: string;
+  pressRef?: string;
   measurementConsent: boolean;
   googleClientId?: string;
   submitEventId?: string;
@@ -199,6 +201,7 @@ export async function previewSignupResponse(
     email: parsed.data.email.toLowerCase(),
     source: parsed.data.placement,
     measurementConsent: consent,
+    ...(parsed.data.pressRef ? { pressRef: parsed.data.pressRef } : {}),
     ...(consent ? { googleClientId, submitEventId, ...(fbp && { fbp }), ...(fbc && { fbc }) } : {}),
     locale: "en",
     ...(parsed.data.honeypot ? { honeypot: parsed.data.honeypot } : {}),
