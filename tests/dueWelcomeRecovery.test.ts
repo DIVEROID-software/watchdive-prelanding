@@ -114,3 +114,19 @@ test("after a provider refusal the next welcome attempt has to pass a fresh cons
   assert.equal((await run()).sent, 0);
   assert.equal(providerCalls, 1);
 });
+
+test("a Buddy opt-out on a sibling row between selection and claim blocks delivery", async () => {
+  const store = new FakeLeadStore();
+  const mailer = new FakeMailer();
+  const first = seed(store, { email: "owner+one@gmail.com" }, "guide");
+  const write = store.recordWelcomeSchedule.bind(store);
+  store.recordWelcomeSchedule = async (id, cell) => {
+    await write(id, cell);
+    if (cell.startsWith("WD-WELCOME-DUE-V1:claimed:")) {
+      store.seed({ email: "owner+two@gmail.com", canonical: "owner@gmail.com", status: "unsubscribed" });
+    }
+  };
+  assert.equal((await tick(store, mailer)).skipped, 1);
+  assert.equal(mailer.welcomes.length, 0);
+  assert.ok(store.rows.get(first.pageId)?.welcomeSchedule?.endsWith(":skipped"));
+});

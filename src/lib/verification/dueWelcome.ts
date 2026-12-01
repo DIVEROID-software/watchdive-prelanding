@@ -371,8 +371,8 @@ async function deliverOne(
   if (current.mode === "guide" && input.resolveShareCode) {
     try { shareCode = await input.resolveShareCode(fresh.refCode); } catch { /* optional public code */ }
   }
-  const ready = await prepare(fresh, current, input.env, store);
-  if (ready === "skip" || ready === "defer") return stop(ready);
+  const ready = welcomeLinks(fresh, current, input.env);
+  if (!ready) return stop("defer");
 
   const beforeClaim = await store.reread(fresh.pageId, { requireMarketingConsent: true });
   if (!beforeClaim || beforeClaim.welcomeSchedule !== fresh.welcomeSchedule) {
@@ -386,6 +386,7 @@ async function deliverOne(
     summary.deferred += 1;
     return;
   }
+  const siblingRefusal = current.mode === "guide" ? await guideBlocked(beforeClaim, store) : "no";
   // This read must follow all link construction, share-code and sibling lookups.
   const claimed = await store.reread(fresh.pageId, { requireMarketingConsent: true });
   if (!claimed || claimed.welcomeSchedule !== claim || claimed.leadId !== fresh.leadId ||
@@ -394,9 +395,10 @@ async function deliverOne(
     return;
   }
   const finalDecision = eligibility(claimed);
-  if (finalDecision !== "allow") {
-    if (finalDecision === "defer") await writeCell(store, fresh.pageId, fresh.welcomeSchedule!);
-    return stop(finalDecision);
+  if (finalDecision === "skip" || siblingRefusal === "yes") return stop("skip");
+  if (finalDecision === "defer" || siblingRefusal === "unknown") {
+    await writeCell(store, fresh.pageId, fresh.welcomeSchedule!);
+    return stop("defer");
   }
   if (priorAttempt && input.now().getTime() - current.dueAtMs >= DUE_WELCOME_RETRY_WINDOW_MS) {
     await writeCell(store, fresh.pageId, DUE_WELCOME_HELD);
@@ -471,27 +473,12 @@ async function deliverOne(
   }
 }
 
-async function prepare(
-  record: LeadRecord,
-  due: OpenDue,
-  env: Record<string, string | undefined>,
-  store: LeadStore,
-): Promise<
-  | { publicOrigin: string; statusUrl?: string; rulesUrl?: string }
-  | "skip"
-  | "defer"
-> {
-  if (due.mode === "legacy") {
-    try {
-      return { publicOrigin: requirePublicOrigin(env as TokenEnvironment) };
-    } catch {
-      return "defer";
-    }
+function welcomeLinks(record: LeadRecord, due: OpenDue, env: Record<string, string | undefined>):
+  { publicOrigin: string; statusUrl?: string; rulesUrl?: string } | undefined {
+  if (due.mode === "guide") return guideReady(record, env, due.locale);
+  try {
+    return { publicOrigin: requirePublicOrigin(env as TokenEnvironment) };
+  } catch {
+    return undefined;
   }
-  const links = guideReady(record, env, due.locale);
-  if (!links) return "defer";
-  const blocked = await guideBlocked(record, store);
-  if (blocked === "yes") return "skip";
-  if (blocked === "unknown") return "defer";
-  return links;
 }
