@@ -141,16 +141,17 @@
     if (anchor.getAttribute("data-wd-busy") === "true") return;
     anchor.setAttribute("data-wd-busy", "true");
     showStatus(anchor, SAVING_MESSAGE);
+    var source = placement();
+    var measurement = window.watchDivePreviewMeasurement;
+    var context = { measurementConsent: false, attribution: attribution() };
+    try {
+      if (measurement) context = measurement.signupContext();
+    } catch { /* Optional measurement must not interrupt registration. */ }
     fetch(SIGNUP_URL, {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        email: email.trim(),
-        placement: placement(),
-        honeypot: honeypot || "",
-        attribution: attribution(),
-      }),
+      body: JSON.stringify({ ...context, email: email.trim(), placement: source, honeypot: honeypot || "" }),
     })
       .then(function (response) {
         return response.json().then(function (data) {
@@ -159,7 +160,10 @@
       })
       .then(function (result) {
         var data = result.data || {};
-        if (data.status === "pending" || data.status === "already_verified") {
+        if (result.ok && data.status === "pending" && measurement && !honeypot) {
+          try { measurement.pending(data.handle, context, source); } catch { /* Continue to the offer. */ }
+        }
+        if (result.ok && (data.status === "pending" || data.status === "already_verified")) {
           if (placement() === "hero") {
             var field = anchor.querySelector ? anchor.querySelector("input[type='email']") : null;
             if (field) field.value = "";

@@ -76,3 +76,9 @@ An unauthenticated request receives Vercel deployment protection (HTTP 302 to th
 - Reserve Now registers the email with the WatchDive waitlist. It does not take the Prelaunch deposit and it does not call Stripe.
 - The production signup path can register when the deployment has the existing waitlist environment. This check did not create a customer or a payment.
 - No advertising object was read or changed. The Vercel preview remains behind deployment protection for anonymous requests.
+
+## DIVEROID masthead, post-signup navigation and measurement
+
+The later release replaces the Prelaunch platform wordmark and icon with official DIVEROID assets. WatchDive product artwork is preserved. Successful hero signup opens the captured reservation offer; No thanks opens the captured thank-you page. Registration uses the WatchDive waitlist. This release does not enable paid checkout.
+
+A combined production-build Chrome check exercised desktop (1440px) with opt-in and mobile (390px) with Global Privacy Control. Each submitted one intercepted signup, reached the local reservation screen with the campaign query intact and no email in its URL, and showed the DIVEROID logo. The granted signup carried measurement consent. Meta, Google and Clarity attempted to load only after consent in the opt-in scenario; rejection on the offer page revoked consent. Global Privacy Control withheld identifiers and no vendor tag was requested. The test used synthetic public tag IDs, intercepted vendors and a fixture signup response, so it records neither a customer send nor a paid conversion.
