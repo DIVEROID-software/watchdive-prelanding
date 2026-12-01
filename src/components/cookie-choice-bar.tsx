@@ -204,7 +204,10 @@ function globalPrivacyControlOn(): boolean {
 }
 
 export function CookieChoiceBar() {
-  const locale = useCurrentLocale();
+  return <LocalizedCookieChoiceBar locale={useCurrentLocale()} />;
+}
+
+export function LocalizedCookieChoiceBar({ locale }: { locale: Locale }) {
   const copy = COPY[locale];
   const [open, setOpen] = useState(false);
   const [withdrawPending, setWithdrawPending] = useState(false);

@@ -46,12 +46,12 @@ test("preview signup reuses the waitlist result and does not call the join twice
       assert.equal(input.email, "person@example.com");
       assert.equal(input.source, "hero");
       assert.equal(input.locale, "en");
-      assert.equal(input.measurementConsent, false);
+      assert.equal(input.measurementConsent, true);
       assert.equal(input.attribution?.utmSource, "qa");
       assert.equal(input.attribution?.fbclid, "click");
       assert.equal(input.attribution?.landingPath, "/prelaunch-preview");
       assert.equal("fbp" in input, false);
-      assert.equal("measurementConsent" in input && input.measurementConsent, false);
+
       return { status: "pending", message: PENDING, handle: "a".repeat(20) };
     },
   );
@@ -186,4 +186,21 @@ test("production routes call the waitlist service and the copy matches the marke
   assert.match(respond, /PRELAUNCH_OFFICIAL_SIGN_IN/);
   assert.match(respond, /status: 302/);
   assert.match(behavior, /You're signed up for WatchDive launch updates\./);
+});
+
+
+test("refusal and Global Privacy Control omit browser and click identifiers", async () => {
+  for (const gpc of [true, false]) {
+    const req = request({ email: "person@example.com", placement: "hero", measurementConsent: gpc,
+      fbp: "fb.1.123456.123", googleClientId: "123.456", attribution: { fbclid: "click", utmSource: "campaign" } });
+    if (gpc) req.headers.set("sec-gpc", "1");
+    await previewSignupResponse(req, async input => {
+      assert.equal(input.measurementConsent, false);
+      assert.equal(input.fbp, undefined);
+      assert.equal(input.googleClientId, undefined);
+      assert.equal(input.attribution?.fbclid, undefined);
+      assert.equal(input.attribution?.utmSource, "campaign");
+      return { status: "closed" };
+    });
+  }
 });

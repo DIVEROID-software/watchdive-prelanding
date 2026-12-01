@@ -1,3 +1,4 @@
+import { withoutClickIds } from "../attribution.ts";
 import { z } from "zod";
 
 /** Same public sentences as the marketing signup. Pending text comes from the service. */
@@ -20,12 +21,18 @@ const ATTRIBUTION = z
     gbraid: z.string().max(255).optional(),
     wbraid: z.string().max(255).optional(),
     ttclid: z.string().max(255).optional(),
+    capturedAt: z.number().int().positive().optional(),
   })
   .strip();
 
 const BODY = z
   .object({
     email: z.string().trim().email().max(320),
+    measurementConsent: z.boolean().optional(),
+    googleClientId: z.string().regex(/^\d{1,20}\.\d{1,20}$/).optional().catch(undefined),
+    submitEventId: z.string().regex(/^[A-Za-z0-9._:-]{8,64}$/).optional().catch(undefined),
+    fbp: z.string().regex(/^fb\.\d+\.\d+\.[0-9]+$/).max(287).optional().catch(undefined),
+    fbc: z.string().regex(/^fb\.\d+\.\d+\.[A-Za-z0-9_-]+$/).max(287).optional().catch(undefined),
     placement: z.enum(["hero", "offer"]),
     honeypot: z.string().max(200).optional(),
     attribution: z.unknown().optional(),
@@ -36,7 +43,11 @@ export type PreviewSignupJoinInput = {
   email: string;
   source: "hero" | "offer";
   honeypot?: string;
-  measurementConsent: false;
+  measurementConsent: boolean;
+  googleClientId?: string;
+  submitEventId?: string;
+  fbp?: string;
+  fbc?: string;
   locale: "en";
   attribution?: z.infer<typeof ATTRIBUTION> & { landingPath: string };
 };
@@ -181,14 +192,18 @@ export async function previewSignupResponse(
     });
   }
   const attribution = ATTRIBUTION.safeParse(parsed.data.attribution);
+  const consent = parsed.data.measurementConsent === true && request.headers.get("sec-gpc") !== "1";
+  const firstTouch = attribution.success ? attribution.data : {};
+  const { googleClientId, submitEventId, fbp, fbc } = parsed.data;
   const input: PreviewSignupJoinInput = {
     email: parsed.data.email.toLowerCase(),
     source: parsed.data.placement,
-    measurementConsent: false,
+    measurementConsent: consent,
+    ...(consent ? { googleClientId, submitEventId, ...(fbp && { fbp }), ...(fbc && { fbc }) } : {}),
     locale: "en",
     ...(parsed.data.honeypot ? { honeypot: parsed.data.honeypot } : {}),
     attribution: {
-      ...(attribution.success ? attribution.data : {}),
+      ...(consent ? firstTouch : withoutClickIds(firstTouch)),
       landingPath: landingPath(request),
     },
   };

@@ -37,7 +37,19 @@ export function prelaunchPreviewResponse(request: Request): Response {
       },
     });
   }
-  return new Response(request.method === "HEAD" ? null : DOCUMENTS[page], {
+  const url = new URL(request.url);
+  const safe = new URL(url);
+  for (const [key, value] of url.searchParams) {
+    if (!/^(utm_(source|medium|campaign|content|term|id)|fbclid|gclid|gbraid|wbraid|ttclid|press_ref)$/i.test(key) || value.includes("@")) {
+      safe.searchParams.delete(key);
+    }
+  }
+  if (safe.search !== url.search) return new Response(null, {
+    status: 302, headers: { ...HEADERS, location: safe.pathname + safe.search },
+  });
+  const entry = import.meta.env.DEV ? "/src/lib/prelaunchPreview/measurement.tsx" : "/prelaunch-preview/measurement.js";
+  const document = DOCUMENTS[page].replace("</head>", `<script type="module" src="${entry}"></script></head>`);
+  return new Response(request.method === "HEAD" ? null : document, {
     status: 200,
     headers: HEADERS,
   });
