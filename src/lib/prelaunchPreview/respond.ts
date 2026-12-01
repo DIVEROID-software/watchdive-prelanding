@@ -20,7 +20,7 @@ const HEADERS = {
 } as const;
 
 /** Standalone HTML. This does not render inside the marketing site shell. */
-export function prelaunchPreviewResponse(request: Request): Response {
+export function prelaunchPreviewResponse(request: Request, offerEmail?: string): Response {
   const page = prelaunchPreviewPage(new URL(request.url).pathname);
   if (!page) {
     return new Response(request.method === "HEAD" ? null : "Not found", {
@@ -49,7 +49,14 @@ export function prelaunchPreviewResponse(request: Request): Response {
     status: 302, headers: { ...HEADERS, location: safe.pathname + safe.search },
   });
   const entry = import.meta.env.DEV ? "/src/lib/prelaunchPreview/measurement.tsx" : "/prelaunch-preview/measurement.js";
-  const document = DOCUMENTS[page].replace("</head>", `<script>${PRESS_REF_BOOTSTRAP}</script><script type="module" src="${entry}"></script></head>`);
+  let html = DOCUMENTS[page];
+  if (page === "reservation" && offerEmail) {
+    const escaped = offerEmail.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
+      .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    html = html.replace(/<input\b[^>]*type="email"[^>]*>/gi, input =>
+      input.replace('value=""', () => `data-clarity-mask="true" value="${escaped}"`));
+  }
+  const document = html.replace("</head>", `<script>${PRESS_REF_BOOTSTRAP}</script><script type="module" src="${entry}"></script></head>`);
   return new Response(request.method === "HEAD" ? null : document, {
     status: 200,
     headers: HEADERS,
