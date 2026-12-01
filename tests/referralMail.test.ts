@@ -5,7 +5,13 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 
 import { BUDDY_GUIDE_DELAY_MS, WELCOME_DELAY_MS } from "../src/lib/verification/contracts.ts";
-import { parseDueWelcome, runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
+import { DUE_WELCOME_SKIPPED, parseDueWelcome, runDueWelcomes } from "../src/lib/verification/dueWelcome.ts";
+import {
+  EMAIL_MARKETING_CONSENT_DECLINED,
+  EMAIL_MARKETING_CONSENT_GRANTED,
+  EMAIL_MARKETING_CONSENT_PENDING_DECLINED,
+  EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
+} from "../src/lib/verification/emailMarketingConsent.ts";
 import {
   BUTTON_BG,
   BUTTON_INK,
@@ -154,77 +160,97 @@ function confirmable(env: Record<string, string>, signupLocale?: Locale, email =
   };
 }
 
-type Confirmable = ReturnType<typeof confirmable>;
-
-function welcomeDelay(env: Record<string, string | undefined>): number {
-  return env.WATCHDIVE_REFERRAL_PROGRAM_ENABLED === "1" ? BUDDY_GUIDE_DELAY_MS : WELCOME_DELAY_MS;
-}
-
-/** The office tick. `now` is the test clock, not the grant clock. */
-function runDueNow(
-  setup: Confirmable,
-  extra: { resolveShareCode?: (refCode: string) => Promise<string | null> } = {},
-) {
-  return runDueWelcomes({
-    store: setup.deps.store,
-    mailer: setup.mailer,
-    env: setup.deps.env,
-    now: () => setup.clock(),
-    dryRun: false,
-    resolveShareCode: extra.resolveShareCode,
-  });
-}
-
-/**
- * Proves the grant did not call Resend, then advances to the due instant and
- * runs the selector once. A second call is `runDueNow` on the same clock.
- */
-async function releaseDue(
-  setup: Confirmable,
-  extra: { resolveShareCode?: (refCode: string) => Promise<string | null> } = {},
-) {
-  const early = await runDueWelcomes({
-    store: setup.deps.store,
-    mailer: setup.mailer,
-    env: setup.deps.env,
-    now: () => setup.confirmedAt,
-    dryRun: false,
-    resolveShareCode: extra.resolveShareCode,
-  });
-  assert.equal(early.sent, 0, "before the due instant the tick sends nothing");
-  assert.equal(setup.mailer.welcomes.length, 0, "confirmation records the due instant and does not call Resend");
-  setup.advance(welcomeDelay(setup.deps.env));
-  return runDueNow(setup, extra);
-}
-
 /** Puts `scheduled_at` back where the historical scheduled payload carried it. */
 function withScheduledAt(raw: string, scheduledAt: string): string {
+  assert.equal(raw.includes("scheduled_at"), false, "the immediate payload omits scheduled_at");
   const needle = ',"headers":';
   const at = raw.lastIndexOf(needle);
   assert.ok(at > 0, "the immediate payload still ends with headers");
   return `${raw.slice(0, at)},"scheduled_at":${JSON.stringify(scheduledAt)}${raw.slice(at)}`;
 }
 
-async function sendDue(
-  deps: { store: FakeLeadStore; env: Record<string, string | undefined> },
-  mailer: FakeMailer,
-  resolveShareCode?: (refCode: string) => Promise<string | null>,
-) {
-  const dueAtMs = [...deps.store.rows.values()].reduce((latest, row) => {
+type DueDeps = { store: FakeLeadStore; env: Record<string, string | undefined> };
+type ShareCodeResolver = (refCode: string) => Promise<string | null>;
+
+function openDueAt(store: FakeLeadStore): number {
+  return [...store.rows.values()].reduce((latest, row) => {
     const parsed = parseDueWelcome(row.welcomeSchedule);
     if (parsed.kind === "due" || parsed.kind === "uncertain" || parsed.kind === "claimed") {
       return Math.max(latest, parsed.dueAtMs);
     }
     return latest;
   }, 0);
+}
+
+function tickAt(
+  deps: DueDeps,
+  mailer: FakeMailer,
+  atMs: number,
+  resolveShareCode?: ShareCodeResolver,
+) {
   return runDueWelcomes({
     store: deps.store,
     mailer,
     env: deps.env,
-    now: () => new Date(dueAtMs),
+    now: () => new Date(atMs),
     dryRun: false,
     ...(resolveShareCode ? { resolveShareCode } : {}),
   });
+}
+
+async function sendDue(deps: DueDeps, mailer: FakeMailer, resolveShareCode?: ShareCodeResolver) {
+  return tickAt(deps, mailer, openDueAt(deps.store), resolveShareCode);
+}
+
+/**
+ * The grant records a due instant and does not call Resend. The tick before
+ * that instant selects nothing. The tick at that instant sends one welcome.
+ * The same tick again does not.
+ */
+async function releaseWelcome(
+  deps: DueDeps,
+  mailer: FakeMailer,
+  resolveShareCode?: ShareCodeResolver,
+) {
+  const dueAtMs = openDueAt(deps.store);
+  assert.ok(dueAtMs > 0, "confirmation records a due instant");
+  const lookups = deps.store.listByAddressCalls;
+  const early = await tickAt(deps, mailer, dueAtMs - 1, resolveShareCode);
+  assert.equal(early.sent, 0, "before the due instant the tick sends nothing");
+  assert.equal(early.examined, 0, "a future due row is not selected");
+  assert.equal(mailer.welcomes.length, 0, "confirmation records the due instant and does not call Resend");
+  assert.equal(deps.store.listByAddressCalls, lookups, "the early tick does not read sibling rows");
+  const sent = await sendDue(deps, mailer, resolveShareCode);
+  assert.equal(sent.sent, 1);
+  assert.equal(mailer.welcomes.length, 1);
+  assert.equal(mailer.cancels.length, 0, "an immediate welcome has no Resend schedule to cancel");
+  const again = await tickAt(deps, mailer, dueAtMs, resolveShareCode);
+  assert.equal(again.sent, 0, "a repeat tick does not deliver again");
+  assert.equal(again.examined, 0, "a sent cell is not selected again");
+  assert.equal(mailer.welcomes.length, 1);
+  assert.equal(mailer.cancels.length, 0);
+  assert.equal(deps.store.listByAddressCalls, lookups + (mailer.welcomes[0]?.welcomeBody === "guide" ? 1 : 0));
+  return sent;
+}
+
+/** Runs the selector where no welcome is allowed, including a repeat. */
+async function assertIdleTick(deps: DueDeps, mailer: FakeMailer) {
+  const before = mailer.welcomes.length;
+  const dueAtMs = openDueAt(deps.store);
+  const at = dueAtMs > 0 ? dueAtMs : Date.parse("2027-01-01T00:00:00.000Z");
+  if (dueAtMs > 0) {
+    const early = await tickAt(deps, mailer, dueAtMs - 1);
+    assert.equal(early.sent, 0);
+    assert.equal(mailer.welcomes.length, before);
+  }
+  const tick = await tickAt(deps, mailer, at);
+  assert.equal(tick.sent, 0);
+  assert.equal(mailer.welcomes.length, before);
+  const again = await tickAt(deps, mailer, at);
+  assert.equal(again.sent, 0);
+  assert.equal(mailer.welcomes.length, before);
+  assert.equal(mailer.cancels.length, 0);
+  return tick;
 }
 
 test("switch off: confirmation schedules the legacy welcome 24 hours out with no guide links", async () => {
@@ -238,8 +264,7 @@ test("switch off: confirmation schedules the legacy welcome 24 hours out with no
   assert.equal(due.dueAtMs, confirmedAt.getTime() + WELCOME_DELAY_MS);
   assert.equal(WELCOME_DELAY_MS, 24 * 60 * 60 * 1000);
   assert.equal(deps.store.listByAddressCalls, 0);
-  await sendDue(deps, mailer);
-  assert.equal(mailer.welcomes.length, 1);
+  await releaseWelcome(deps, mailer);
   const sent = mailer.welcomes[0]!;
   assert.equal(sent.deliverAt, "now");
   assert.equal(sent.welcomeBody, "legacy");
@@ -265,7 +290,7 @@ test("switch on: confirmation schedules the guide 30 minutes out with signed sta
   assert.equal(BUDDY_GUIDE_DELAY_MS, 30 * 60 * 1000);
   assert.equal(due.dueAtMs, confirmedAt.getTime() + BUDDY_GUIDE_DELAY_MS);
   assert.ok(BUDDY_GUIDE_DELAY_MS > 3 * 60 * 1000);
-  await sendDue(deps, mailer);
+  await releaseWelcome(deps, mailer);
   const sent = mailer.welcomes[0]!;
   assert.equal(sent.deliverAt, "now");
   assert.equal(sent.welcomeBody, "guide");
@@ -289,6 +314,14 @@ test("dedicated QA aliases skip welcome mail while the primary owner inbox recei
         parseDueWelcome([...deps.store.rows.values()][0]?.welcomeSchedule).kind,
         expected === 1 ? "due" : "absent",
       );
+      if (expected === 1) {
+        await releaseWelcome(deps, mailer);
+        assert.equal(mailer.welcomes[0]!.deliverAt, "now");
+        assert.equal(mailer.welcomes[0]!.welcomeBody, enabled ? "guide" : "legacy");
+      } else {
+        const tick = await assertIdleTick(deps, mailer);
+        assert.equal(tick.examined, 0, "a QA alias never enters the due queue");
+      }
     }
   }
 });
@@ -302,6 +335,9 @@ test("social verification uses the same dedicated QA alias exclusion", async () 
   assert.equal(deps.store.markVerifiedCalls, 1);
   assert.equal(mailer.welcomes.length, 0);
   assert.equal(deps.store.markWelcomeCalls, 0);
+  const tick = await assertIdleTick(deps, mailer);
+  assert.equal(tick.examined, 0, "social QA aliases are not queued");
+  assert.equal(parseDueWelcome([...deps.store.rows.values()][0]?.welcomeSchedule).kind, "absent");
 });
 
 test("QA exclusion is narrow: a customer's similarly named inbox still receives the guide", async () => {
@@ -313,6 +349,10 @@ test("QA exclusion is narrow: a customer's similarly named inbox still receives 
     assert.equal(due.kind, "due");
     if (due.kind !== "due") return;
     assert.equal(due.mode, "guide");
+    await releaseWelcome(deps, mailer);
+    assert.equal(mailer.welcomes[0]!.deliverAt, "now");
+    assert.equal(mailer.welcomes[0]!.welcomeBody, "guide");
+    assert.ok(mailer.welcomes[0]!.statusUrl);
   }
 });
 
@@ -730,6 +770,8 @@ test("switch on: a row opted out by a Launch/Reservation mail marker gets no gui
     assert.equal(mailer.welcomes.length, 0, JSON.stringify(cell));
     assert.equal(store.markWelcomeCalls, 0, "Welcome email stays empty");
     assert.equal(parseDueWelcome([...store.rows.values()][0]?.welcomeSchedule).kind, "absent");
+    const tick = await assertIdleTick(deps, mailer);
+    assert.equal(tick.examined, 0, JSON.stringify(cell));
   }
 });
 
@@ -803,6 +845,8 @@ test("switch on: an opt-out marker on ANOTHER row of the same address stops the 
     assert.equal(mailer.welcomes.length, 0, JSON.stringify(sibling));
     assert.equal(store.markWelcomeCalls, 0, "Welcome email stays empty");
     assert.equal(parseDueWelcome([...store.rows.values()][0]?.welcomeSchedule).kind, "absent");
+    const tick = await assertIdleTick(deps, mailer);
+    assert.equal(tick.examined, 0, JSON.stringify(sibling));
   }
 });
 
@@ -825,6 +869,8 @@ test("switch on: the address match is the notices' inbox key (Gmail dots/plus fo
     assert.equal(setup.mailer.welcomes.length, 0, "gmail alias opt-out holds");
     assert.equal(setup.deps.store.markWelcomeCalls, 0);
     assert.equal(parseDueWelcome(setup.deps.store.rows.get(own!.pageId)?.welcomeSchedule).kind, "absent");
+    const tick = await assertIdleTick(setup.deps, setup.mailer);
+    assert.equal(tick.examined, 0, "gmail alias opt-out holds at the tick");
   }
   // Elsewhere a +tag is a different address for opt-outs, as in notices.ts.
   {
@@ -838,8 +884,7 @@ test("switch on: the address match is the notices' inbox key (Gmail dots/plus fo
     assert.equal(due.kind, "due");
     if (due.kind !== "due") return;
     assert.equal(due.mode, "guide");
-    await sendDue(deps, mailer);
-    assert.equal(mailer.welcomes.length, 1);
+    await releaseWelcome(deps, mailer);
     assert.ok(mailer.welcomes[0]!.statusUrl);
   }
 });
@@ -853,8 +898,7 @@ test("switch on: a clean sibling row does not block, and a failed lookup fails c
   assert.equal(cleanDue.kind, "due");
   if (cleanDue.kind !== "due") return;
   assert.equal(cleanDue.mode, "guide");
-  await sendDue(clean.deps, clean.mailer);
-  assert.equal(clean.mailer.welcomes.length, 1);
+  await releaseWelcome(clean.deps, clean.mailer);
   assert.ok(clean.mailer.welcomes[0]!.statusUrl);
   assert.equal(clean.store.listByAddressCalls, 2);
 
@@ -864,6 +908,8 @@ test("switch on: a clean sibling row does not block, and a failed lookup fails c
   assert.equal(failing.mailer.welcomes.length, 0, "no guide without a complete opt-out check");
   assert.equal(failing.store.markWelcomeCalls, 0);
   assert.equal(parseDueWelcome([...failing.store.rows.values()][0]?.welcomeSchedule).kind, "absent");
+  const failingTick = await assertIdleTick(failing.deps, failing.mailer);
+  assert.equal(failingTick.examined, 0);
 
   // A store without the lookup at all: no guide either.
   const bare = confirmableWithSibling({});
@@ -872,6 +918,8 @@ test("switch on: a clean sibling row does not block, and a failed lookup fails c
   assert.equal(bare.mailer.welcomes.length, 0);
   assert.equal(bare.store.markWelcomeCalls, 0);
   assert.equal(parseDueWelcome([...bare.store.rows.values()][0]?.welcomeSchedule).kind, "absent");
+  const bareTick = await assertIdleTick(bare.deps, bare.mailer);
+  assert.equal(bareTick.examined, 0);
 });
 
 test("switch off: the legacy welcome never consults other rows (byte-identical legacy path)", async () => {
@@ -891,8 +939,7 @@ test("switch off: the legacy welcome never consults other rows (byte-identical l
   assert.equal(due.kind, "due");
   if (due.kind !== "due") return;
   assert.equal(due.mode, "legacy");
-  await sendDue(deps, mailer);
-  assert.equal(mailer.welcomes.length, 1);
+  await releaseWelcome(deps, mailer);
   assert.equal(store.listByAddressCalls, 0);
   assert.equal("statusUrl" in mailer.welcomes[0]!, false);
 });
@@ -991,9 +1038,8 @@ test("welcome code resolver is ON-only, verified-row scoped and best effort", as
       assert.equal(due.kind, "due");
       if (due.kind !== "due") return;
       assert.equal(due.mode, enabled ? "guide" : "legacy");
-      await sendDue(deps, setup.mailer, deps.resolveWelcomeShareCode);
+      await releaseWelcome(deps, setup.mailer, deps.resolveWelcomeShareCode);
       assert.deepEqual(calls, enabled ? ["abc12345"] : []);
-      assert.equal(setup.mailer.welcomes.length, 1);
       assert.equal(setup.mailer.welcomes[0].shareCode, enabled && !fails ? "REEF42" : undefined);
     }
   }
@@ -1009,5 +1055,171 @@ test("welcome sender renders the supplied public code only in the ON guide", asy
       assert.equal(calls[0].body.text.includes("REEF42"), enabled);
       assert.equal(calls[0].body.html.includes("REEF42"), enabled);
     }
+  }
+});
+
+test("email marketing consent: a token-less confirm schedules only an absent or granted cell", async () => {
+  const cases = [
+    { cell: EMAIL_MARKETING_CONSENT_DECLINED, after: EMAIL_MARKETING_CONSENT_DECLINED, schedules: false },
+    {
+      cell: EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
+      after: EMAIL_MARKETING_CONSENT_PENDING_GRANTED,
+      schedules: false,
+    },
+    {
+      cell: EMAIL_MARKETING_CONSENT_PENDING_DECLINED,
+      after: EMAIL_MARKETING_CONSENT_DECLINED,
+      schedules: false,
+    },
+    { cell: "WD-EMAIL-MARKETING-CONSENT-V1:other", after: "WD-EMAIL-MARKETING-CONSENT-V1:other", schedules: false },
+    { cell: EMAIL_MARKETING_CONSENT_GRANTED, after: EMAIL_MARKETING_CONSENT_GRANTED, schedules: true },
+  ];
+  for (const enabled of [false, true]) {
+    for (const item of cases) {
+      const env = {
+        ...TEST_ENV,
+        ...(enabled
+          ? { WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1", WATCHDIVE_SENDER_PHONE: PHONE }
+          : {}),
+      };
+      const setup = confirmable(env, "en");
+      const [seeded] = [...setup.deps.store.rows.values()];
+      setup.deps.store.rows.set(seeded!.pageId, { ...seeded!, emailMarketingConsent: item.cell });
+      assert.equal((await confirmVerificationService(setup.token, setup.deps)).status, "verified", item.cell);
+      const row = [...setup.deps.store.rows.values()][0]!;
+      assert.equal(row.emailMarketingConsent, item.after, `${enabled}:${item.cell}`);
+      assert.equal(setup.mailer.welcomes.length, 0);
+      if (!item.schedules) {
+        assert.equal(parseDueWelcome(row.welcomeSchedule).kind, "absent", item.cell);
+        assert.equal(row.welcomeAt, undefined, item.cell);
+        assert.equal(setup.deps.store.markWelcomeCalls, 0, item.cell);
+        const tick = await assertIdleTick(setup.deps, setup.mailer);
+        assert.equal(tick.examined, 0, item.cell);
+      } else {
+        assert.equal(parseDueWelcome(row.welcomeSchedule).kind, "due", item.cell);
+        await releaseWelcome(setup.deps, setup.mailer);
+        assert.equal(setup.mailer.welcomes[0]!.deliverAt, "now");
+        assert.equal(setup.mailer.welcomes[0]!.welcomeBody, enabled ? "guide" : "legacy");
+      }
+    }
+  }
+});
+
+test("a stored due welcome is skipped when the row opts out or declines before the tick", async () => {
+  const changes = [
+    { launchMail: "unsubscribed 2026-10-01T00:00:00.000Z" },
+    { reservationMail: "unsubscribed 2026-10-01T00:00:00.000Z" },
+    { emailMarketingConsent: EMAIL_MARKETING_CONSENT_DECLINED },
+  ];
+  for (const enabled of [false, true]) {
+    for (const change of changes) {
+      const env = {
+        ...TEST_ENV,
+        ...(enabled
+          ? { WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1", WATCHDIVE_SENDER_PHONE: PHONE }
+          : {}),
+      };
+      const setup = confirmable(env, "en");
+      assert.equal((await confirmVerificationService(setup.token, setup.deps)).status, "verified");
+      const pageId = [...setup.deps.store.rows.keys()][0]!;
+      const queued = setup.deps.store.rows.get(pageId)!;
+      const due = parseDueWelcome(queued.welcomeSchedule);
+      assert.equal(due.kind, "due");
+      if (due.kind !== "due") return;
+      const welcomeAt = queued.welcomeAt;
+      assert.ok(welcomeAt, "the due date stays for a later refusal");
+      const early = await tickAt(setup.deps, setup.mailer, due.dueAtMs - 1);
+      assert.equal(early.examined, 0);
+      assert.equal(early.sent, 0);
+      assert.equal(setup.mailer.welcomes.length, 0);
+      const current = setup.deps.store.rows.get(pageId)!;
+      setup.deps.store.rows.set(pageId, { ...current, ...change });
+      const skipped = await tickAt(setup.deps, setup.mailer, due.dueAtMs);
+      assert.equal(skipped.sent, 0, JSON.stringify(change));
+      assert.equal(skipped.skipped, 1, JSON.stringify(change));
+      assert.equal(setup.mailer.welcomes.length, 0, JSON.stringify(change));
+      assert.equal(setup.mailer.cancels.length, 0, "a due cell has no provider id to cancel");
+      const after = setup.deps.store.rows.get(pageId)!;
+      assert.equal(after.welcomeSchedule, DUE_WELCOME_SKIPPED);
+      assert.equal(after.welcomeAt, welcomeAt, "the welcome date is kept");
+      const again = await tickAt(setup.deps, setup.mailer, due.dueAtMs);
+      assert.equal(again.examined, 0, "a skipped cell is not selected again");
+      assert.equal(again.sent, 0);
+      assert.equal(setup.mailer.welcomes.length, 0);
+    }
+  }
+});
+
+test("due tick HTTP body matches the historical scheduled welcome except scheduled_at is absent", async () => {
+  for (const guide of [false, true]) {
+    const env = {
+      ...TEST_ENV,
+      ...BASE_ENV,
+      ...(guide
+        ? { WATCHDIVE_REFERRAL_PROGRAM_ENABLED: "1", WATCHDIVE_SENDER_PHONE: PHONE }
+        : {}),
+    };
+    const setup = confirmable(env, guide ? "ko" : "en");
+    assert.equal((await confirmVerificationService(setup.token, setup.deps)).status, "verified");
+    const due = parseDueWelcome([...setup.store.rows.values()][0]?.welcomeSchedule);
+    assert.equal(due.kind, "due");
+    if (due.kind !== "due") return;
+    assert.equal(due.mode, guide ? "guide" : "legacy");
+    const seen: WelcomeMail[] = [];
+    const { calls, impl } = capture();
+    const resend = createResendMailer(env, impl, async () => {});
+    const wire = {
+      async send() {},
+      async sendWelcome(input: WelcomeMail) {
+        seen.push(input);
+        return resend.sendWelcome(input);
+      },
+    };
+    const early = await runDueWelcomes({
+      store: setup.deps.store,
+      mailer: wire,
+      env,
+      now: () => new Date(due.dueAtMs - 1),
+      dryRun: false,
+    });
+    assert.equal(early.sent, 0);
+    assert.equal(early.examined, 0);
+    assert.equal(calls.length, 0, "before the due instant Resend is not called");
+    const sent = await runDueWelcomes({
+      store: setup.deps.store,
+      mailer: wire,
+      env,
+      now: () => new Date(due.dueAtMs),
+      dryRun: false,
+    });
+    assert.equal(sent.sent, 1);
+    assert.equal(calls.length, 1);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0]!.deliverAt, "now");
+    assert.equal(seen[0]!.scheduledAt, new Date(due.dueAtMs).toISOString());
+    assert.equal(seen[0]!.welcomeBody, guide ? "guide" : "legacy");
+    const raw = String(calls[0]!.init.body);
+    assert.equal(calls[0]!.body.scheduled_at, undefined);
+    assert.equal(
+      (calls[0]!.init.headers as Record<string, string>)["Idempotency-Key"],
+      `watchdive-welcome-${LEAD_ID}`,
+    );
+    const historical = capture();
+    const { deliverAt: _omit, ...scheduled } = seen[0]!;
+    await createResendMailer(env, historical.impl, async () => {}).sendWelcome(scheduled);
+    assert.equal(historical.calls.length, 1);
+    assert.equal(historical.calls[0]!.body.scheduled_at, seen[0]!.scheduledAt);
+    assert.equal(withScheduledAt(raw, seen[0]!.scheduledAt), String(historical.calls[0]!.init.body));
+    const again = await runDueWelcomes({
+      store: setup.deps.store,
+      mailer: wire,
+      env,
+      now: () => new Date(due.dueAtMs),
+      dryRun: false,
+    });
+    assert.equal(again.sent, 0);
+    assert.equal(again.examined, 0);
+    assert.equal(calls.length, 1, "a repeat tick does not send another HTTP request");
+    assert.equal(parseDueWelcome(setup.store.rows.values().next().value?.welcomeSchedule).kind, "sent");
   }
 });
