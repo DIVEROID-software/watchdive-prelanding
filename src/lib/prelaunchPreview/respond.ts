@@ -54,7 +54,7 @@ export function prelaunchPreviewResponse(request: Request, offerEmail?: string):
     const escaped = offerEmail.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
       .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     html = html.replace("<!-- signup-email -->", () =>
-      `<p data-clarity-mask="true">Signup email: ${escaped}</p>`);
+      `<p aria-label="Signup email" data-clarity-mask="true" class="rounded-lg border px-3 py-3 text-sm break-all">${escaped}</p>`);
   }
   const document = html.replace("</head>", `<script>${PRESS_REF_BOOTSTRAP}</script><script type="module" src="${entry}"></script></head>`);
   return new Response(request.method === "HEAD" ? null : document, {
