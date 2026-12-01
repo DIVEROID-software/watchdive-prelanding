@@ -30,6 +30,11 @@ import {
   FIELD_CONVERSION_EXPERIMENT,
 } from "../conversionExperimentContract.ts";
 import {
+  isWelcomeProviderId,
+  welcomeScheduleCell,
+  WelcomeScheduleUnstored,
+} from "./welcomeSchedule.ts";
+import {
   FIELD_EMAIL_MARKETING_CONSENT,
   isEmailMarketingConsentWrite,
 } from "./emailMarketingConsent.ts";
@@ -66,6 +71,7 @@ import {
   FIELD_UTM_SOURCE,
   FIELD_UTM_TERM,
   FIELD_WELCOME_EMAIL,
+  FIELD_WELCOME_EMAIL_ID,
   FIELD_VERIFICATION_EXPIRES,
   FIELD_VERIFICATION_SENDS,
   FIELD_VERIFICATION_SENT,
@@ -312,6 +318,7 @@ function optionalColumnsMentioned(rawBody: string): string[] {
     FIELD_PRESS_EVENT,
     FIELD_PRESS_SYNC,
     FIELD_EMAIL_MARKETING_CONSENT,
+    FIELD_WELCOME_EMAIL_ID,
     process.env.NOTION_META_FBC_PROPERTY?.trim() ?? "",
     process.env.NOTION_FBCLID_PROPERTY?.trim() ?? "",
   ].filter((name) => name.length > 0);
@@ -634,6 +641,16 @@ export function createNotionRequest(
   };
 }
 
+function welcomeIdColumnMissing(error: unknown): boolean {
+  return (
+    error instanceof NotionRequestError &&
+    error.status === 400 &&
+    error.code === "validation_error" &&
+    error.rejectedOptionalColumns.length === 1 &&
+    error.rejectedOptionalColumns[0] === FIELD_WELCOME_EMAIL_ID
+  );
+}
+
 function textProp(value: string) {
   return { rich_text: [{ text: { content: value.slice(0, 1900) } }] };
 }
@@ -684,6 +701,7 @@ export function toLeadRecord(page: Record<string, unknown>): LeadRecord | undefi
   const expiresAt = readDate(properties[FIELD_VERIFICATION_EXPIRES]);
   const verifiedAt = readDate(properties[FIELD_VERIFIED_AT]);
   const welcomeAt = readDate(properties[FIELD_WELCOME_EMAIL]);
+  const welcomeSchedule = readText(properties[FIELD_WELCOME_EMAIL_ID]);
   const reminder = readText(properties[FIELD_VERIFICATION_REMINDER]);
   const landingPath = readText(properties[FIELD_LANDING_PATH]);
   const measurementConsent = readText(properties[FIELD_MEASUREMENT_CONSENT]);
@@ -726,6 +744,7 @@ export function toLeadRecord(page: Record<string, unknown>): LeadRecord | undefi
     ...(expiresAt ? { expiresAt } : {}),
     ...(verifiedAt ? { verifiedAt } : {}),
     ...(welcomeAt ? { welcomeAt } : {}),
+    ...(welcomeSchedule ? { welcomeSchedule } : {}),
     // Opt-out markers only (launchMail/audience.ts, reservation-mail/campaign.ts).
     ...optOutCells(properties),
     ...(reminder ? { reminder } : {}),
@@ -1358,8 +1377,28 @@ export function createNotionLeadStore(request: NotionRequest, databaseId: string
     },
 
     async markWelcomeScheduled(pageId: string, input) {
+      const properties: Record<string, unknown> = {
+        [FIELD_WELCOME_EMAIL]: { date: { start: input.scheduledAt } },
+      };
+      if (input.providerId && isWelcomeProviderId(input.providerId)) {
+        properties[FIELD_WELCOME_EMAIL_ID] = textProp(
+          welcomeScheduleCell("scheduled", input.providerId),
+        );
+      }
+      try {
+        await request("PATCH", `pages/${pageId}`, { properties });
+      } catch (error) {
+        if (!input.providerId || !welcomeIdColumnMissing(error)) throw error;
+        await request("PATCH", `pages/${pageId}`, {
+          properties: { [FIELD_WELCOME_EMAIL]: { date: { start: input.scheduledAt } } },
+        });
+        throw new WelcomeScheduleUnstored();
+      }
+    },
+
+    async recordWelcomeSchedule(pageId: string, value: string) {
       await request("PATCH", `pages/${pageId}`, {
-        properties: { [FIELD_WELCOME_EMAIL]: { date: { start: input.scheduledAt } } },
+        properties: { [FIELD_WELCOME_EMAIL_ID]: textProp(value) },
       });
     },
 

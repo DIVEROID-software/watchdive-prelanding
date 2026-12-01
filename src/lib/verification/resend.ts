@@ -180,9 +180,21 @@ export type WelcomeMail = {
   signupCountry?: string;
 };
 
+export type ScheduledCancelResult = {
+  /** `settled` means the provider will not send it. Do not schedule another. */
+  outcome: "cancelled" | "settled" | "uncertain";
+  id: string;
+};
+
 export type VerificationMailer = {
   send(input: VerificationMail): Promise<void>;
-  sendWelcome(input: WelcomeMail): Promise<void>;
+  /** Resolves with the provider id of the scheduled message. */
+  sendWelcome(input: WelcomeMail): Promise<{ id: string }>;
+  /**
+   * POST /emails/:id/cancel for one owned welcome. Absent on doubles that
+   * never schedule mail. Must not list the account.
+   */
+  cancelScheduledWelcome?(id: string): Promise<ScheduledCancelResult>;
 };
 
 /**
@@ -715,7 +727,7 @@ async function deliverWithRetries(
   payload: Record<string, unknown>,
   operation: string,
   policy: DeliveryPolicy = {},
-): Promise<void> {
+): Promise<string> {
   // Payload used to be spread last, so a `from` or `reply_to` on the message
   // replaced the config. Strip both, then put the fixed mailbox first.
   assertFixedSender(config.from);
@@ -793,7 +805,7 @@ async function deliverWithRetries(
       throw new ResendDeliveryError("Resend returned a malformed success", response.status);
     }
     logVerificationAttempt(operation, attempt, startedMs, response.status, "accepted");
-    return;
+    return id;
   }
 
   throw lastError ?? new ResendDeliveryError("Resend request failed", 0);
@@ -1344,9 +1356,9 @@ export async function deliver(
     | "paid_guide",
   payload: Record<string, unknown>,
   policy?: DeliveryPolicy,
-): Promise<void> {
+): Promise<string> {
   try {
-    await deliverWithRetries(config, fetchImpl, sleep, idempotencyKey, payload, operation, policy);
+    return await deliverWithRetries(config, fetchImpl, sleep, idempotencyKey, payload, operation, policy);
   } catch (error) {
     const { status, reason } = classifyDeliveryFailure(error);
     console.error("[watchdive] email_delivery_failed", {
@@ -1430,7 +1442,7 @@ export function createResendMailer(
       if (!(programOn && statusUrl && rulesUrl)) {
         // Off, or missing either link: the legacy welcome, byte for byte.
         const content = welcomeBody(referralUrl(publicOrigin, refCode, locale), locale);
-        await deliver(config, fetchImpl, sleep, idempotencyKey, "welcome", {
+        const id = await deliver(config, fetchImpl, sleep, idempotencyKey, "welcome", {
           to: [to],
           subject: content.subject,
           text: content.text,
@@ -1442,7 +1454,7 @@ export function createResendMailer(
             "List-Unsubscribe": listUnsubscribe(config),
           },
         });
-        return;
+        return { id };
       }
       // The guide is promotional: it refuses (throws, nothing sent) without an
       // https opt-out, or without the sender phone a Korean reader must see.
@@ -1458,7 +1470,7 @@ export function createResendMailer(
         footer,
         shareCode,
       );
-      await deliver(config, fetchImpl, sleep, idempotencyKey, "welcome", {
+      const id = await deliver(config, fetchImpl, sleep, idempotencyKey, "welcome", {
         to: [to],
         subject: content.subject,
         text: content.text,
@@ -1466,8 +1478,101 @@ export function createResendMailer(
         scheduled_at: scheduledAt,
         headers: buddyListUnsubscribeHeaders(footer.unsubscribeUrl, mailtoAddress(config)),
       });
+      return { id };
+    },
+
+    async cancelScheduledWelcome(id: string): Promise<ScheduledCancelResult> {
+      try {
+        return await cancelScheduledResendEmail(config, fetchImpl, sleep, id);
+      } catch {
+        return { outcome: "uncertain", id };
+      }
     },
   };
+}
+
+/**
+ * Cancels one scheduled email by the id Resend returned when it was accepted.
+ * Official endpoint: POST /emails/:id/cancel. This never lists the account.
+ * A message that is already sent or already cancelled is `settled` and must
+ * not be replaced. A timeout or 5xx stays `uncertain` so a later decline can
+ * retry the same id.
+ */
+export async function cancelScheduledResendEmail(
+  config: ResendConfig,
+  fetchImpl: typeof fetch,
+  sleep: (ms: number) => Promise<void>,
+  id: string,
+): Promise<ScheduledCancelResult> {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._~-]{0,255}$/.test(id)) {
+    return { outcome: "uncertain", id };
+  }
+  const url = `${RESEND_ENDPOINT}/${encodeURIComponent(id)}/cancel`;
+  let lastStatus: number | null = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let response: Response;
+    try {
+      response = await fetchImpl(url, {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json",
+          "User-Agent": USER_AGENT,
+        },
+      });
+    } catch {
+      lastStatus = 0;
+      if (attempt < MAX_ATTEMPTS) {
+        await sleep(retryDelayMs("welcome_cancel", attempt, Math.random));
+        continue;
+      }
+      logWelcomeCancel(lastStatus, "uncertain");
+      return { outcome: "uncertain", id };
+    }
+    lastStatus = response.status;
+    if (response.ok) {
+      let parsed: unknown;
+      try {
+        parsed = await response.json();
+      } catch {
+        logWelcomeCancel(response.status, "uncertain");
+        return { outcome: "uncertain", id };
+      }
+      const returned = (parsed as { id?: unknown } | null)?.id;
+      if (returned !== id) {
+        logWelcomeCancel(response.status, "uncertain");
+        return { outcome: "uncertain", id };
+      }
+      return { outcome: "cancelled", id };
+    }
+    // 422: not scheduled anymore (already sent, delivered, or already cancelled).
+    // 404: this id is not a live scheduled message. Neither is a reason to send again.
+    if (response.status === 422 || response.status === 404) {
+      await response.body?.cancel().catch(() => {});
+      return { outcome: "settled", id };
+    }
+    const retry = retryable(response.status) && attempt < MAX_ATTEMPTS;
+    await response.body?.cancel().catch(() => {});
+    if (retry) {
+      await sleep(retryDelayMs("welcome_cancel", attempt, Math.random));
+      continue;
+    }
+    logWelcomeCancel(response.status, "uncertain");
+    return { outcome: "uncertain", id };
+  }
+  logWelcomeCancel(lastStatus, "uncertain");
+  return { outcome: "uncertain", id };
+}
+
+function logWelcomeCancel(status: number | null, outcome: "uncertain"): void {
+  console.error("[watchdive] welcome_cancel_uncertain", {
+    provider: "resend",
+    operation: "welcome_cancel",
+    status,
+    outcome,
+  });
 }
 
 function mailtoAddress(config: ResendConfig): string {

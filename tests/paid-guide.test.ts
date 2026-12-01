@@ -15,6 +15,7 @@ import { issueReservationInvite } from "../src/lib/reservation/invite.ts";
 import {
   contractMetadata,
   reservationEmailHash,
+  reservationIdempotencyKey,
   startReservationCheckout,
 } from "../src/lib/reservation/checkout.ts";
 import { reservationCanonicalEmail } from "../src/lib/reservation/emailIdentity.ts";
@@ -36,7 +37,7 @@ import {
   paidGuideLocaleOf,
   parsePaidGuideLocale,
 } from "../src/lib/reservation/paidGuideLocale.ts";
-import { createStripeClient } from "../src/lib/reservation/stripeApi.ts";
+import { createStripeClient, StripeApiError } from "../src/lib/reservation/stripeApi.ts";
 import { processReservationWebhook } from "../src/lib/reservation/webhook.ts";
 import type { ReservationSnapshot, InspectedSession } from "../src/lib/reservation/state.ts";
 import type {
@@ -47,6 +48,7 @@ import type {
 import { FIXED_SENDER_MAILBOX } from "../src/lib/verification/resend.ts";
 import {
   ENV_PUBLIC_ORIGIN,
+  PRODUCT_NAME,
   RESERVATION_FEE_CENTS,
   TERMS_VERSION,
 } from "../src/lib/reservation/constants.ts";
@@ -226,11 +228,31 @@ test("the page posts en/fr/it/es and omits every other locale", async () => {
   assert.equal(direct.includes("locale"), true);
 });
 
-function inviteStore() {
+function inviteStore(options?: { legacyConflict?: boolean }) {
   const customers: { id: string; email: string; metadata: Record<string, string> }[] = [];
   const sessions: StripeCheckoutSession[] = [];
   const created: { params: Record<string, string>; key: string }[] = [];
   const updates: { id: string; metadata: Record<string, string> }[] = [];
+  let revealed = false;
+  const inviteEmailHash = reservationEmailHash("diver@example.com");
+  const legacy: StripeCheckoutSession = {
+    id: "cs_test_invitelegacy",
+    url: "https://checkout.stripe.com/c/pay/cs_test_invitelegacy",
+    status: "open",
+    paymentStatus: "unpaid",
+    amountTotal: 300,
+    currency: "usd",
+    mode: "payment",
+    metadata: contractMetadata({ emailSha256: inviteEmailHash }),
+    clientReferenceId: inviteEmailHash,
+    customerId: "cus_test_invitestamp",
+    paymentIntentId: null,
+    expiresAt: Math.floor(NOW / 1000) + 3600,
+    created: Math.floor(NOW / 1000) - 60,
+    livemode: false,
+    successUrl: `${ORIGIN}/reservation?session_id={CHECKOUT_SESSION_ID}`,
+  };
+  const knownSessions = () => (options?.legacyConflict && revealed ? [legacy, ...sessions] : sessions);
   const line = [{ quantity: 1, currency: "usd", amountTotal: 300, unitAmount: 300, recurring: false }];
   const stripe: StripeApi = {
     async listCustomersByEmail(email) {
@@ -248,6 +270,10 @@ function inviteStore() {
     },
     async createCheckoutSession(params, key) {
       created.push({ params: { ...params }, key });
+      if (options?.legacyConflict) {
+        revealed = true;
+        throw new StripeApiError(409, "idempotency_key_in_use", "idempotency_error", null);
+      }
       const metadata: Record<string, string> = {};
       for (const [name, value] of Object.entries(params)) {
         const match = name.match(/^metadata\[(.+)\]$/);
@@ -274,15 +300,15 @@ function inviteStore() {
       return session;
     },
     async retrieveCheckoutSession(id) {
-      const session = sessions.find((item) => item.id === id);
+      const session = knownSessions().find((item) => item.id === id);
       if (!session) throw new Error("missing session");
       return session;
     },
     async listCheckoutSessions(filter) {
-      return sessions.filter((session) => !filter.customerId || session.customerId === filter.customerId);
+      return knownSessions().filter((session) => !filter.customerId || session.customerId === filter.customerId);
     },
     async expireCheckoutSession(id) {
-      const session = sessions.find((item) => item.id === id);
+      const session = knownSessions().find((item) => item.id === id);
       if (!session) throw new Error("missing session");
       session.status = "expired";
       return session;
@@ -304,7 +330,7 @@ function inviteStore() {
     },
     async updateCheckoutSessionMetadata(id, metadata) {
       updates.push({ id, metadata: { ...metadata } });
-      const session = sessions.find((item) => item.id === id);
+      const session = knownSessions().find((item) => item.id === id);
       if (!session) throw new Error("missing session");
       session.metadata = { ...session.metadata, ...metadata };
       return session;
@@ -313,7 +339,7 @@ function inviteStore() {
   return { stripe, created, updates };
 }
 
-test("invite checkout stamps the locale after create and leaves the idempotent body unchanged", async () => {
+test("invite checkout localizes a new hosted session and keeps the stable idempotency key", async () => {
   const token = issueReservationInvite({
     leadId: LEAD,
     email: "diver@example.com",
@@ -341,6 +367,17 @@ test("invite checkout stamps the locale after create and leaves the idempotent b
   });
   assert.equal(decision.kind, "url");
   assert.equal(stamped.created.length, 1);
+  const inviteHash = reservationEmailHash("diver@example.com");
+  assert.equal(stamped.created[0]?.key, reservationIdempotencyKey(inviteHash, 1));
+  assert.equal(stamped.created[0]?.params.locale, "fr");
+  assert.equal(
+    stamped.created[0]?.params["line_items[0][price_data][product_data][name]"],
+    "Frais de réservation WatchDive",
+  );
+  assert.match(
+    stamped.created[0]?.params["line_items[0][price_data][product_data][description]"] ?? "",
+    /^Les frais de réservation de 3 USD/,
+  );
   assert.equal(stamped.created[0]?.params["metadata[mail_locale]"], undefined);
   assert.equal(stamped.created[0]?.params["metadata[paid_guide_origin]"], undefined);
   assert.equal(stamped.created[0]?.params.success_url?.includes("lang="), false);
@@ -352,6 +389,19 @@ test("invite checkout stamps the locale after create and leaves the idempotent b
     metadata: { [META_PAID_GUIDE_ORIGIN]: PAID_GUIDE_ORIGIN, [META_MAIL_LOCALE]: "fr" },
   });
 
+  const again = await startReservationCheckout({
+    inviteToken: token,
+    config,
+    stripe: stamped.stripe,
+    nowMs: NOW,
+    mailLocale: "it",
+  });
+  assert.equal(again.kind, "url");
+  assert.equal(stamped.created.length, 1);
+  assert.equal(stamped.created[0]?.params.locale, "fr");
+  assert.equal(stamped.updates.length, 1);
+  assert.equal(stamped.updates[0]?.metadata[META_MAIL_LOCALE], "fr");
+
   const plain = inviteStore();
   const without = await startReservationCheckout({
     inviteToken: token,
@@ -361,9 +411,53 @@ test("invite checkout stamps the locale after create and leaves the idempotent b
     mailLocale: null,
   });
   assert.equal(without.kind, "url");
+  assert.equal(plain.created[0]?.params.locale, undefined);
+  assert.equal(plain.created[0]?.params["line_items[0][price_data][product_data][name]"], PRODUCT_NAME);
+  assert.equal(plain.created[0]?.key, reservationIdempotencyKey(inviteHash, 1));
   assert.equal(plain.updates.length, 1);
   assert.deepEqual(plain.updates[0]?.metadata, { [META_PAID_GUIDE_ORIGIN]: PAID_GUIDE_ORIGIN });
   assert.equal(plain.created[0]?.params.success_url?.includes("lang="), false);
+});
+
+test("an idempotency conflict reuses the original hosted language", async () => {
+  const token = issueReservationInvite({
+    leadId: LEAD,
+    email: "diver@example.com",
+    emailVerified: true,
+    expiresAtMs: NOW + 86_400_000,
+    secret: SECRET,
+    nowMs: NOW,
+    jti: "paidguidejti000003",
+  });
+  const config: EnabledReservationConfig = {
+    secretKey: "sk_test_paid_guide_fixture",
+    webhookSecret: WEBHOOK_SECRET,
+    tokenSecret: SECRET,
+    origin: ORIGIN,
+    livemode: false,
+    mode: "test",
+  };
+  const conflicted = inviteStore({ legacyConflict: true });
+  const decision = await startReservationCheckout({
+    inviteToken: token,
+    config,
+    stripe: conflicted.stripe,
+    nowMs: NOW,
+    mailLocale: "fr",
+  });
+  assert.equal(decision.kind, "url");
+  if (decision.kind === "url") {
+    assert.equal(decision.url, "https://checkout.stripe.com/c/pay/cs_test_invitelegacy");
+  }
+  assert.equal(conflicted.created.length, 1);
+  assert.equal(
+    conflicted.created[0]?.key,
+    reservationIdempotencyKey(reservationEmailHash("diver@example.com"), 1),
+  );
+  assert.equal(conflicted.created[0]?.params.locale, "fr");
+  assert.equal(conflicted.updates.some((update) => Object.hasOwn(update.metadata, "locale")), false);
+  assert.equal(conflicted.updates[0]?.id, "cs_test_invitelegacy");
+  assert.equal(conflicted.updates[0]?.metadata[META_MAIL_LOCALE], "fr");
 });
 
 test("direct checkout stamps the page locale and does not put it in the create body", async () => {
@@ -469,6 +563,8 @@ function paidWorld(input: {
   origin?: boolean;
   chargeCreated?: number;
   claimedAt?: string;
+  /** An older clean fee on the same address, with no paid-guide origin. */
+  priorFee?: boolean;
 }) {
   const emailHash = hashOf(EMAIL);
   const direct = input.direct === true;
@@ -505,6 +601,35 @@ function paidWorld(input: {
     success_url: `${ORIGIN}/reservation?session_id={CHECKOUT_SESSION_ID}`,
   };
   const piPosts: Record<string, string>[] = [];
+  const oldPiPosts: Record<string, string>[] = [];
+  const oldIntentMeta: Record<string, string> = {};
+  const olderMetadata = contractMetadata({ emailSha256: emailHash });
+  const older = input.priorFee
+    ? {
+        id: "cs_test_paidguideold",
+        url: null,
+        status: "complete",
+        payment_status: "paid",
+        amount_total: 300,
+        currency: "usd",
+        mode: "payment",
+        metadata: olderMetadata,
+        client_reference_id: emailHash,
+        customer: "cus_test_paidguide",
+        payment_intent: "pi_test_paidguideold",
+        expires_at: Math.floor(NOW / 1000) + 3600,
+        created: Math.floor(NOW / 1000) - 86_400,
+        livemode: false,
+        success_url: `${ORIGIN}/reservation?session_id={CHECKOUT_SESSION_ID}`,
+      }
+    : null;
+  const lineItem = {
+    id: "li_test_paidguide",
+    quantity: 1,
+    currency: "usd",
+    amount_total: 300,
+    price: { unit_amount: 300, currency: "usd", type: "one_time" },
+  };
 
   const fetchImpl: typeof fetch = async (resource, init) => {
     const url = resource instanceof URL ? resource : new URL(typeof resource === "string" ? resource : resource.url);
@@ -526,12 +651,15 @@ function paidWorld(input: {
     if (path === "/v1/customers/cus_test_paidguide") {
       return Response.json({ id: "cus_test_paidguide", email: EMAIL, metadata: {} });
     }
-    if (path === "/v1/checkout/sessions" && method === "GET") return list([session]);
-    if (path === `/v1/checkout/sessions/${sessionId}/line_items`) {
-      return list([
-        { id: "li_test_paidguide", quantity: 1, currency: "usd", amount_total: 300, price: { unit_amount: 300, currency: "usd", type: "one_time" } },
-      ]);
+    if (path === "/v1/checkout/sessions" && method === "GET") {
+      const rows = older ? [older, session] : [session];
+      const paymentIntent = url.searchParams.get("payment_intent");
+      return list(paymentIntent ? rows.filter((row) => row.payment_intent === paymentIntent) : rows);
     }
+    if (/^\/v1\/checkout\/sessions\/cs_test_paidguide\w+\/line_items$/.test(path)) {
+      return list([lineItem]);
+    }
+    if (older && path === `/v1/checkout/sessions/${older.id}`) return Response.json(older);
     if (path === `/v1/checkout/sessions/${sessionId}`) return Response.json(session);
     if (path === "/v1/payment_intents/pi_test_paidguide" && method === "GET") {
       return Response.json({
@@ -563,6 +691,48 @@ function paidWorld(input: {
         latest_charge: "ch_test_paidguide",
       });
     }
+    if (path === "/v1/payment_intents/pi_test_paidguideold" && method === "GET") {
+      return Response.json({
+        id: "pi_test_paidguideold",
+        amount: 300,
+        currency: "usd",
+        status: "succeeded",
+        metadata: { ...oldIntentMeta },
+        latest_charge: "ch_test_paidguideold",
+      });
+    }
+    if (path === "/v1/payment_intents/pi_test_paidguideold" && method === "POST") {
+      const params = new URLSearchParams(body);
+      const patch: Record<string, string> = {};
+      for (const [key, value] of params) {
+        const match = key.match(/^metadata\[(.+)\]$/);
+        if (match?.[1]) {
+          oldIntentMeta[match[1]] = value;
+          patch[match[1]] = value;
+        }
+      }
+      oldPiPosts.push(patch);
+      return Response.json({
+        id: "pi_test_paidguideold",
+        amount: 300,
+        currency: "usd",
+        status: "succeeded",
+        metadata: { ...oldIntentMeta },
+        latest_charge: "ch_test_paidguideold",
+      });
+    }
+    if (path === "/v1/charges/ch_test_paidguideold") {
+      return Response.json({
+        id: "ch_test_paidguideold",
+        amount: 300,
+        amount_refunded: 0,
+        currency: "usd",
+        refunded: false,
+        disputed: false,
+        payment_intent: "pi_test_paidguideold",
+        created: Math.floor(Date.parse("2026-10-01T00:00:00.000Z") / 1000),
+      });
+    }
     if (path === "/v1/charges/ch_test_paidguide") {
       return Response.json({
         id: "ch_test_paidguide",
@@ -590,8 +760,10 @@ function paidWorld(input: {
     fetchImpl,
     hits,
     piPosts,
+    oldPiPosts,
     intentMeta,
     sessionId,
+    olderSessionId: older?.id ?? null,
     setResend(status: number, body: unknown) {
       resendStatus = status;
       resendBody = body;
@@ -626,7 +798,13 @@ function guideEnv(flag: boolean): Record<string, string> {
   };
 }
 
-async function postWebhook(world: ReturnType<typeof paidWorld>, payload: string, flag: boolean) {
+async function postWebhook(
+  world: ReturnType<typeof paidWorld>,
+  payload: string,
+  flag: boolean,
+  measure?: (snapshot: ReservationSnapshot) => Promise<string> | string,
+) {
+  const measured: ReservationSnapshot[] = [];
   const previous = process.env.WATCHDIVE_STAGE_SCORE_INTEGRATION;
   process.env.WATCHDIVE_STAGE_SCORE_INTEGRATION = "disabled";
   try {
@@ -635,10 +813,17 @@ async function postWebhook(world: ReturnType<typeof paidWorld>, payload: string,
       fetchImpl: world.fetchImpl,
       nowMs: NOW,
       measurement: {
-        completed: async () => "sent",
+        completed: async (_email: string, snapshot: ReservationSnapshot) => {
+          measured.push(snapshot);
+          return measure ? await measure(snapshot) : "sent";
+        },
       } as NonNullable<ReservationDeps["measurement"]>,
     });
-    return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+    return {
+      status: response.status,
+      body: (await response.json()) as Record<string, unknown>,
+      measured,
+    };
   } finally {
     if (previous === undefined) delete process.env.WATCHDIVE_STAGE_SCORE_INTEGRATION;
     else process.env.WATCHDIVE_STAGE_SCORE_INTEGRATION = previous;
@@ -674,6 +859,77 @@ test("a settled payment sends one guide and a replay does not send another", asy
   assert.equal(second.body.paid, true);
   assert.equal(world.hits.length, 1);
   assert.equal(world.piPosts.length, 2);
+});
+
+test("a second clean fee is mailed, and Purchase dedup stays on the older session", async () => {
+  const world = paidWorld({ locale: "fr", priorFee: true });
+  const payload = JSON.stringify({
+    id: "evt_paid_guide_second_fee",
+    type: "checkout.session.completed",
+    livemode: false,
+    data: { object: { id: world.sessionId } },
+  });
+  const result = await postWebhook(world, payload, true);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.paid, true);
+  assert.equal(result.body.sessionId, world.olderSessionId);
+  assert.equal(result.body.duplicatePaid, true);
+  assert.equal(result.measured.length, 1);
+  assert.equal(result.measured[0]?.sessionId, world.olderSessionId);
+  assert.equal(result.measured[0]?.duplicatePaid, true);
+  assert.equal(world.hits.length, 1);
+  assert.equal(world.hits[0]?.key, `watchdive-paid-guide-v1-${world.sessionId}`);
+  assert.equal(world.hits[0]?.body.subject, "Frais de réservation WatchDive reçus");
+  assert.equal(world.piPosts.length, 2);
+  assert.equal(world.oldPiPosts.length, 0);
+});
+
+test("a payment_intent for the new fee does not mail the older charge", async () => {
+  const world = paidWorld({ locale: "fr", priorFee: true });
+  const payload = JSON.stringify({
+    id: "evt_paid_guide_second_pi",
+    type: "payment_intent.succeeded",
+    livemode: false,
+    data: { object: { id: "pi_test_paidguide" } },
+  });
+  const result = await postWebhook(world, payload, true);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.paid, true);
+  assert.equal(result.body.sessionId, world.olderSessionId);
+  assert.equal(result.body.duplicatePaid, true);
+  assert.equal(result.measured[0]?.sessionId, world.olderSessionId);
+  assert.equal(world.hits.length, 1);
+  assert.equal(world.hits[0]?.key, `watchdive-paid-guide-v1-${world.sessionId}`);
+  assert.equal(world.oldPiPosts.length, 0);
+  assert.equal(world.piPosts.length, 2);
+});
+
+test("a measurement retry still delivers the paid guide once", async () => {
+  const world = paidWorld({ locale: "fr" });
+  const payload = JSON.stringify({
+    id: "evt_paid_guide_measure",
+    type: "checkout.session.completed",
+    livemode: false,
+    data: { object: { id: world.sessionId } },
+  });
+  let measureCalls = 0;
+  const measure = () => {
+    measureCalls += 1;
+    assert.equal(world.hits.length, 1);
+    return "retry";
+  };
+  const first = await postWebhook(world, payload, true, measure);
+  assert.equal(first.status, 500);
+  assert.equal(first.body.error, "measurement_unavailable");
+  assert.equal(first.body.retryable, true);
+  assert.equal(world.hits.length, 1);
+  assert.equal(world.hits[0]?.key, `watchdive-paid-guide-v1-${world.sessionId}`);
+  const second = await postWebhook(world, payload, true, measure);
+  assert.equal(second.status, 500);
+  assert.equal(second.body.error, "measurement_unavailable");
+  assert.equal(world.hits.length, 1);
+  assert.equal(measureCalls, 2);
+  assert.equal(world.piPosts.filter((post) => post[META_PAID_GUIDE_SENT] === "1").length, 1);
 });
 
 test("a direct Checkout payment uses the stamped locale", async () => {

@@ -2,7 +2,9 @@
 //
 // Duplicate protection is a deterministic Idempotency-Key of
 // canonical-inbox + offer + spent attempt. The key does not include a lead
-// id or a token jti, and the Stripe parameters for that key do not either.
+// id, a token jti, or the page locale. A new session may carry the hosted
+// locale and localized product text. A different body for the same key is a
+// conflict, and the open session already stored is reused.
 // Customer and session lists are reads used to choose the attempt and to
 // reuse or expire sessions. They are not an atomic lock. An unknown Stripe
 // error does not advance the attempt. Notion is not a lock.
@@ -38,6 +40,7 @@ import {
 } from "./constants.ts";
 import type { EnabledReservationConfig } from "./config.ts";
 import { verifyReservationInvite, type ReservationInvite } from "./invite.ts";
+import { setHostedCheckoutLocale } from "./hostedLocale.ts";
 import {
   META_MAIL_LOCALE,
   META_PAID_GUIDE_ORIGIN,
@@ -76,7 +79,7 @@ export function reservationEmailHash(email: string): string {
   return createHash("sha256").update(`reservation-email:v1:${email}`).digest("hex");
 }
 
-/** One key per canonical inbox, offer, and spent attempt. Lead and jti are not inputs. */
+/** One key per canonical inbox, offer, and spent attempt. Lead, jti, and locale are not inputs. */
 export function reservationIdempotencyKey(emailSha256: string, attempt: number): string {
   return `wdres_v1_${emailSha256}_${RESERVATION_OFFER_VERSION}_a${attempt}`;
 }
@@ -376,13 +379,13 @@ async function createSession(
 }
 
 /**
- * Writes the page locale and the paid-guide origin onto an open session.
- * Neither field is part of the idempotent create body, so one inbox still
- * shares one Checkout session when the page language changes. Success and
- * cancel URLs stay free of lang for the same reason. A failed stamp does
- * not block payment. A missing locale falls back to English. A missing
- * origin means a later settled charge is mailed only when its charge time
- * is after the paid-guide cutover.
+ * Writes a missing page locale and the paid-guide origin onto an open session.
+ * An existing mail_locale stays, so a later visit keeps the language recorded
+ * when the session was created. Hosted Stripe locale and product text are set
+ * only on create. Success and cancel URLs stay free of lang. A failed stamp
+ * does not block payment. A missing locale falls back to English at send time.
+ * A missing origin means a later settled charge is mailed only when its charge
+ * time is after the paid-guide cutover.
  */
 export async function stampMailLocale(
   stripe: StripeApi,
@@ -394,7 +397,7 @@ export async function stampMailLocale(
   if (session.metadata[META_PAID_GUIDE_ORIGIN] !== PAID_GUIDE_ORIGIN) {
     metadata[META_PAID_GUIDE_ORIGIN] = PAID_GUIDE_ORIGIN;
   }
-  if (locale && session.metadata[META_MAIL_LOCALE] !== locale) {
+  if (locale && !session.metadata[META_MAIL_LOCALE]) {
     metadata[META_MAIL_LOCALE] = locale;
   }
   if (Object.keys(metadata).length === 0) return;
@@ -422,7 +425,7 @@ export async function startReservationCheckout(input: {
   config: EnabledReservationConfig;
   stripe: StripeApi;
   nowMs: number;
-  /** Page locale. Omitted from the idempotent Checkout body. */
+  /** Page locale for a newly created hosted Checkout. An open session keeps its own. */
   mailLocale?: PaidGuideLocale | null;
 }): Promise<CheckoutDecision> {
   const secret = input.config.tokenSecret;
@@ -555,6 +558,10 @@ async function checkoutForInvite(
     customerId: customer.id,
     emailSha256,
   });
+  // Product name, terms, and Stripe locale are fixed on the created session.
+  // The idempotency key stays inbox + offer + attempt. A different body for
+  // that key conflicts, and afterConflict reuses the open session.
+  if (locale) setHostedCheckoutLocale(params, locale);
   const attempt = spentAttempts(loaded.inspected) + 1;
   let created = await createSession(stripe, params, emailSha256, attempt);
   if (created === "conflict") return afterConflict(stripe, invite.email, livemode, nowMs, locale);

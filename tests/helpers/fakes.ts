@@ -71,6 +71,7 @@ export class FakeLeadStore implements LeadStore {
       ...(record.expiresAt ? { expiresAt: record.expiresAt } : {}),
       ...(record.verifiedAt ? { verifiedAt: record.verifiedAt } : {}),
       ...(record.welcomeAt ? { welcomeAt: record.welcomeAt } : {}),
+      ...(record.welcomeSchedule ? { welcomeSchedule: record.welcomeSchedule } : {}),
       ...(record.launchMail ? { launchMail: record.launchMail } : {}),
       ...(record.reservationMail ? { reservationMail: record.reservationMail } : {}),
       ...(record.reminder ? { reminder: record.reminder } : {}),
@@ -302,7 +303,22 @@ export class FakeLeadStore implements LeadStore {
   async markWelcomeScheduled(pageId: string, input: MarkWelcomeInput): Promise<void> {
     this.markWelcomeCalls += 1;
     const row = this.rows.get(pageId);
-    if (row) this.rows.set(pageId, { ...row, welcomeAt: input.scheduledAt });
+    if (!row) return;
+    const welcomeSchedule =
+      input.providerId && /^[A-Za-z0-9][A-Za-z0-9._~-]{0,255}$/.test(input.providerId)
+        ? `WD-WELCOME-SCHEDULE-V1:scheduled:${input.providerId}`
+        : row.welcomeSchedule;
+    this.rows.set(pageId, {
+      ...row,
+      welcomeAt: input.scheduledAt,
+      ...(welcomeSchedule ? { welcomeSchedule } : {}),
+    });
+  }
+
+  async recordWelcomeSchedule(pageId: string, value: string): Promise<void> {
+    const row = this.rows.get(pageId);
+    if (!row) return;
+    this.rows.set(pageId, { ...row, welcomeSchedule: value });
   }
 
   async reread(pageId: string): Promise<LeadRecord | undefined> {
@@ -324,6 +340,9 @@ export class FakeLeadStore implements LeadStore {
 export class FakeMailer implements VerificationMailer {
   sent: VerificationMail[] = [];
   welcomes: WelcomeMail[] = [];
+  cancels: string[] = [];
+  /** Shifted on each cancel. Empty means the cancel is accepted. */
+  cancelResults: Array<"cancelled" | "settled" | "uncertain" | "throw"> = [];
   fail = false;
   failWelcome = false;
 
@@ -332,9 +351,20 @@ export class FakeMailer implements VerificationMailer {
     this.sent.push(input);
   }
 
-  async sendWelcome(input: WelcomeMail): Promise<void> {
+  async sendWelcome(input: WelcomeMail): Promise<{ id: string }> {
     if (this.failWelcome) throw new Error("Resend delivery failed (503)");
     this.welcomes.push(input);
+    return { id: `welcome-${input.leadId}` };
+  }
+
+  async cancelScheduledWelcome(id: string): Promise<{
+    outcome: "cancelled" | "settled" | "uncertain";
+    id: string;
+  }> {
+    this.cancels.push(id);
+    const next = this.cancelResults.shift() ?? "cancelled";
+    if (next === "throw") throw new Error("Resend cancel failed");
+    return { outcome: next, id };
   }
 
   /** Fails every send until cleared, for provider-outage paths. */

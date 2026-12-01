@@ -30,6 +30,7 @@ import {
 import {
   aggregateInspections,
   blockingError,
+  cleanPaidSnapshot,
   inspectSession,
   isOurProduct,
   type InspectedSession,
@@ -245,9 +246,11 @@ export async function processReservationWebhook(input: {
    */
   onPaidSnapshot?: (snapshot: ReservationSnapshot, email: string | null) => Promise<void>;
   /**
-   * Transactional paid guide. Runs after the payment mirror and purchase
-   * measurement. `retry` and `misconfigured` refuse the ack so Stripe
-   * redelivers. `uncertain` is logged and acknowledged; the claim stays.
+   * Transactional paid guide. Runs after the payment mirror and before
+   * purchase measurement, for the clean fee this event settled. The
+   * address-level snapshot stays on the mirror and on measurement.
+   * `retry` and `misconfigured` refuse the ack so Stripe redelivers.
+   * `uncertain` is logged and acknowledged; the claim stays.
    * Refunds, cancellations, historical payments, and unrelated events
    * return `skipped` without a new success mail.
    */
@@ -260,9 +263,10 @@ export async function processReservationWebhook(input: {
     chargeCreated: number | null;
   }) => Promise<"sent" | "skipped" | "retry" | "uncertain" | "misconfigured">;
   /**
-   * Durable purchase measurement. Runs before acknowledgement.
-   * `retry` refuses the ack so Stripe redelivers. `uncertain` is logged and
-   * still acknowledged; the claim stays. A throw is treated as retry.
+   * Durable purchase measurement. Runs after the paid guide.
+   * `retry` refuses the ack so Stripe redelivers, and the guide receipt
+   * is reused. `uncertain` is logged and still acknowledged; the claim stays.
+   * A throw is treated as retry.
    */
   measure?: (
     email: string,
@@ -385,24 +389,39 @@ export async function processReservationWebhook(input: {
       (item) => "session" in item && item.session.id === snapshot.sessionId,
     );
     const finish = async (result: WebhookResult): Promise<WebhookResult> => {
-      // A receipt belongs to the settled fee. The CRM may select an older
-      // payment as the canonical reservation when the same inbox pays twice.
-      const fee = inspected.find(item => item.kind === "paid" && item.session.id === session?.id);
-      const eventObjectId = objectId(event);
+      // The receipt follows the fee this event settled. An older clean fee on
+      // the same address stays on the aggregate snapshot used for CRM and
+      // Purchase dedup. Each delivery retries independently.
       let guideFailure: WebhookResult | undefined;
+      const triggering = inspected.find(
+        (item) => item.kind !== "foreign" && item.session.id === session?.id,
+      );
+      const guideSnapshot =
+        triggering && triggering.kind === "paid" ? cleanPaidSnapshot(triggering) : null;
+      const eventObjectId = objectId(event);
       if (
-        result.httpStatus === 200 && input.paidGuide && rawEmail && fee?.kind === "paid" &&
-        paidGuideEventMatches({ eventType, eventObjectId, sessionId: fee.session.id, paymentIntentId: fee.session.paymentIntentId })
+        result.httpStatus === 200 &&
+        input.paidGuide &&
+        rawEmail &&
+        guideSnapshot &&
+        triggering &&
+        triggering.kind === "paid" &&
+        paidGuideEventMatches({
+          eventType,
+          eventObjectId,
+          sessionId: triggering.session.id,
+          paymentIntentId: triggering.session.paymentIntentId,
+        })
       ) {
         let guide: "sent" | "skipped" | "retry" | "uncertain" | "misconfigured" = "retry";
         try {
           guide = await input.paidGuide({
-            snapshot: aggregateInspections([fee]),
+            snapshot: guideSnapshot,
             rawEmail,
-            inspected: [fee],
+            inspected,
             eventType,
             eventObjectId,
-            chargeCreated: fee.chargeCreated,
+            chargeCreated: triggering.chargeCreated,
           });
         } catch {
           console.error("[reservation] paid guide failed");
@@ -444,7 +463,7 @@ export async function processReservationWebhook(input: {
           )
           .catch(() => "retry");
         if (delivery === "retry") {
-          return { httpStatus: 500, body: { error: "measurement_unavailable", retryable: true } };
+          return guideFailure ?? { httpStatus: 500, body: { error: "measurement_unavailable", retryable: true } };
         }
         if (delivery === "uncertain") {
           console.warn("[reservation] measurement outcome uncertain; reconcile before retry");

@@ -110,6 +110,11 @@ export const FIELD_LEAD_ID = "Lead ID";
 export const FIELD_META_EVENT_ID = "Meta Event ID";
 export const FIELD_WELCOME_EMAIL = "Welcome email";
 /**
+ * Rich text. The Resend id of the welcome scheduled for this row.
+ * Absent on rows scheduled before the column existed. Never backfilled.
+ */
+export const FIELD_WELCOME_EMAIL_ID = "Welcome email id";
+/**
  * The one confirmation reminder (rich_text). NOT yet provisioned: it has to be
  * added to the live database by hand. Until it exists, Notion rejects every
  * query and write that names it, and the reminder job sends nothing at all.
@@ -255,6 +260,11 @@ export type LeadRecord = {
   verifiedAt?: string;
   /** Set once the welcome mail has been accepted by the provider. */
   welcomeAt?: string;
+  /**
+   * Raw `Welcome email id` cell. The owned Resend id and its cancel state.
+   * Absent when the welcome predates the column or the id was not stored.
+   */
+  welcomeSchedule?: string;
   /**
    * Raw `Launch mail` / `Reservation mail` cells, read only for their opt-out
    * markers (`unsubscribed …`, written by /unsubscribe). Absent when empty.
@@ -466,6 +476,8 @@ export type MarkSentInput = {
 /** When the welcome mail was handed to the provider, not when it will arrive. */
 export type MarkWelcomeInput = {
   scheduledAt: string;
+  /** Resend id from the accepted scheduled send. Omitted only when the provider returned none. */
+  providerId?: string;
 };
 
 export type MarkVerifiedInput = {
@@ -487,6 +499,12 @@ export interface LeadStore {
   markSent(pageId: string, input: MarkSentInput): Promise<void>;
   markVerified(pageId: string, input: MarkVerifiedInput): Promise<void>;
   markWelcomeScheduled(pageId: string, input: MarkWelcomeInput): Promise<void>;
+  /**
+   * Writes only `Welcome email id`. Does not change the welcome date, consent,
+   * or verification. Optional so a store double that predates the column still
+   * typechecks. A missing method leaves the previous cell for a later retry.
+   */
+  recordWelcomeSchedule?(pageId: string, value: string): Promise<void>;
   /** Writes only the `Measurement consent` cell. */
   recordMeasurementState(pageId: string, state: string): Promise<void>;
   /**
