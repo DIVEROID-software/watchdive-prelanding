@@ -1,5 +1,5 @@
 import { PRESS_REF_BOOTSTRAP } from "../pressRef";
-import { applyPreviewCopy } from "./copy";
+import { applyPreviewCopy } from "./editorial";
 import { decidePreviewRequest, rewritePreviewLinks } from "./locale";
 import type { PrelaunchPreviewPage } from "./paths";
 import indexPage from "./pages/index.html?raw";
@@ -13,6 +13,9 @@ const DOCUMENTS: Record<Exclude<PrelaunchPreviewPage, "sign-in">, string> = {
   discussions: discussionsPage,
   "thank-you": thankYouPage,
 };
+
+// Cache only static templates, before adding request attribution or email.
+const templates = new Map<string, string>();
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -56,7 +59,12 @@ export function prelaunchPreviewResponse(request: Request, offerEmail?: string, 
     });
   }
   const entry = import.meta.env.DEV ? "/src/lib/prelaunchPreview/measurement.dev.ts" : "/prelaunch-preview/measurement.js";
-  let html = applyPreviewCopy(DOCUMENTS[decision.page], decision.locale, decision.page);
+  const key = `${decision.page}/${decision.locale}`;
+  let html = templates.get(key);
+  if (html === undefined) {
+    html = applyPreviewCopy(DOCUMENTS[decision.page], decision.locale, decision.page);
+    templates.set(key, html);
+  }
   html = rewritePreviewLinks(html, decision.url, decision.locale);
   if (decision.page === "reservation" && offerEmail) {
     const escaped = offerEmail.replaceAll("&", "&amp;").replaceAll('"', "&quot;")

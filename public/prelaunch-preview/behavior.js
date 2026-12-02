@@ -61,10 +61,6 @@
     return COPY[pageLocale()];
   }
 
-  function labelOf(node) {
-    return (node.textContent || "").replace(/\s+/g, " ").trim();
-  }
-
   function go(path, offerEmail, emailMarketingConsent) {
     var pathHash = "";
     var hashAt = path.indexOf("#");
@@ -344,7 +340,7 @@
     if (!track) return;
     var slides = Array.prototype.slice.call(track.children);
     if (slides.length < 3) return;
-    var buttons = Array.prototype.slice.call(document.querySelectorAll("button[aria-label^='View image']"));
+    var buttons = Array.prototype.slice.call(document.querySelectorAll("button[data-wd-image]"));
     var thumbs = buttons.filter(function (button) {
       return button.className.indexOf("h-14") !== -1;
     });
@@ -374,7 +370,7 @@
       });
       track.style.transform = "translateX(calc(-33.333333% + 0px))";
       buttons.forEach(function (button) {
-        var number = Number((button.getAttribute("aria-label") || "").replace(/\D/g, ""));
+        var number = Number(button.dataset.wdImage);
         var active = number === index + 1;
         button.setAttribute("aria-current", active ? "true" : "false");
         if (button.className.indexOf("rounded-full") !== -1) {
@@ -389,7 +385,7 @@
 
     dots.concat(thumbs).forEach(function (button) {
       button.addEventListener("click", function () {
-        var number = Number((button.getAttribute("aria-label") || "").replace(/\D/g, ""));
+        var number = Number(button.dataset.wdImage);
         if (number) show(number - 1);
       });
     });
@@ -474,14 +470,11 @@
   }
 
   function setupReplies() {
-    document.querySelectorAll("button").forEach(function (button) {
-      var text = labelOf(button);
-      if (text === "Let Us Know") {
-        button.addEventListener("click", function (event) {
-          event.preventDefault();
-          go(BASE + "/discussions#ask");
-        });
-      }
+    document.querySelectorAll("[data-wd-discussion-cta]").forEach(function (button) {
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        go(BASE + "/discussions#ask");
+      });
     });
   }
 

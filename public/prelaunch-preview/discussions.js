@@ -1,5 +1,7 @@
 (() => {
   const form = document.getElementById("question-form");
+  const messages = JSON.parse(form.dataset.messages || "{}");
+  const message = english => messages[english] || english;
   const field = document.getElementById("public-question");
   const posts = document.getElementById("public-questions");
   const status = document.getElementById("post-status");
@@ -18,7 +20,7 @@
     const time = document.createElement("time");
     const date = new Date(Number(post.id.split("-")[0]));
     time.dateTime = date.toISOString();
-    time.textContent = date.toLocaleDateString();
+    time.textContent = date.toLocaleDateString(document.documentElement.lang);
     time.className = "block text-xs text-zinc-500";
     item.append(time, document.createTextNode(post.question));
     if (newest) posts.prepend(item);
@@ -33,11 +35,11 @@
       data.posts.forEach(post => display(post, false));
       cursor = data.next;
       more.hidden = !cursor;
-      more.textContent = "Load more questions";
-      listStatus.textContent = displayed.size ? "" : "No public questions yet.";
+      more.textContent = message("Load more questions");
+      listStatus.textContent = displayed.size ? "" : message("No public questions yet.");
     } catch {
-      listStatus.textContent = "Questions could not be loaded.";
-      more.textContent = "Try again";
+      listStatus.textContent = message("Questions could not be loaded.");
+      more.textContent = message("Try again");
       more.hidden = false;
     } finally { more.disabled = false; }
   }
@@ -47,21 +49,21 @@
     const button = form.querySelector("button");
     const question = field.value.trim();
     if (button.disabled) return;
-    if (!question) {status.textContent = "Enter your question."; field.focus(); return;}
+    if (!question) {status.textContent = message("Enter your question."); field.focus(); return;}
     if (!attempt || attempt.question !== question) attempt = {id:crypto.randomUUID(),question};
     button.disabled = true;
     field.readOnly = true;
-    status.textContent = "Posting…";
+    status.textContent = message("Posting…");
     try {
       const response = await fetch(endpoint, {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(attempt)});
-      if (response.status === 429) {status.textContent = "Please wait 30 seconds before posting another question.";return;}
+      if (response.status === 429) {status.textContent = message("Please wait 30 seconds before posting another question.");return;}
       if (!response.ok) throw Error();
       display(await response.json(), true);
       attempt = null;
       field.value = "";
       listStatus.textContent = "";
-      status.textContent = "Your question is public.";
-    } catch {status.textContent = "We could not confirm your post. Please try again.";}
+      status.textContent = message("Your question is public.");
+    } catch {status.textContent = message("We could not confirm your post. Please try again.");}
     finally {button.disabled = false; field.readOnly = false;}
   });
   load();

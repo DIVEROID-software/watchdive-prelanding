@@ -111,6 +111,13 @@ const PHRASES: readonly Phrase[] = [
     pages: ["index", "reservation", "discussions", "thank-you"],
   },
   {
+    en: "WatchDive is operated by DIVEROID LTD. Review our",
+    fr: "WatchDive est exploité par DIVEROID LTD. Consultez nos",
+    it: "WatchDive è gestito da DIVEROID LTD. Consulta le nostre",
+    es: "DIVEROID LTD gestiona WatchDive. Consulta nuestros",
+    pages: ["reservation"],
+  },
+  {
     en: "WatchDive is operated by DIVEROID LTD.",
     fr: "WatchDive est exploité par DIVEROID LTD.",
     it: "WatchDive è gestito da DIVEROID LTD.",
@@ -401,10 +408,8 @@ export function localizeKnownFeedback(
 
 /**
  * Replace the signup and offer copy for one preview document.
- * Embedded editorial frames stay English: they receive `lang="en"` and their
- * source text is not in the phrase list.
  */
-export function applyPreviewCopy(html: string, locale: PreviewLocale, page: PreviewPage): string {
+export function applySignupCopy(html: string, locale: PreviewLocale, page: PreviewPage): string {
   let next = html.replace("<html lang=\"en\"", `<html lang="${locale}" data-wd-lang="${locale}"`);
   if (locale === "en") return next;
   const phrases = [...PHRASES]
@@ -414,5 +419,5 @@ export function applyPreviewCopy(html: string, locale: PreviewLocale, page: Prev
   if (page === "reservation" && FAQ[locale] !== "FAQ") {
     next = next.replace(/>(\s*)FAQ(\s*)</g, `>$1${FAQ[locale]}$2<`);
   }
-  return next.replaceAll('class="custom-code-frame', 'lang="en" class="custom-code-frame');
+  return next;
 }

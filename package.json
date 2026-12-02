@@ -25,6 +25,7 @@
     "jose": "^6.2.12",
     "libphonenumber-js": "1.13.15",
     "oauth4webapi": "^3.8.8",
+    "parse5": "7.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "sonner": "^2.0.7",
