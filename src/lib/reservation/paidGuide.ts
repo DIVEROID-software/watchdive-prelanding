@@ -86,6 +86,33 @@ const FRAME: Record<PaidGuideLocale, GuideFrame> = {
     operatorLabel: "Operatore",
     qa: "Solo un test QA. Questo non è un acquisto reale. Nessuna carta è stata addebitata.",
   },
+  ko: {
+    subject: "WatchDive 예약금을 받았습니다",
+    heading: "예약금 결제가 완료되었습니다",
+    received: `WatchDive 예약금 ${RESERVATION_FEE_USD}를 받았습니다.`,
+    next: `출시가 준비되면 이 주소로 안내합니다. 제품 가격 ${PRODUCT_PRICE_USD}는 지금 청구되지 않으며, 자동으로 청구되지도 않습니다.`,
+    pageLabel: "예약 페이지",
+    operatorLabel: "운영자",
+    qa: "QA 테스트 전용입니다. 실제 구매가 아니며, 카드 결제는 없습니다.",
+  },
+  ja: {
+    subject: "WatchDive の予約金を受領しました",
+    heading: "予約金のお支払いが完了しました",
+    received: `WatchDive の予約金 ${RESERVATION_FEE_USD} を受領しました。`,
+    next: `発売の準備ができたら、このアドレスにご連絡します。製品価格 ${PRODUCT_PRICE_USD} は今は請求されず、自動で請求されることもありません。`,
+    pageLabel: "予約ページ",
+    operatorLabel: "運営者",
+    qa: "QA テスト専用です。実際の購入ではありません。カードへの請求はありません。",
+  },
+  "zh-TW": {
+    subject: "已收到 WatchDive 預約金",
+    heading: "您的預約金已付款",
+    received: `我們已收到您的 WatchDive 預約金 ${RESERVATION_FEE_USD}。`,
+    next: `上市準備完成後，我們會寫信到這個地址。產品價格 ${PRODUCT_PRICE_USD} 現在不會收取，也不會自動扣款。`,
+    pageLabel: "預約頁面",
+    operatorLabel: "營運者",
+    qa: "僅供 QA 測試。這不是實際購買。沒有任何卡片被扣款。",
+  },
 };
 
 export type RenderedPaidGuide = { subject: string; html: string; text: string };

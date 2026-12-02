@@ -33,6 +33,9 @@ const QA_BANNER: Record<PaidGuideLocale, string> = {
   fr: "Test QA uniquement. Ceci n’est pas un achat réel. Aucune carte n’a été débitée.",
   es: "Solo una prueba de QA. Esto no es una compra real. No se cargó ninguna tarjeta.",
   it: "Solo un test QA. Questo non è un acquisto reale. Nessuna carta è stata addebitata.",
+  ko: "QA 테스트 전용입니다. 실제 구매가 아니며, 카드 결제는 없습니다.",
+  ja: "QA テスト専用です。実際の購入ではありません。カードへの請求はありません。",
+  "zh-TW": "僅供 QA 測試。這不是實際購買。沒有任何卡片被扣款。",
 };
 
 const FLOWS: { locale: PaidGuideLocale; direct: boolean; sessionId: string }[] = [
@@ -40,7 +43,15 @@ const FLOWS: { locale: PaidGuideLocale; direct: boolean; sessionId: string }[] =
   { locale: "fr", direct: false, sessionId: "cs_test_wdpaidguidefr" },
   { locale: "it", direct: true, sessionId: "cs_test_wdpaidguideit" },
   { locale: "es", direct: true, sessionId: "cs_test_wdpaidguidees" },
+  { locale: "ko", direct: false, sessionId: "cs_test_wdpaidguideko" },
+  { locale: "ja", direct: true, sessionId: "cs_test_wdpaidguideja" },
+  { locale: "zh-TW", direct: false, sessionId: "cs_test_wdpaidguidezhtw" },
 ];
+
+/** Stripe object ids stay alphanumeric. zh-TW is the canonical mail locale. */
+function stripeSlug(locale: PaidGuideLocale): string {
+  return locale === "zh-TW" ? "zhtw" : locale;
+}
 
 type Outcome = { locale: PaidGuideLocale; flow: "invite" | "direct"; outcome: string; resendId: string };
 
@@ -79,9 +90,10 @@ function fixtureStripe(input: {
     metadata.entry_flow = DIRECT_FLOW;
     metadata.browser_proof = directHash("watchdive-paid-guide-qa-browser");
   }
-  const customerId = `cus_test_wdpaidguide${input.locale}`;
-  const intentId = `pi_test_wdpaidguide${input.locale}`;
-  const chargeId = `ch_test_wdpaidguide${input.locale}`;
+  const slug = stripeSlug(input.locale);
+  const customerId = `cus_test_wdpaidguide${slug}`;
+  const intentId = `pi_test_wdpaidguide${slug}`;
+  const chargeId = `ch_test_wdpaidguide${slug}`;
   const session: StripeCheckoutSession = {
     id: input.sessionId,
     url: null,
@@ -201,7 +213,7 @@ function resendFetch(dryRun: boolean, seen: Set<string>, last: { id: string }): 
     const blob = `${payload.subject}\n${payload.text ?? ""}\n${payload.html ?? ""}`;
     if (/invite=|whsec_|sk_/.test(blob)) throw new Error("QA body refused");
     const key = new Headers(init?.headers).get("idempotency-key") ?? "";
-    if (!/^watchdive-paid-guide-qa-20261202-(en|fr|it|es)$/.test(key)) {
+    if (!/^watchdive-paid-guide-qa-20261202-(en|fr|it|es|ko|ja|zh-TW)$/.test(key)) {
       throw new Error("QA idempotency key refused");
     }
     if (seen.has(key)) throw new Error("QA locale already sent in this run");
@@ -230,7 +242,7 @@ async function sendOne(
   const seen = new Set<string>();
   const last = { id: "" };
   const payload = JSON.stringify({
-    id: `evt_paid_guide_qa_${flow.locale}`,
+    id: `evt_paid_guide_qa_${stripeSlug(flow.locale)}`,
     type: "checkout.session.completed",
     livemode: false,
     data: { object: { id: flow.sessionId } },

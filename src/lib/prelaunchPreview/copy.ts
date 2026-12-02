@@ -1,3 +1,4 @@
+import { eastAsianForms, isEastAsianLocale } from "./translations/eastAsia.ts";
 import type { PreviewLocale } from "./locale.ts";
 
 export type PreviewFeedbackKey =
@@ -330,6 +331,9 @@ const PHRASES: readonly Phrase[] = [
 ];
 
 const FAQ: Record<PreviewLocale, string> = {
+  "ko": eastAsianForms["ko"].labels.faq,
+  "ja": eastAsianForms["ja"].labels.faq,
+  "zh-TW": eastAsianForms["zh-TW"].labels.faq,
   en: "FAQ",
   fr: "FAQ",
   it: "Domande frequenti",
@@ -337,6 +341,9 @@ const FAQ: Record<PreviewLocale, string> = {
 };
 
 const FEEDBACK: Record<PreviewLocale, Record<PreviewFeedbackKey, string>> = {
+  "ko": eastAsianForms["ko"].feedback,
+  "ja": eastAsianForms["ja"].feedback,
+  "zh-TW": eastAsianForms["zh-TW"].feedback,
   en: {
     error: "Something went wrong. Please try again.",
     invalidEmail: "Enter a valid email address.",
@@ -381,6 +388,9 @@ const FEEDBACK: Record<PreviewLocale, Record<PreviewFeedbackKey, string>> = {
 
 /** Same footer label as the localized cookie bar. */
 const COOKIE_SETTINGS: Record<PreviewLocale, string> = {
+  "ko": eastAsianForms["ko"].labels.cookieSettings,
+  "ja": eastAsianForms["ja"].labels.cookieSettings,
+  "zh-TW": eastAsianForms["zh-TW"].labels.cookieSettings,
   en: "Cookie settings",
   fr: "Cookies",
   it: "Impostazioni cookie",
@@ -412,10 +422,18 @@ export function localizeKnownFeedback(
 export function applySignupCopy(html: string, locale: PreviewLocale, page: PreviewPage): string {
   let next = html.replace("<html lang=\"en\"", `<html lang="${locale}" data-wd-lang="${locale}"`);
   if (locale === "en") return next;
+  const translationFor = (phrase: Phrase): string => {
+    if (!isEastAsianLocale(locale)) return phrase[locale];
+    const translations: Readonly<Record<string, string>> = eastAsianForms[locale].signupPhrases;
+    return translations[phrase.en];
+  };
   const phrases = [...PHRASES]
-    .filter((phrase) => phrase.pages.includes(page) && phrase[locale] !== phrase.en)
+    .filter((phrase) => phrase.pages.includes(page))
     .sort((left, right) => right.en.length - left.en.length);
-  for (const phrase of phrases) next = next.replaceAll(phrase.en, phrase[locale]);
+  for (const phrase of phrases) {
+    const translated = translationFor(phrase);
+    if (translated && translated !== phrase.en) next = next.replaceAll(phrase.en, () => translated);
+  }
   if (page === "reservation" && FAQ[locale] !== "FAQ") {
     next = next.replace(/>(\s*)FAQ(\s*)</g, `>$1${FAQ[locale]}$2<`);
   }

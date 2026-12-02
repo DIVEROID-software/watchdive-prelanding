@@ -1,7 +1,7 @@
 import { withoutClickIds } from "../attribution.ts";
 import { z } from "zod";
 import { localizeKnownFeedback, previewFeedback } from "./copy.ts";
-import { resolveSignupLocale, type PreviewLocale } from "./locale.ts";
+import { PREVIEW_LOCALES, previewLocaleFromUnknown, resolveSignupLocale, type PreviewLocale } from "./locale.ts";
 
 /** Same public sentences as the marketing signup. Pending text comes from the service. */
 export const PREVIEW_SIGNUP_ERROR = previewFeedback("en", "error");
@@ -41,8 +41,8 @@ const BODY = z
     placement: z.enum(["hero", "offer"]),
     honeypot: z.string().max(200).optional(),
     locale: z.preprocess(
-      (value) => (value === "en" || value === "fr" || value === "it" || value === "es" ? value : undefined),
-      z.enum(["en", "fr", "it", "es"]).optional(),
+      (value) => previewLocaleFromUnknown(value) ?? undefined,
+      z.enum(PREVIEW_LOCALES).optional(),
     ),
     attribution: z.unknown().optional(),
   })

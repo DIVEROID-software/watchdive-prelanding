@@ -1,4 +1,8 @@
 import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5";
+import ko from "./translations/ko.ts";
+import ja from "./translations/ja.ts";
+import zhTW from "./translations/zh-TW.ts";
+import { eastAsianForms, isEastAsianLocale } from "./translations/eastAsia.ts";
 import fr from "./translations/fr.ts";
 import it from "./translations/it.ts";
 import es from "./translations/es.ts";
@@ -8,7 +12,7 @@ import type { PrelaunchPreviewPage } from "./paths.ts";
 
 type Language = Exclude<PreviewLocale, "en">;
 type Element = DefaultTreeAdapterTypes.Element;
-const dictionaries: Record<Language, Record<string, string>> = { fr, it, es };
+const dictionaries: Record<Language, Record<string, string>> = { fr, it, es, ko, ja, "zh-TW": zhTW };
 const translatedAttributes = new Set(["alt", "title", "aria-label", "placeholder"]);
 const boardMessages = [
   "Load more questions", "No public questions yet.", "Questions could not be loaded.", "Try again",
@@ -32,11 +36,17 @@ function setAttribute(node: Element, name: string, value: string) {
 
 // The original battery illustration has an English badge baked into the photograph.
 const batteryCaption = {
+  "ko": eastAsianForms["ko"].labels.batteryCaption,
+  "ja": eastAsianForms["ja"].labels.batteryCaption,
+  "zh-TW": eastAsianForms["zh-TW"].labels.batteryCaption,
   fr: "Autonomie testée par le fabricant · 1 000 plongées",
   it: "Autonomia verificata dal produttore · 1.000 immersioni",
   es: "Autonomía probada por el fabricante · 1.000 inmersiones",
 };
 const batteryAlt = {
+  "ko": eastAsianForms["ko"].labels.batteryAlt,
+  "ja": eastAsianForms["ja"].labels.batteryAlt,
+  "zh-TW": eastAsianForms["zh-TW"].labels.batteryAlt,
   fr: "Boîtier WatchDive noir", it: "Custodia WatchDive nera", es: "Carcasa WatchDive negra",
 };
 
@@ -93,6 +103,10 @@ export function applyPreviewCopy(html: string, locale: PreviewLocale, page: Excl
     .replace(">Let Us Know</button>", " data-wd-discussion-cta>Let Us Know</button>");
   if (locale === "en") return base;
   const document = parse(base);
+  if (isEastAsianLocale(locale)) {
+    const root = document.childNodes.find(node => "tagName" in node && node.tagName === "html");
+    if (root && "tagName" in root) setAttribute(root, "data-wd-ui", JSON.stringify(eastAsianForms[locale].browserCopy));
+  }
   localizeTree(document, locale);
   return serialize(document);
 }
