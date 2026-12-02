@@ -22,7 +22,7 @@ export default {
   "Safety stop alerts": "安全停止アラート",
   "Ascent rate alerts": "浮上速度アラート",
   "Deep stop alerts": "ディープストップアラート",
-  "Dive Tech": "ダイブテック",
+  "Dive Tech": "ダイビング機能",
   "Digital compass": "デジタルコンパス",
   "Nitrox (EANx) support": "ナイトロックス（EANx）対応",
   "Compass heading marker": "コンパスの方位マーカー",
@@ -33,7 +33,7 @@ export default {
   "Everything your dive needs": "潜水に必要なもの",
   "Slide 1: Data": "スライド1：データ",
   "Slide 2: Safety": "スライド2：安全",
-  "Slide 3: Dive Tech": "スライド3：ダイブテック",
+  "Slide 3: Dive Tech": "スライド3：ダイビング機能",
   "Slide 4: Modes": "スライド4：モード",
   "Diver checking the WatchDive screen underwater": "水中でWatchDiveの画面を確認するダイバー",
   "Diver resting on a surface buoy wearing WatchDive": "WatchDiveをつけて、水面のブイで休むダイバー",
@@ -120,7 +120,7 @@ export default {
   "WatchDive housing mounted among scuba tanks and regulators": "スキューバタンクとレギュレーターのあいだに取り付けたWatchDiveハウジング",
   "Underwater coral reef with a freediver": "サンゴ礁と、水中のフリーダイバー",
   "See Exactly Where Your Dive Photos Happened": "ダイブ写真が撮られた場所を、そのまま見る。",
-  "Import your GoPro or Insta360 photos and videos into the DIVEROID app, and Photo–Depth Sync matches them with your dive log using their capture time.": "GoProやInsta360の写真と動画をDIVEROIDアプリに読み込むと、Photo–Depth Syncが撮影時刻をもとにダイブログと照合します。",
+  "Import your GoPro or Insta360 photos and videos into the DIVEROID app, and Photo–Depth Sync matches them with your dive log using their capture time.": "GoProやInsta360で撮影した写真や動画をDIVEROIDアプリに取り込むと、写真と水深の同期機能が撮影時刻をもとにダイブログと照合します。",
   "You can see the estimated depth and location connected to each moment, making it easier to relive your dive with the context behind every shot.": "それぞれの瞬間について、推定された水深と位置がわかり、一枚ごとの背景とともにダイブを振り返りやすくなります。",
   "See exactly where your dive photos happened": "ダイブ写真が撮られた場所を、そのまま見る",
   "Made for Apple and Galaxy Watches": "Apple WatchとGalaxy Watchのために",
@@ -205,7 +205,7 @@ export default {
   "2 years for covered product defects": "対象となる製品の不具合について2年",
   "Discussions": "ディスカッション",
   "WatchDive: Turn Your Smartwatch Into a Dive Computer": "WatchDive：いつものスマートウォッチをダイブコンピューターに",
-  "Turn the smartwatch you already wear into a capable dive computer. WatchDive combines a waterproof sensor housing with the DIVEROID app, giving you essential dive computer functions without buying a separate device. Live depth | NDL | decompression guidance | compass | dive logging.": "今つけているスマートウォッチを、使えるダイブコンピューターに。WatchDiveは防水のセンサーハウジングとDIVEROIDアプリを組み合わせ、別の機器を買わずにダイブコンピューターの基本機能を使えるようにします。リアルタイムの水深、無減圧時間、減圧の案内、コンパス、ダイブログ。",
+  "Turn the smartwatch you already wear into a capable dive computer. WatchDive combines a waterproof sensor housing with the DIVEROID app, giving you essential dive computer functions without buying a separate device. Live depth | NDL | decompression guidance | compass | dive logging.": "いつものスマートウォッチがダイブコンピューターに。WatchDiveの防水センサーハウジングとDIVEROIDアプリを組み合わせれば、専用機を買い足さずに、水深や無減圧時間の確認、減圧ガイド、コンパス、ダイブログなどの基本機能を利用できます。",
   "Overview": "概要",
   "Ask a question": "質問する",
   "FAQ": "よくある質問",
@@ -266,5 +266,5 @@ export default {
   "View image 5": "画像5を見る",
   "View image 6": "画像6を見る",
   "WatchDive: Turn Your Smartwatch Into a Dive Computer | DIVEROID LTD": "WatchDive：いつものスマートウォッチをダイブコンピューターに | DIVEROID LTD",
-  "Discover and back the next great products.": "次の注目製品を見つけて、支援する。"
+  "Discover and back the next great products.": "WatchDiveの製品情報と発売予定をご覧ください。"
 };

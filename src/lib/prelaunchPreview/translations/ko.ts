@@ -44,11 +44,11 @@ export default {
   "Proven Dive Technology Behind Every Dive": "모든 다이빙의 바탕이 되는 검증된 다이빙 기술",
   "WatchDive is built around the Bühlmann ZHL-16C decompression algorithm with Gradient Factor.": "WatchDive는 그라디언트 팩터를 쓰는 Bühlmann ZHL-16C 감압 알고리즘을 중심으로 만들어졌습니다.",
   "Live depth data is sent directly to your watch, where the dive calculations are processed in real time, without relying on your phone or the cloud.": "수심 데이터는 워치로 바로 전달되고, 다이빙 계산은 워치에서 실시간으로 처리됩니다. 휴대전화나 클라우드에 기대지 않습니다.",
-  "Its depth readings and NDL output have also been validated against dedicated dive computers.": "수심 측정값과 NDL 산출도 전용 다이브 컴퓨터와 비교해 검증했습니다.",
+  "Its depth readings and NDL output have also been validated against dedicated dive computers.": "수심 측정값과 무감압 한계 시간(NDL) 계산 결과를 전용 다이브 컴퓨터와 비교해 검증했습니다.",
   "Gradient Factor": "그라디언트 팩터",
   "depth accuracy": "수심 정밀도",
-  "Depth sampled every": "수심 측정 간격",
-  "5 seconds": "5초",
+  "Depth sampled every": "수심 측정 주기:",
+  "5 seconds": "5초마다",
   "Processing runs": "처리는",
   "directly on the watch": "워치에서 직접 실행",
   "Validated": "검증된",
@@ -266,5 +266,5 @@ export default {
   "View image 5": "이미지 5 보기",
   "View image 6": "이미지 6 보기",
   "WatchDive: Turn Your Smartwatch Into a Dive Computer | DIVEROID LTD": "WatchDive: 쓰던 스마트워치를 다이브 컴퓨터로 | DIVEROID LTD",
-  "Discover and back the next great products.": "다음에 나올 제품을 발견하고 후원하세요."
+  "Discover and back the next great products.": "WatchDive 제품과 출시 소식을 확인하세요."
 };
