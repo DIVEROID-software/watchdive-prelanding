@@ -52,9 +52,12 @@
     },
   };
 
+  var documentLang = document.documentElement.getAttribute("data-wd-lang") || document.documentElement.lang || "en";
+  var documentCopy = document.documentElement.getAttribute("data-wd-ui");
+  if (documentCopy) COPY[documentLang] = JSON.parse(documentCopy);
+
   function pageLocale() {
-    var lang = (document.documentElement.getAttribute("data-wd-lang") || document.documentElement.lang || "en").toLowerCase();
-    return COPY[lang] ? lang : "en";
+    return Object.prototype.hasOwnProperty.call(COPY, documentLang) ? documentLang : "en";
   }
 
   function ui() {
@@ -455,7 +458,7 @@
       '<div style="margin:auto;width:min(640px,100%);padding:32px 20px 48px">' +
       '<h2 id="wd-survey-title" style="font-size:22px;font-weight:500">' + survey.surveyTitle + '</h2>' +
       '<p style="margin-top:28px;color:#3f3f46;font-size:16px">' + survey.surveyBody + '</p>' +
-      '<a data-wd-survey-ok href="' + OFFICIAL_SURVEY + '" style="display:inline-block;margin-top:22px;border-radius:6px;background:#12b981;color:#fff;padding:8px 16px;font-weight:600;text-decoration:none">OK</a>' +
+      '<a data-wd-survey-ok href="' + OFFICIAL_SURVEY + '" style="display:inline-block;margin-top:22px;border-radius:6px;background:#12b981;color:#fff;padding:8px 16px;font-weight:600;text-decoration:none">' + (survey.surveyLink || "OK") + '</a>' +
       "</div></div>";
     document.body.appendChild(wrap);
     function closeSurvey() {

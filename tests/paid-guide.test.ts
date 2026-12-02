@@ -16,8 +16,11 @@ import {
   contractMetadata,
   reservationEmailHash,
   reservationIdempotencyKey,
+  reservationSessionParams,
   startReservationCheckout,
 } from "../src/lib/reservation/checkout.ts";
+import { createDirectNonce, readDirectNonce } from "../src/lib/reservation/directNonce.ts";
+import { setHostedCheckoutLocale } from "../src/lib/reservation/hostedLocale.ts";
 import { reservationCanonicalEmail } from "../src/lib/reservation/emailIdentity.ts";
 import {
   deliverPaidReservationGuide,
@@ -33,6 +36,7 @@ import {
   META_PAID_GUIDE_CLAIMED_AT,
   META_PAID_GUIDE_ORIGIN,
   META_PAID_GUIDE_SENT,
+  PAID_GUIDE_LOCALES,
   PAID_GUIDE_ORIGIN,
   paidGuideLocaleOf,
   parsePaidGuideLocale,
@@ -90,11 +94,20 @@ function assertClean(value: string): void {
   assert.equal(value.includes(PAID_GUIDE_QA_INBOX), false);
 }
 
-test("paid guide copy is the approved fee, in four locales, with the official logo", () => {
+test("paid guide copy is the approved fee, in every shipped locale, with the official logo", () => {
   assert.equal(parsePaidGuideLocale("fr"), "fr");
+  assert.equal(parsePaidGuideLocale("ko"), "ko");
+  assert.equal(parsePaidGuideLocale("ja"), "ja");
+  assert.equal(parsePaidGuideLocale("zh-TW"), "zh-TW");
+  assert.equal(parsePaidGuideLocale("zh-tw"), null);
+  assert.equal(parsePaidGuideLocale("zh-CN"), null);
+  assert.equal(parsePaidGuideLocale("zh"), null);
+  assert.equal(parsePaidGuideLocale("zh-HK"), null);
   assert.equal(parsePaidGuideLocale("es-MX"), null);
-  assert.equal(parsePaidGuideLocale("ko"), null);
   assert.equal(paidGuideLocaleOf({ [META_MAIL_LOCALE]: "it" }), "it");
+  assert.equal(paidGuideLocaleOf({ [META_MAIL_LOCALE]: "zh-TW" }), "zh-TW");
+  assert.equal(paidGuideLocaleOf({ [META_MAIL_LOCALE]: "zh-CN" }), "en");
+  assert.equal(paidGuideLocaleOf({ [META_MAIL_LOCALE]: "zh" }), "en");
   assert.equal(paidGuideLocaleOf({ [META_MAIL_LOCALE]: "de" }), "en");
   assert.equal(paidGuideLocaleOf(undefined), "en");
   assert.equal(publicHttpsOrigin("https://watchdive.diveroid.com/reservation"), ORIGIN);
@@ -103,7 +116,7 @@ test("paid guide copy is the approved fee, in four locales, with the official lo
 
   const goal =
     "Our goal is to make WatchDive the world's most affordable dive computer solution. You use a compatible smartwatch you already own, the DIVEROID sensor housing, and the WatchDive app. The reservation fee does not include a smartwatch.";
-  for (const locale of ["en", "fr", "it", "es"] as const) {
+  for (const locale of PAID_GUIDE_LOCALES) {
     const first = renderPaidGuide({ locale, origin: ORIGIN });
     const again = renderPaidGuide({ locale, origin: ORIGIN });
     assert.deepEqual(first, again);
@@ -131,6 +144,7 @@ test("paid guide copy is the approved fee, in four locales, with the official lo
     assert.equal(first.html.includes(new URL(privacyPath(locale as Locale), ORIGIN).toString()), true);
     assert.equal(first.html.includes(new URL(termsPath(locale as Locale), ORIGIN).toString()), true);
     assert.equal(/affordable|abordable|asequible|accessibile/i.test(combined), false);
+    assert.equal(/₩|¥|円|NT\$|\bKRW\b|\bJPY\b|\bTWD\b|新台幣/.test(combined), false);
     if (locale === "en") {
       assert.equal(first.text.includes(goal), false);
       assert.equal(first.html.includes(goal), false);
@@ -141,6 +155,25 @@ test("paid guide copy is the approved fee, in four locales, with the official lo
     if (locale === "fr") assert.equal(first.text.includes("Exploitant: DIVEROID LTD"), true);
     if (locale === "es") assert.equal(first.text.includes("Operador: DIVEROID LTD"), true);
     if (locale === "it") assert.equal(first.text.includes("Operatore: DIVEROID LTD"), true);
+    if (locale === "ko") {
+      assert.equal(first.subject, "WatchDive 예약금을 받았습니다");
+      assert.equal(first.text.includes("운영자: DIVEROID LTD"), true);
+      assert.equal(first.text.includes("출시를 취소하는 경우에만 환불됩니다"), true);
+    }
+    if (locale === "ja") {
+      assert.equal(first.subject, "WatchDive の予約金を受領しました");
+      assert.equal(first.text.includes("運営者: DIVEROID LTD"), true);
+      assert.equal(first.text.includes("発売を中止した場合だけです"), true);
+    }
+    if (locale === "zh-TW") {
+      assert.equal(first.subject, "已收到 WatchDive 預約金");
+      assert.equal(first.text.includes("營運者: DIVEROID LTD"), true);
+      assert.equal(first.text.includes("僅在我們取消上市時退還"), true);
+      assert.equal(first.text.includes("预约"), false);
+      assert.equal(first.text.includes("价格"), false);
+      assert.equal(first.html.includes("预约"), false);
+      assert.equal(first.text.includes(`${ORIGIN}/reservation?lang=zh-TW`), true);
+    }
   }
 
   const qa = renderPaidGuide({ locale: "en", origin: null, qa: true });
@@ -164,6 +197,14 @@ test("paid guide copy is the approved fee, in four locales, with the official lo
     true,
   );
   assert.equal(/obiettivo|abordable|asequible|accessibile/i.test(italian.text), false);
+  const korean = renderPaidGuide({ locale: "ko", origin: null, qa: true });
+  assert.equal(korean.subject, "[QA] WatchDive 예약금을 받았습니다");
+  assert.equal(korean.text.includes("QA 테스트 전용입니다. 실제 구매가 아니며, 카드 결제는 없습니다."), true);
+  const japanese = renderPaidGuide({ locale: "ja", origin: null, qa: true });
+  assert.equal(japanese.text.includes("QA テスト専用です。実際の購入ではありません。カードへの請求はありません。"), true);
+  const traditional = renderPaidGuide({ locale: "zh-TW", origin: null, qa: true });
+  assert.equal(traditional.text.includes("僅供 QA 測試。這不是實際購買。沒有任何卡片被扣款。"), true);
+  assert.equal(traditional.html.includes('lang="zh-TW"'), true);
 });
 
 test("only a clean USD 3 payment is a success mail", () => {
@@ -191,7 +232,7 @@ test("only a clean USD 3 payment is a success mail", () => {
   }
 });
 
-test("the page posts en/fr/it/es and omits every other locale", async () => {
+test("the page posts shipped locales and omits simplified Chinese and every other tag", async () => {
   const token = issueReservationInvite({
     leadId: LEAD,
     email: "diver@example.com",
@@ -208,8 +249,12 @@ test("the page posts en/fr/it/es and omits every other locale", async () => {
       status: 200,
     });
   };
-  assert.equal((await requestReservationCheckout(token, bridge, "fr")).ok, true);
-  assert.equal((await requestReservationCheckout(token, bridge, "ko")).ok, true);
+  for (const locale of ["fr", "ko", "ja", "zh-TW"] as const) {
+    assert.equal((await requestReservationCheckout(token, bridge, locale)).ok, true);
+  }
+  for (const locale of ["zh-CN", "zh", "zh-HK", "de"]) {
+    assert.equal((await requestReservationCheckout(token, bridge, locale)).ok, true);
+  }
   assert.equal((await requestReservationCheckout(token, bridge)).ok, true);
   assert.deepEqual(seen[0], {
     inviteToken: token,
@@ -218,14 +263,62 @@ test("the page posts en/fr/it/es and omits every other locale", async () => {
     measurementConsent: false,
     locale: "fr",
   });
-  assert.equal("locale" in (seen[1] as object), false);
-  assert.equal("locale" in (seen[2] as object), false);
+  assert.equal((seen[1] as { locale?: string }).locale, "ko");
+  assert.equal((seen[2] as { locale?: string }).locale, "ja");
+  assert.equal((seen[3] as { locale?: string }).locale, "zh-TW");
+  for (const body of seen.slice(4)) assert.equal("locale" in (body as object), false);
   const client = readFileSync(new URL("../src/components/reservation/client.ts", import.meta.url), "utf8");
   assert.equal(/email|amount|sms|phone/i.test(client), false);
   const page = readFileSync(new URL("../src/components/reservation/ReservationPage.tsx", import.meta.url), "utf8");
   assert.equal(page.includes("requestReservationCheckout(inviteToken, fetch, view.locale)"), true);
   const direct = readFileSync(new URL("../src/components/reservation/DirectCheckout.tsx", import.meta.url), "utf8");
   assert.equal(direct.includes("locale"), true);
+});
+
+test("hosted Stripe tags stay canonical, in USD, and old direct nonces stay locale-free", () => {
+  const bytes = new Uint8Array(32).fill(0xab);
+  for (const locale of ["ko", "ja", "zh-TW"] as const) {
+    const params = reservationSessionParams({
+      origin: ORIGIN,
+      customerId: "cus_test_eastasia",
+      emailSha256: "ab".repeat(32),
+    });
+    setHostedCheckoutLocale(params, locale);
+    assert.equal(params.locale, locale);
+    assert.equal(params.locale === "zh" || params.locale === "zh-HK" || params.locale === "zh-CN", false);
+    assert.equal(params["line_items[0][price_data][currency]"], "usd");
+    assert.equal(params["line_items[0][price_data][unit_amount]"], "300");
+    const description = params["line_items[0][price_data][product_data][description]"] ?? "";
+    assert.match(description, /3 USD/);
+    assert.match(description, /149 USD/);
+    assert.doesNotMatch(description, /₩|¥|円|NT\$|KRW|JPY|TWD|预约|价格/);
+    const nonce = createDirectNonce(locale, bytes);
+    assert.equal(readDirectNonce(nonce)?.locale, locale);
+    assert.equal(readDirectNonce(nonce)?.value, nonce);
+  }
+  const traditional = reservationSessionParams({
+    origin: ORIGIN,
+    customerId: "cus_test_eastasia",
+    emailSha256: "ab".repeat(32),
+  });
+  setHostedCheckoutLocale(traditional, "zh-TW");
+  const description = traditional["line_items[0][price_data][product_data][description]"] ?? "";
+  assert.match(description, /預約/);
+  assert.match(description, /退還/);
+  assert.equal(description.includes("预约"), false);
+
+  const legacy = "cd".repeat(32);
+  assert.equal(readDirectNonce(legacy)?.locale, null);
+  assert.equal(readDirectNonce(`v2:it:${legacy}`)?.locale, "it");
+  assert.equal(readDirectNonce(`v2:fr:${legacy}`)?.locale, "fr");
+  assert.equal(createDirectNonce("zh-CN", bytes).includes("v2:"), false);
+  assert.equal(createDirectNonce("zh", bytes).includes("v2:"), false);
+  assert.equal(createDirectNonce("zh-HK", bytes).includes("v2:"), false);
+  assert.equal(readDirectNonce(`v2:zh-TW:${legacy}`)?.locale, "zh-TW");
+  assert.equal(readDirectNonce(`v2:zh-tw:${legacy}`), null);
+  assert.equal(readDirectNonce(`v2:zh-CN:${legacy}`), null);
+  assert.equal(readDirectNonce(`v2:zh-HK:${legacy}`), null);
+  assert.equal(readDirectNonce(`v2:zh:${legacy}`), null);
 });
 
 function inviteStore(options?: { legacyConflict?: boolean }) {
@@ -458,6 +551,67 @@ test("an idempotency conflict reuses the original hosted language", async () => 
   assert.equal(conflicted.updates.some((update) => Object.hasOwn(update.metadata, "locale")), false);
   assert.equal(conflicted.updates[0]?.id, "cs_test_invitelegacy");
   assert.equal(conflicted.updates[0]?.metadata[META_MAIL_LOCALE], "fr");
+});
+
+test("a new zh-TW invite uses Stripe zh-TW and an open session keeps its first body", async () => {
+  const token = issueReservationInvite({
+    leadId: LEAD,
+    email: "diver@example.com",
+    emailVerified: true,
+    expiresAtMs: NOW + 86_400_000,
+    secret: SECRET,
+    nowMs: NOW,
+    jti: "paidguidejti000004",
+  });
+  const config: EnabledReservationConfig = {
+    secretKey: "sk_test_paid_guide_fixture",
+    webhookSecret: WEBHOOK_SECRET,
+    tokenSecret: SECRET,
+    origin: ORIGIN,
+    livemode: false,
+    mode: "test",
+  };
+  const opened = inviteStore();
+  const decision = await startReservationCheckout({
+    inviteToken: token,
+    config,
+    stripe: opened.stripe,
+    nowMs: NOW,
+    mailLocale: "zh-TW",
+  });
+  assert.equal(decision.kind, "url");
+  assert.equal(opened.created.length, 1);
+  assert.equal(
+    opened.created[0]?.key,
+    reservationIdempotencyKey(reservationEmailHash("diver@example.com"), 1),
+  );
+  assert.equal(opened.created[0]?.params.locale, "zh-TW");
+  assert.equal(opened.created[0]?.params["line_items[0][price_data][currency]"], "usd");
+  assert.equal(opened.created[0]?.params["line_items[0][price_data][unit_amount]"], "300");
+  assert.equal(
+    opened.created[0]?.params["line_items[0][price_data][product_data][name]"],
+    "WatchDive 預約金",
+  );
+  assert.match(
+    opened.created[0]?.params["line_items[0][price_data][product_data][description]"] ?? "",
+    /退還/,
+  );
+  assert.equal(
+    (opened.created[0]?.params["line_items[0][price_data][product_data][description]"] ?? "").includes("预约"),
+    false,
+  );
+  assert.equal(opened.created[0]?.params.success_url?.includes("lang="), false);
+  const again = await startReservationCheckout({
+    inviteToken: token,
+    config,
+    stripe: opened.stripe,
+    nowMs: NOW,
+    mailLocale: "ko",
+  });
+  assert.equal(again.kind, "url");
+  assert.equal(opened.created.length, 1);
+  assert.equal(opened.created[0]?.params.locale, "zh-TW");
+  assert.equal(opened.updates.at(-1)?.metadata[META_MAIL_LOCALE], "zh-TW");
 });
 
 test("direct checkout stamps the page locale and does not put it in the create body", async () => {
@@ -947,6 +1101,57 @@ test("a direct Checkout payment uses the stamped locale", async () => {
   assert.equal(world.hits[0]?.body.subject, "Reserva de WatchDive recibida");
   assert.equal(String(world.hits[0]?.body.html).includes('lang="es"'), true);
   assert.deepEqual(world.hits[0]?.body.to, [EMAIL]);
+});
+
+test("ko, ja, and zh-TW receipts follow stamped metadata and keep the payment key", async () => {
+  const expected = {
+    ko: "WatchDive 예약금을 받았습니다",
+    ja: "WatchDive の予約金を受領しました",
+    "zh-TW": "已收到 WatchDive 預約金",
+  } as const;
+  for (const locale of ["ko", "ja", "zh-TW"] as const) {
+    const world = paidWorld({ locale, direct: locale === "ja" });
+    const result = await postWebhook(
+      world,
+      JSON.stringify({
+        id: `evt_paid_guide_${locale === "zh-TW" ? "zhtw" : locale}`,
+        type: "checkout.session.completed",
+        livemode: false,
+        data: { object: { id: world.sessionId } },
+      }),
+      true,
+    );
+    assert.equal(result.status, 200);
+    assert.equal(result.body.paid, true);
+    assert.equal(world.hits.length, 1);
+    assert.equal(world.hits[0]?.key, `watchdive-paid-guide-v1-${world.sessionId}`);
+    assert.equal(world.hits[0]?.body.subject, expected[locale]);
+    const html = String(world.hits[0]?.body.html);
+    const text = String(world.hits[0]?.body.text);
+    assert.equal(html.includes(`lang="${locale}"`), true);
+    assert.equal(text.includes("USD $3.00"), true);
+    assert.equal(text.includes("USD $149.00"), true);
+    assert.equal(text.includes("USD $152.00"), true);
+    assert.equal(/₩|¥|円|NT\$|KRW|JPY|TWD/.test(`${text}\n${html}`), false);
+    if (locale === "zh-TW") {
+      assert.equal(text.includes("預約"), true);
+      assert.equal(text.includes("僅在我們取消上市時退還"), true);
+      assert.equal(text.includes("预约"), false);
+      assert.equal(html.includes("预约"), false);
+    }
+    const replay = await postWebhook(
+      world,
+      JSON.stringify({
+        id: `evt_paid_guide_${locale === "zh-TW" ? "zhtw" : locale}_replay`,
+        type: "checkout.session.completed",
+        livemode: false,
+        data: { object: { id: world.sessionId } },
+      }),
+      true,
+    );
+    assert.equal(replay.status, 200);
+    assert.equal(world.hits.length, 1);
+  }
 });
 
 test("refund and expiry are not a new success, and the flag gates production", async () => {

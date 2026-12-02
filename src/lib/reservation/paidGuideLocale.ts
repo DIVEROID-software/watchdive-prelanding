@@ -1,9 +1,12 @@
 // Locale carried from the reservation page into Checkout metadata.
-// The preview ships en, fr, it, and es. Any other tag falls back to English
-// at render time and is not stored, so the idempotent Checkout body stays
-// free of this field.
+// Shipped tags are the canonical site locales that Stripe Checkout also
+// accepts as hosted `locale` values. zh-TW stays Traditional Chinese.
+// Stripe's `zh` is Simplified and is not a site locale. zh-CN, zh-HK, and
+// any other tag fall back to English at render time and are not stored, so
+// an idempotent Checkout body created without a shipped tag stays free of
+// this field.
 
-export const PAID_GUIDE_LOCALES = ["en", "fr", "it", "es"] as const;
+export const PAID_GUIDE_LOCALES = ["en", "fr", "it", "es", "ko", "ja", "zh-TW"] as const;
 export type PaidGuideLocale = (typeof PAID_GUIDE_LOCALES)[number];
 
 export const META_MAIL_LOCALE = "mail_locale";

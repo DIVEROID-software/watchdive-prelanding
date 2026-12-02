@@ -63,7 +63,7 @@ test("browser and site locale fill lang only when the preview can show it", () =
   }));
   assert.equal(koreanCookie.type, "redirect");
   if (koreanCookie.type !== "redirect") return;
-  assert.equal(koreanCookie.location, "/prelaunch-preview?lang=it");
+  assert.equal(koreanCookie.location, "/prelaunch-preview?lang=ko");
 
   const explicitEnglish = decidePreviewRequest(page("/prelaunch-preview?lang=en", {
     "accept-language": "es",
@@ -265,4 +265,37 @@ test("a browser with multiple preferred languages gets the highest-ranked langua
     headers: { "accept-language": "de-DE,de;q=0.9,fr-FR;q=0.8,es;q=0.6" },
   }));
   assert.deepEqual(decision, { type: "redirect", location: "/prelaunch-preview?lang=fr" });
+});
+
+test("Korean, Japanese and Taiwan Traditional Chinese stay canonical from ad link to signup", async () => {
+  for (const [header, locale] of [["ko-KR", "ko"], ["ja-JP", "ja"], ["zh-Hant-TW", "zh-TW"]] as const) {
+    const request = decidePreviewRequest(page("/prelaunch-preview?utm_source=meta", { "accept-language": header }));
+    assert.deepEqual(request, { type: "redirect", location: `/prelaunch-preview?utm_source=meta&lang=${locale}` });
+    const ad = new URL(`https://watchdive.diveroid.com/prelaunch-preview?lang=${locale}&utm_source=meta`);
+    assert.equal(decidePreviewRequest(new Request(ad)).type, "document");
+    const links = rewritePreviewLinks('<a href="/reservation?lang=en"></a><a href="/privacy"></a>', ad, locale);
+    assert.ok(links.includes(`href="/reservation?lang=${locale}&utm_source=meta"`));
+    assert.ok(links.includes(`href="/${locale.toLowerCase()}/privacy"`));
+    const requestHeaders = { "content-type": "application/json", origin: ad.origin };
+    const signup = await previewSignupResponse(new Request(`${ad.origin}/api/prelaunch-preview/signup`, {
+      method: "POST", headers: requestHeaders, body: JSON.stringify({ email: "qa@example.com", placement: "hero", locale }),
+    }), async input => {
+      assert.equal(input.locale, locale);
+      assert.equal(input.emailMarketingConsent, false);
+      return { status: "pending", message: PENDING };
+    });
+    assert.equal((await signup.json()).message, previewFeedback(locale, "pending"));
+    assert.notEqual(previewFeedback(locale, "pending"), PENDING);
+    const html = applyPreviewCopy(index, locale, "index");
+    assert.equal(elements(parse(html), "iframe").length, 17);
+    assert.doesNotMatch(html, /A More Affordable Way to Own a Dive Computer|Does WatchDive require a subscription\?|Claim Your Early Access/);
+    assert.ok(html.includes(`data-wd-lang="${locale}"`));
+    const offer = applyPreviewCopy(reservation, locale, "reservation");
+    assert.doesNotMatch(offer, /Reserve Now|Email me WatchDive launch updates|Send confirmation email/);
+    for (const price of ["149", "152", "3"]) assert.ok(offer.includes(price));
+  }
+  const explicitTaiwan = decidePreviewRequest(page("/prelaunch-preview?lang=zh-tw", { "accept-language": "ko" }));
+  assert.deepEqual(explicitTaiwan, { type: "redirect", location: "/prelaunch-preview?lang=zh-TW" });
+  const simplified = decidePreviewRequest(page("/prelaunch-preview", { "accept-language": "zh-CN,en;q=0.8" }));
+  assert.ok(simplified.type === "document" && simplified.locale === "en");
 });

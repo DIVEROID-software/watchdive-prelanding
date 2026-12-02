@@ -14,12 +14,11 @@ import { startSitePresence } from "@/lib/sitePresenceClient.js";
 import { rememberSignupHandle } from "@/lib/signupHandles";
 import { grantAttemptMeasurement } from "@/lib/api/waitlist.functions";
 import { previewCookieSettingsLabel } from "./copy";
-import type { PreviewLocale } from "./locale";
+import { isPreviewLocale, type PreviewLocale } from "./locale";
 
 function documentPreviewLocale(): PreviewLocale {
   const raw = document.documentElement.getAttribute("data-wd-lang") || document.documentElement.lang;
-  if (raw === "fr" || raw === "it" || raw === "es") return raw;
-  return "en";
+  return isPreviewLocale(raw) ? raw : "en";
 }
 
 function signupContext() {

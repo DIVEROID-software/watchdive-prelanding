@@ -3,7 +3,7 @@ import { privacyPath, termsPath } from "../i18n/locale.ts";
 import { prelaunchPreviewPage, type PrelaunchPreviewPage } from "./paths.ts";
 
 /** Languages this preview can show. Other site locales fall through. */
-export const PREVIEW_LOCALES = ["en", "fr", "it", "es"] as const;
+export const PREVIEW_LOCALES = ["en", "fr", "it", "es", "ko", "zh-TW", "ja"] as const;
 export type PreviewLocale = (typeof PREVIEW_LOCALES)[number];
 
 const PREVIEW_LOCALE_SET = new Set<string>(PREVIEW_LOCALES);
@@ -24,16 +24,19 @@ export function isPreviewLocale(value: unknown): value is PreviewLocale {
   return typeof value === "string" && PREVIEW_LOCALE_SET.has(value);
 }
 
-/** `?lang=` is shareable only for these four exact tags. `es-MX` is not a query value. */
+/** `?lang=` is shareable for the supported languages. `es-MX` is not a query value. */
 export function explicitPreviewLang(value: string | null): PreviewLocale | null {
   if (!value) return null;
   const normalized = value.trim().toLowerCase();
+  if (normalized === "ko-kr") return "ko";
+  if (normalized === "ja-jp") return "ja";
+  if (["zh-tw", "zh-hant", "zh-hant-tw"].includes(normalized)) return "zh-TW";
   return isPreviewLocale(normalized) ? normalized : null;
 }
 
 /**
  * Existing site preference, then the browser language list.
- * A cookie for a language this preview does not ship (for example Korean)
+ * A cookie for a language this preview does not ship (for example German)
  * does not block a French browser. Country headers are not a language.
  */
 export function fallbackPreviewLocale(request: Request): PreviewLocale {
