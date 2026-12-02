@@ -53,7 +53,7 @@ PROJECT_FAQ = [
     ),
     (
         "How long does the battery last, and can it be replaced?",
-        "The battery is designed to last up to 2 years or 500+ dives.<div>When it needs replacing, an authorized WatchDive service center can replace it to help preserve the housing’s waterproof integrity.</div>",
+        "The battery is designed to last up to 2 years or 1,000 dives, whichever comes first.<div>When it needs replacing, an authorized WatchDive service center can replace it to help preserve the housing’s waterproof integrity.</div>",
     ),
     (
         "What warranty does WatchDive include?",
@@ -176,7 +176,11 @@ def rewrite_links(page: str) -> str:
     page = re.sub(r'<button\b[^>]*aria-label="Reply"[^>]*>.*?</button>', "", page, flags=re.DOTALL)
     page = re.sub(r'<div role="tablist" aria-label="Sort comments"[^>]*>.*?</div>', "", page, flags=re.DOTALL)
     page = re.sub(r'<div class="py-4"><div[^>]*><span>Log in to join the discussion.</span>.*?</div></div>', "", page, flags=re.DOTALL)
-    page = page.replace(">5 Comments</h2>", ">Earlier discussions</h2>")
+    page = page.replace(
+        ">5 Comments</h2></div>",
+        '>Earlier discussions</h2></div><p class="mb-4 text-sm" data-wd-battery-spec="">'
+        "Current WatchDive specification: battery life is up to 2 years or 1,000 dives, whichever comes first.</p>",
+    )
     page = re.sub(r'(>Discussions)<span[^>]*>\(5\)</span>', r'\1', page)
     return page
 
@@ -269,6 +273,14 @@ def finish_document(page: str, *, project_faq: bool, reservation_offer: bool, di
         board = (SOURCE / "discussion-board.html").read_text(encoding="utf-8")
         page = page.replace(section, board + section, 1)
     if project_faq:
+        page = page.replace(
+            "The WatchDive housing uses Bluetooth Low Energy (BLE) to minimize power consumption, enabling more than 500+ dives (or 2 years) without charging.",
+            "The WatchDive housing uses Bluetooth Low Energy (BLE) to reduce power consumption. One battery lasts up to 2 years or 1,000 dives, whichever comes first.",
+        )
+        page = page.replace(
+            "Up to 2 years or 500+ dives.",
+            "Up to 2 years or 1,000 dives.",
+        )
         page = inject_project_faq(page)
     if reservation_offer:
         offer = (SOURCE / "reservation-offer.html").read_text(encoding="utf-8").strip()
