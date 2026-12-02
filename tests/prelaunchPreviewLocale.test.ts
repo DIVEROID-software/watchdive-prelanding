@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
+import { createHash } from "node:crypto";
 
-import { applyPreviewCopy, previewFeedback } from "../src/lib/prelaunchPreview/copy.ts";
+import { applyPreviewCopy } from "../src/lib/prelaunchPreview/editorial.ts";
+import { previewFeedback } from "../src/lib/prelaunchPreview/copy.ts";
 import { decidePreviewRequest, rewritePreviewLinks } from "../src/lib/prelaunchPreview/locale.ts";
 import { previewSignupResponse, previewPollResponse } from "../src/lib/prelaunchPreview/signupRequest.ts";
 
@@ -98,7 +101,7 @@ test("links keep language and tracking, and paid checkout stays on /reservation 
   assert.match(english, /href="\/terms"/);
 });
 
-test("all four languages show signup, price, fee and refund copy without translating editorial frames", () => {
+test("all four languages show signup, price, fee and refund copy and translated editorial frames", () => {
   const expected = {
     fr: "Envoyez-moi les actualités de lancement WatchDive.",
     it: "Inviami le novità sul lancio di WatchDive.",
@@ -120,8 +123,9 @@ test("all four languages show signup, price, fee and refund copy without transla
     assert.match(talk, new RegExp(expected[locale].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.doesNotMatch(talk, /Email me WatchDive launch updates\./);
     const hero = applyPreviewCopy(index, locale, "index");
-    assert.match(hero, /lang="en" class="custom-code-frame/);
-    assert.match(hero, /Does WatchDive have emergency or rescue features\?/);
+    assert.equal((hero.match(/<iframe /g) ?? []).length, 17);
+    assert.doesNotMatch(hero, /A More Affordable Way to Own a Dive Computer|Turn Your Smartwatch Into a Dive Computer/);
+    assert.doesNotMatch(hero, /Does WatchDive have emergency or rescue features\?/);
     assert.doesNotMatch(hero, /Email me WatchDive launch updates\./);
     assert.equal((hero.match(new RegExp(expected[locale].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length, 4);
   }
@@ -130,6 +134,35 @@ test("all four languages show signup, price, fee and refund copy without transla
   assert.match(english, /Email me WatchDive launch updates\./);
   assert.match(english, /href="\/reservation\?lang=en"/);
   assert.doesNotMatch(english, /lang="en" class="custom-code-frame/);
+});
+
+function elements(node: DefaultTreeAdapterTypes.Node, name: string): DefaultTreeAdapterTypes.Element[] {
+  const matches = "tagName" in node && node.tagName === name ? [node] : [];
+  if ("childNodes" in node) for (const child of node.childNodes) matches.push(...elements(child, name));
+  return matches;
+}
+
+test("each translated embedded document retains its original CSP-authorized script", () => {
+  for (const language of ["fr", "it", "es"] as const) {
+    const hero = parse(applyPreviewCopy(index, language, "index"));
+    const frames = elements(hero, "iframe");
+    assert.equal(frames.length, 17);
+    for (const frame of frames) {
+      const srcdoc = frame.attrs.find(attr => attr.name === "srcdoc")!.value;
+      const doc = parse(srcdoc);
+      assert.equal(elements(doc, "html")[0].attrs.find(attr => attr.name === "lang")?.value, language);
+      const script = elements(doc, "script")[0].childNodes[0];
+      assert.ok("value" in script);
+      const digest = createHash("sha256").update(script.value).digest("base64");
+      const csp = elements(doc, "meta").flatMap(meta => meta.attrs).find(attr => attr.value.includes("script-src"));
+      assert.ok(csp?.value.includes(`'sha256-${digest}'`));
+    }
+    const source = frames[0].attrs.find(attr => attr.name === "srcdoc")!.value;
+    assert.ok(source.includes({
+      fr: "Un ordinateur de plongée plus accessible", it: "Un computer subacqueo più accessibile",
+      es: "Una forma más asequible de tener un ordenador de buceo",
+    }[language]));
+  }
 });
 
 test("signup and poll use the preview language for feedback and the signed mail locale", async () => {
