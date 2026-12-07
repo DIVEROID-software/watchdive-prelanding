@@ -283,7 +283,7 @@ function createScenario(on: boolean) {
   }
 
   /** One office Mac mini tick, exactly as launchd calls the v2 route. */
-  async function cronTick(query = "") {
+  async function cronTick(query = "", reminderNow?: () => Date) {
     const lines: string[] = [];
     const log = console.log;
     const error = console.error;
@@ -296,6 +296,7 @@ function createScenario(on: boolean) {
         new Request(`${ORIGIN}/api/cron/verification-reminder-v2${query}`, {
           headers: { authorization: `Bearer ${CRON_SECRET}` },
         }),
+        reminderNow,
       );
       const notice = lines.find((line) => line.startsWith("[referral-notices]"));
       return {
@@ -700,7 +701,9 @@ async function runStory(on: boolean) {
   // A dry-run tick counts and changes nothing.
   const mailsBeforeDry = net.resend.messages.length;
   const callsBeforeDry = net.notion.calls.length;
-  const dryTick = await withGlobals(s, () => s.cronTick("?mode=dry-run"));
+  // No signup country on this fixture, so run the reminder in its UTC window.
+  const reminderNow = () => new Date(Math.floor(realNow / DAY) * DAY + 20 * 60 * MIN);
+  const dryTick = await withGlobals(s, () => s.cronTick("?mode=dry-run", reminderNow));
   assert.equal(dryTick.status, 200);
   assert.equal(net.resend.messages.length, mailsBeforeDry, "dry run: no mail");
   assert.deepEqual(
@@ -727,7 +730,7 @@ async function runStory(on: boolean) {
   assert.equal(dryDue.examined, 0, "the completed welcomes have left the queue");
 
   const callsBeforeTick = net.notion.calls.length;
-  const tick1 = await withGlobals(s, () => s.cronTick());
+  const tick1 = await withGlobals(s, () => s.cronTick("", reminderNow));
   if (on) {
     // The program scan walked every page of the 250-odd rows.
     const scan = net.notion.calls
@@ -741,7 +744,7 @@ async function runStory(on: boolean) {
   assert.equal(tick1.status, 200);
   assert.equal(tick1.body.ok, true);
   assertNoPii(s, "cron response and log", { body: tick1.body, lines: tick1.lines });
-  assert.equal(tick1.body.sent, 1, "the shared tick still sends the one 24h reminder");
+  assert.equal(tick1.body.sent, 1, "the shared tick sends the one reminder in its local window");
   assert.equal(
     net.resend
       .to("never@example.org")

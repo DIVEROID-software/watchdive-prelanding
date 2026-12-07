@@ -24,6 +24,7 @@ import {
   type ReminderClaim,
   type ReminderStore,
 } from "../src/lib/verification/reminder.ts";
+import { isVerificationReminderLocalHour } from "../src/lib/verification/reminderLocalHours.ts";
 import { createResendMailer } from "../src/lib/verification/resend.ts";
 import { confirmVerificationService } from "../src/lib/verification/service.ts";
 import {
@@ -36,7 +37,7 @@ import { createVerificationToken, parseVerificationToken } from "../src/lib/veri
 import { FakeLeadStore, FakeMailer, TEST_ENV, TEST_ORIGIN, TEST_SECRET } from "./helpers/fakes.ts";
 
 const HOUR = 60 * 60 * 1000;
-const NOW = new Date("2026-10-06T15:00:00.000Z");
+const NOW = new Date("2026-10-06T10:00:00.000Z");
 const MISSING_PROPERTY = "Notion request failed (400): validation_error";
 
 /**
@@ -493,7 +494,7 @@ test("nobody who must not be mailed is reminded", async () => {
 test("the delay is respected to the hour", async () => {
   seedPending({}, VERIFICATION_REMINDER_DELAY_MS / HOUR - 0.5);
   assert.equal((await runVerificationReminders(deps())).sent, 0);
-  clock = new Date(NOW.getTime() + HOUR);
+  clock = new Date(NOW.getTime() + HOUR / 2);
   assert.equal((await runVerificationReminders(deps())).sent, 1);
 });
 
@@ -638,4 +639,53 @@ test("reminder keeps saved signup language ahead of legacy landing path", () => 
   assert.equal(reminderLocale({ ...row, verificationAttemptLocale: "fr" }), "fr");
   assert.equal(reminderLocale({ ...row, verificationAttemptLocale: "invalid" }), "ko");
   assert.equal(reminderLocale({ ...row, signupLocale: "invalid" }), "en");
+});
+
+test("a reminder waits for the recipient's local hour without claiming the row early", async () => {
+  const italy = seedPending({ signupCountry: "IT" }, 28);
+  const india = seedPending({ signupCountry: "IN" }, 28);
+  clock = new Date("2026-10-06T07:55:00Z");
+  assert.equal((await runVerificationReminders(deps())).skipped.outside_local_window, 2);
+  assert.equal(store.claims.length, 0);
+
+  clock = new Date("2026-10-06T08:00:00Z");
+  assert.equal((await runVerificationReminders(deps())).sent, 1);
+  assert.equal(mailer.sent[0].to, italy.email);
+  clock = new Date("2026-10-06T14:30:00Z");
+  assert.equal((await runVerificationReminders(deps())).sent, 1);
+  assert.equal(mailer.sent[1].to, india.email);
+  clock = new Date("2026-10-06T18:00:00Z");
+  assert.equal((await runVerificationReminders(deps())).sent, 0);
+});
+
+test("country hours follow DST, non-hour offsets, and the UTC fallback", () => {
+  const at = (country: string | undefined, utc: string) =>
+    isVerificationReminderLocalHour(country, Date.parse(utc));
+  assert.equal(at("IT", "2026-12-08T09:00:00Z"), true);
+  assert.equal(at("IT", "2026-12-08T08:59:00Z"), false);
+  assert.equal(at("IT", "2026-07-08T18:00:00Z"), true);
+  assert.equal(at("JP", "2026-12-08T01:00:00Z"), true);
+  assert.equal(at("IN", "2026-12-08T04:30:00Z"), true);
+  assert.equal(at(undefined, "2026-12-08T20:00:00Z"), true);
+  assert.equal(at("unknown", "2026-12-08T19:59:00Z"), false);
+});
+
+test("Notion scans beyond one page to allow candidates in other countries through", async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const request: NotionRequest = async (_method, _path, body) => {
+    const input = body as Record<string, unknown>;
+    calls.push(input);
+    return input.start_cursor
+      ? { results: [], has_more: false }
+      : { results: [], has_more: true, next_cursor: "next" };
+  };
+  await createNotionReminderStore(request, "db").findReminderCandidates({
+    sentOnOrBefore: NOW.toISOString(),
+    sentOnOrAfter: NOW.toISOString(),
+    limit: 150,
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].page_size, 100);
+  assert.equal(calls[1].page_size, 50);
+  assert.equal(calls[1].start_cursor, "next");
 });

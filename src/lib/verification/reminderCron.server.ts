@@ -23,7 +23,10 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-export async function handleVerificationReminderCron(request: Request): Promise<Response> {
+export async function handleVerificationReminderCron(
+  request: Request,
+  reminderNow?: () => Date,
+): Promise<Response> {
   const auth = checkCronAuthorization(
     request.headers.get("authorization"),
     process.env.WATCHDIVE_REMINDER_CRON_SECRET,
@@ -46,6 +49,7 @@ export async function handleVerificationReminderCron(request: Request): Promise<
       store: createNotionReminderStore(createNotionRequest(), databaseId),
       mailer: createResendMailer(),
       dryRun,
+      now: reminderNow,
       skipUnsentSweep: !maintenance,
     });
   } catch (error) {
@@ -68,6 +72,7 @@ export async function handleVerificationReminderCron(request: Request): Promise<
   return json(200, {
     ok: !result.aborted,
     policy: "wd-verification-reminder-24h-v1",
+    deliveryWindow: "signup-country-10-or-20-v1",
     ...result,
     dueWelcome,
   });

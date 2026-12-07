@@ -1473,21 +1473,35 @@ export function createNotionReminderStore(
 
   return {
     async findReminderCandidates(query) {
-      const result = await request("POST", `databases/${databaseId}/query`, {
-        filter: {
-          and: [
-            ...pendingNotSuspect,
-            { property: FIELD_VERIFICATION_REMINDER, rich_text: { is_empty: true } },
-            { property: FIELD_VERIFICATION_SENT, date: { on_or_before: query.sentOnOrBefore } },
-            { property: FIELD_VERIFICATION_SENT, date: { on_or_after: query.sentOnOrAfter } },
-          ],
-        },
-        sorts: [{ property: FIELD_VERIFICATION_SENT, direction: "ascending" }],
-        page_size: Math.min(Math.max(query.limit, 1), 100),
-      });
-      return ((result.results as Record<string, unknown>[] | undefined) ?? [])
-        .map(toLeadRecord)
-        .filter((record): record is LeadRecord => Boolean(record));
+      const filter = {
+        and: [
+          ...pendingNotSuspect,
+          { property: FIELD_VERIFICATION_REMINDER, rich_text: { is_empty: true } },
+          { property: FIELD_VERIFICATION_SENT, date: { on_or_before: query.sentOnOrBefore } },
+          { property: FIELD_VERIFICATION_SENT, date: { on_or_after: query.sentOnOrAfter } },
+        ],
+      };
+      const records: LeadRecord[] = [];
+      let cursor: string | undefined;
+      let remaining = query.limit;
+      while (remaining > 0) {
+        const pageSize = Math.min(remaining, 100);
+        const result = await request("POST", `databases/${databaseId}/query`, {
+          filter,
+          sorts: [{ property: FIELD_VERIFICATION_SENT, direction: "ascending" }],
+          page_size: pageSize,
+          ...(cursor ? { start_cursor: cursor } : {}),
+        });
+        const rows = (result.results as Record<string, unknown>[] | undefined) ?? [];
+        for (const row of rows) {
+          const lead = toLeadRecord(row);
+          if (lead) records.push(lead);
+        }
+        remaining -= pageSize;
+        if (!result.has_more || typeof result.next_cursor !== "string") break;
+        cursor = result.next_cursor;
+      }
+      return records;
     },
 
     async claimReminder(pageId, claim) {
