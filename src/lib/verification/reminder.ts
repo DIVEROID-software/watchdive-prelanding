@@ -194,7 +194,6 @@ export function reminderSkipReason(
   if (nowMs - sentAt > VERIFICATION_REMINDER_MAX_AGE_MS) return "too_old";
   if (record.sends >= VERIFICATION_MAX_SENDS) return "send_cap";
   if (!isLeadId(record.leadId) || !record.email.trim()) return "no_attempt";
-  if (!isVerificationReminderLocalHour(record.signupCountry, nowMs)) return "outside_local_window";
   return undefined;
 }
 
@@ -275,7 +274,9 @@ export async function runVerificationReminders(
     if (eligible.length >= REMINDER_MAX_PER_RUN) break;
     const skip = reminderSkipReason(record, startedAtMs);
     if (skip) bump(result.skipped, skip);
-    else eligible.push(record);
+    else if (!isVerificationReminderLocalHour(record.signupCountry, startedAtMs)) {
+      bump(result.skipped, "outside_local_window");
+    } else eligible.push(record);
   }
   result.candidates = eligible.length;
   if (dependencies.dryRun) return { ...result, dryRun: true };
