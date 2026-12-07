@@ -68,6 +68,7 @@ export async function handleVerificationReminderCron(request: Request): Promise<
   return json(200, {
     ok: !result.aborted,
     policy: "wd-verification-reminder-24h-v1",
+    deliveryWindow: "signup-country-10-or-20-v1",
     ...result,
     dueWelcome,
   });

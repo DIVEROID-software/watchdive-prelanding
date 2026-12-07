@@ -1,7 +1,7 @@
 // One reminder of the confirmation mail for a signup that has not confirmed.
 //
 // The person asked to join the waitlist. After 24 hours, one focused reminder
-// lets them finish email verification. It contains no purchase promotion.
+// lets them finish email verification in the next local 10:00 or 20:00 hour.
 //
 // How a reminder is issued
 //   The attempt's `Lead ID` is kept. Minting a new one (`startAttempt`) would
@@ -31,6 +31,7 @@
 import type { LeadRecord } from "./contracts.ts";
 import { attemptEmailMarketingConsent } from "./emailMarketingConsent.ts";
 import { reviewFlags, VERIFICATION_MAX_SENDS, VERIFICATION_TTL_MS } from "./contracts.ts";
+import { isVerificationReminderLocalHour } from "./reminderLocalHours.ts";
 import { classifyDeliveryFailure, type VerificationMailer } from "./resend.ts";
 import {
   createVerificationToken,
@@ -52,8 +53,11 @@ export const VERIFICATION_REMINDER_DELAY_MS = 24 * 60 * 60 * 1000;
  */
 export const VERIFICATION_REMINDER_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Rows fetched per run. The rest wait for the next run (still inside max age). */
+/** Eligible rows processed per tick. More due rows wait for the next tick. */
 export const REMINDER_MAX_PER_RUN = 60;
+
+/** Scan past records in other time zones without an unbounded Notion query. */
+export const REMINDER_MAX_SCAN_PER_RUN = 500;
 
 /** Rows claimed together before one settle pause. */
 export const REMINDER_BATCH_SIZE = 10;
@@ -136,6 +140,7 @@ export type ReminderSkipReason =
   | "no_recorded_send"
   | "too_soon"
   | "too_old"
+  | "outside_local_window"
   | "send_cap"
   | "no_attempt"
   | "native_one_mail";
@@ -189,6 +194,7 @@ export function reminderSkipReason(
   if (nowMs - sentAt > VERIFICATION_REMINDER_MAX_AGE_MS) return "too_old";
   if (record.sends >= VERIFICATION_MAX_SENDS) return "send_cap";
   if (!isLeadId(record.leadId) || !record.email.trim()) return "no_attempt";
+  if (!isVerificationReminderLocalHour(record.signupCountry, nowMs)) return "outside_local_window";
   return undefined;
 }
 
@@ -254,7 +260,7 @@ export async function runVerificationReminders(
     candidates = await store.findReminderCandidates({
       sentOnOrBefore: new Date(startedAtMs - VERIFICATION_REMINDER_DELAY_MS).toISOString(),
       sentOnOrAfter: new Date(startedAtMs - VERIFICATION_REMINDER_MAX_AGE_MS).toISOString(),
-      limit: REMINDER_MAX_PER_RUN,
+      limit: REMINDER_MAX_SCAN_PER_RUN,
     });
   } catch (error) {
     const aborted = isMissingPropertyError(error)
@@ -265,7 +271,8 @@ export async function runVerificationReminders(
   }
 
   const eligible: LeadRecord[] = [];
-  for (const record of candidates.slice(0, REMINDER_MAX_PER_RUN)) {
+  for (const record of candidates) {
+    if (eligible.length >= REMINDER_MAX_PER_RUN) break;
     const skip = reminderSkipReason(record, startedAtMs);
     if (skip) bump(result.skipped, skip);
     else eligible.push(record);
