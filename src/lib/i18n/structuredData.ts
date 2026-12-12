@@ -49,6 +49,10 @@ function websiteNode() {
   };
 }
 
+export function landingDescription(description: string, messages: FrozenLandingMessages): string {
+  return `${messages.countdown.opens} · ${description}`;
+}
+
 export function landingStructuredData(
   locale: Locale,
   messages: FrozenLandingMessages,
@@ -65,7 +69,7 @@ export function landingStructuredData(
         "@id": `${canonical}#webpage`,
         url: canonical,
         name: messages.meta.title,
-        description: messages.meta.description,
+        description: landingDescription(messages.meta.description, messages),
         inLanguage: locale,
         isPartOf: { "@id": WEBSITE_ID },
         publisher: { "@id": ORGANIZATION_ID },

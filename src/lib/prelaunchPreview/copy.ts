@@ -1,3 +1,4 @@
+import { formatKickstarterLaunchDate } from "../launch.ts";
 import { eastAsianForms, isEastAsianLocale } from "./translations/eastAsia.ts";
 import type { PreviewLocale } from "./locale.ts";
 
@@ -351,7 +352,7 @@ const FEEDBACK: Record<PreviewLocale, Record<PreviewFeedbackKey, string>> = {
     expired: "This confirmation check expired. Submit the email again.",
     already: "Your email address is already confirmed.",
     pending: "If this address can receive email, a confirmation link is on its way. Open it to confirm.",
-    closed: "The pre-launch list is full. WatchDive launches on Kickstarter in December.",
+    closed: `The pre-launch list is full. WatchDive launches on Kickstarter on ${formatKickstarterLaunchDate("en")}.`,
     saving: "Saving…",
   },
   fr: {
@@ -361,7 +362,7 @@ const FEEDBACK: Record<PreviewLocale, Record<PreviewFeedbackKey, string>> = {
     expired: "Cette vérification a expiré. Envoyez à nouveau l’e-mail.",
     already: "Votre adresse e-mail est déjà confirmée.",
     pending: "Si cette adresse peut recevoir des e-mails, le lien de confirmation arrive sous peu. Ouvrez-le pour terminer.",
-    closed: "La liste de prélancement est complète. WatchDive sera lancé sur Kickstarter en décembre.",
+    closed: `La liste de prélancement est complète. WatchDive sera lancé sur Kickstarter le ${formatKickstarterLaunchDate("fr")}.`,
     saving: "Enregistrement…",
   },
   it: {
@@ -371,7 +372,7 @@ const FEEDBACK: Record<PreviewLocale, Record<PreviewFeedbackKey, string>> = {
     expired: "Questo controllo di conferma è scaduto. Invia di nuovo l’email.",
     already: "Il tuo indirizzo email è già confermato.",
     pending: "Se questo indirizzo può ricevere email, un link di conferma è in arrivo. Aprilo per finire.",
-    closed: "La lista di pre-lancio è piena. Lancio di WatchDive su Kickstarter a dicembre.",
+    closed: `La lista di pre-lancio è piena. Lancio di WatchDive su Kickstarter il ${formatKickstarterLaunchDate("it")}.`,
     saving: "Salvataggio…",
   },
   es: {
@@ -381,7 +382,7 @@ const FEEDBACK: Record<PreviewLocale, Record<PreviewFeedbackKey, string>> = {
     expired: "Esta comprobación ha caducado. Envía el correo otra vez.",
     already: "Tu dirección de correo ya está confirmada.",
     pending: "Si esta dirección puede recibir correo, el enlace de confirmación llegará enseguida. Ábrelo para terminar.",
-    closed: "La lista de prelanzamiento está llena. WatchDive se lanza en Kickstarter en diciembre.",
+    closed: `La lista de prelanzamiento está llena. WatchDive se lanza en Kickstarter el ${formatKickstarterLaunchDate("es")}.`,
     saving: "Guardando…",
   },
 };

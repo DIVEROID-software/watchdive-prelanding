@@ -1,6 +1,5 @@
 // The progress bar and the review set. Both make a public factual claim, so the
-// arithmetic behind them is tested rather than trusted. (The launch countdown
-// was removed on 2026-09-26: the Kickstarter day is not confirmed.)
+// arithmetic behind them is tested rather than trusted.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
@@ -18,6 +17,7 @@ import {
   avatarTone,
   initials,
 } from "../src/lib/reviewAvatar.ts";
+import { countdownFrom, KICKSTARTER_LAUNCH_ISO } from "../src/lib/launch.ts";
 import {
   formatCount,
   OFF_PLATFORM_BASELINE,
@@ -28,12 +28,22 @@ import {
 
 // --- launch line ---------------------------------------------------------
 
-test("no countdown module or component remains", () => {
-  assert.equal(existsSync(new URL("../src/lib/launch.ts", import.meta.url)), false);
-  assert.equal(
-    existsSync(new URL("../src/components/launch-countdown.tsx", import.meta.url)),
-    false,
-  );
+test("the Kickstarter countdown targets midnight UTC and stops at launch", () => {
+  assert.equal(KICKSTARTER_LAUNCH_ISO, "2027-01-12T00:00:00.000Z");
+  assert.deepEqual(countdownFrom(Date.parse("2027-01-09T21:45:30Z")), {
+    days: 2,
+    hours: 2,
+    minutes: 14,
+    seconds: 30,
+  });
+  assert.deepEqual(countdownFrom(Date.parse("2027-01-11T23:59:59.999Z")), {
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 1,
+  });
+  assert.equal(countdownFrom(Date.parse("2027-01-12T00:00:00Z")), null);
+  assert.equal(countdownFrom(Date.parse("2027-01-12T00:01:00Z")), null);
 });
 
 // --- waitlist progress -----------------------------------------------------

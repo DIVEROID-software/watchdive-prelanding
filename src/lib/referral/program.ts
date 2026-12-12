@@ -13,7 +13,7 @@
 //                         (office stock), shipping and taxes paid by recipient
 //   Top 3 at the close  → one WatchDive each, shipping and taxes paid by recipient
 //   Close               → immediately before the Kickstarter campaign goes
-//                         live (planned December 2026), long stop 2027-01-31
+//                         live, long stop 2027-01-31
 //                         23:59 KST; prizes sent before March 2027, WatchDive
 //                         prizes given even if the campaign does not go ahead
 //   Light worth ~USD 70, WatchDive prize USD 299 (watch not included)

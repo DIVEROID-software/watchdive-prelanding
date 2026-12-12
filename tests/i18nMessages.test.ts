@@ -10,6 +10,11 @@ import {
 } from "../src/lib/i18n/frozen-landing-messages.ts";
 import { SUPPORTED_LOCALES, type Locale } from "../src/lib/i18n/locale.ts";
 import { isI18nReviewEnabled } from "../src/lib/i18n/review-gate.ts";
+import { PREVIEW_LOCALES } from "../src/lib/prelaunchPreview/locale.ts";
+import { previewFeedback } from "../src/lib/prelaunchPreview/copy.ts";
+import { referralPriceClaim } from "../src/lib/i18n/referral-price-claim-copy.ts";
+import { fill, referralCopy } from "../src/lib/referral/copy.ts";
+import { copyValues } from "../src/lib/referral/values.ts";
 import { verificationEmailUiCopy } from "../src/lib/verification/resend.ts";
 
 type UnknownRecord = Record<string, unknown>;
@@ -113,36 +118,43 @@ test("the design-frozen catalog is complete and preserves runtime interpolation 
   }
 });
 
-test("every public launch-date surface says December, never a specific day", () => {
-  // The Kickstarter day is not confirmed (2026-09-26). Every surface names the
-  // month only; the countdown was removed.
+test("every locale publishes the January 12 Kickstarter date", () => {
   const expectedByLocale = {
-    en: { launch: "Launching on Kickstarter in December", month: "December" },
-    ko: { launch: "12월 킥스타터 런칭", month: "12월" },
-    "zh-CN": { launch: "12 月在 Kickstarter 上线", month: "12 月" },
-    "zh-TW": { launch: "12 月在 Kickstarter 上線", month: "12 月" },
-    ja: { launch: "12月に Kickstarter でローンチ", month: "12月" },
-    es: { launch: "Lanzamiento en Kickstarter en diciembre", month: "diciembre" },
-    fr: { launch: "Lancement sur Kickstarter en décembre", month: "décembre" },
-    de: { launch: "Start auf Kickstarter im Dezember", month: "Dezember" },
-    "pt-BR": { launch: "Lançamento no Kickstarter em dezembro", month: "dezembro" },
-    nl: { launch: "Lancering op Kickstarter in december", month: "december" },
-    it: { launch: "Lancio su Kickstarter a dicembre", month: "dicembre" },
-  } as const satisfies Record<Locale, { launch: string; month: string }>;
+    en: "January 12, 2027",
+    ko: "2027년 1월 12일",
+    "zh-CN": "2027年1月12日",
+    "zh-TW": "2027年1月12日",
+    ja: "2027年1月12日",
+    es: "12 de enero de 2027",
+    fr: "12 janvier 2027",
+    de: "12. Januar 2027",
+    "pt-BR": "12 de janeiro de 2027",
+    nl: "12 januari 2027",
+    it: "12 gennaio 2027",
+  } satisfies Record<Locale, string>;
 
   for (const locale of SUPPORTED_LOCALES) {
     const messages = FROZEN_LANDING_MESSAGES[locale];
-    const expected = expectedByLocale[locale];
-    assert.equal(messages.countdown.opens, expected.launch, `${locale}.countdown.opens`);
-    const monthSurfaces = {
+    const surfaces = {
+      launchNotice: messages.countdown.opens,
       serverClosed: messages.server.closed,
       faq: messages.faq.a5,
       verified: messages.verify.verifiedBody,
       priceLine: messages.hero.priceLine,
+      priceBody: messages.usp.priceBody,
+      buddyRules: fill(
+        referralCopy(locale).rules.sections.flatMap((section) => section.paragraphs).join(" "),
+        copyValues(locale),
+      ),
+      share: referralPriceClaim(locale).landing.referral.shareText,
     };
-    for (const [surface, copy] of Object.entries(monthSurfaces)) {
-      assert.ok(copy.includes(expected.month), `${locale}.${surface}: launch month missing`);
+    for (const [surface, copy] of Object.entries(surfaces)) {
+      assert.ok(copy.includes(expectedByLocale[locale]), `${locale}.${surface}: launch date missing`);
     }
+  }
+
+  for (const locale of PREVIEW_LOCALES) {
+    assert.ok(previewFeedback(locale, "closed").includes(expectedByLocale[locale]), locale);
   }
 
   const allCopy = flattenedText(FROZEN_LANDING_MESSAGES);

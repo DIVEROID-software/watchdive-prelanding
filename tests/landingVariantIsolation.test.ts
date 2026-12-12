@@ -13,8 +13,14 @@ const production126bb825 = {
   "heroVideoPolicy.ts": "62a9e7a438e16e143630cbfd29ce616aa05cd50325176a00346bf46ac16af0b7"
 };
 
-test("control landing, jump and mobile hero are production 126bb825 with isolated import paths only", () => {
-  const landing = read("SegmentLanding.tsx").replace("from './ControlHeroMedia'", "from './SegmentHeroMedia'").replace("from './ControlHeroJump'", "from './SegmentHeroJump'");
+test("control landing, jump and mobile hero preserve production 126bb825 with the Kickstarter countdown added", () => {
+  const updatedLanding = read("SegmentLanding.tsx");
+  assert.match(updatedLanding, /<LaunchNotice className="my-4" \/>/);
+  const landing = updatedLanding
+    .replace("import { LaunchNotice } from '../launch-notice';\n", "")
+    .replace('          <LaunchNotice className="my-4" />\n', "")
+    .replace("from './ControlHeroMedia'", "from './SegmentHeroMedia'")
+    .replace("from './ControlHeroJump'", "from './SegmentHeroJump'");
   assert.equal(sha(landing), production126bb825["SegmentLanding.tsx"]);
   assert.equal(sha(read("ControlHeroMedia.tsx").replace("from './controlHeroVideoPolicy'", "from './heroVideoPolicy'")), production126bb825["SegmentHeroMedia.tsx"]);
   assert.equal(sha(read("ControlHeroJump.tsx")), production126bb825["SegmentHeroJump.tsx"]);

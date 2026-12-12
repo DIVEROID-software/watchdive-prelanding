@@ -25,6 +25,7 @@
 // rules; `{price}` stays for the caller, which uses the hero's own price.
 //
 // Kept free of path-alias imports so `npm test` can load it directly.
+import { formatKickstarterLaunchDate } from "../launch.ts";
 import { earlyBirdRaceCopy } from "../earlyBirdRace.ts";
 import { EARLY_BIRD_SEATS } from "../referral/program.ts";
 import type { Locale } from "./locale.ts";
@@ -44,7 +45,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Notify me · $149 early bird" },
       referral: {
         shareText:
-          "WatchDive turns the Apple Watch or Galaxy Watch I already wear into a dive computer. It launches on Kickstarter in December. Join the waitlist with my link.",
+          `WatchDive turns the Apple Watch or Galaxy Watch I already wear into a dive computer. It launches on Kickstarter on ${formatKickstarterLaunchDate("en")}. Join the waitlist with my link.`,
       },
       usp: { priceTitle: "{price} early bird" },
       hero: { offNote: "Kickstarter early-bird price" },
@@ -73,7 +74,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "출시 알림 받기 · 얼리버드 $149" },
       referral: {
         shareText:
-          "WatchDive는 지금 차고 있는 Apple Watch나 Galaxy Watch를 다이브 컴퓨터로 만들어 줘요. 12월 Kickstarter 공개 예정이에요. 내 링크로 알림 신청해 보세요.",
+          `WatchDive는 지금 차고 있는 Apple Watch나 Galaxy Watch를 다이브 컴퓨터로 만들어 줘요. ${formatKickstarterLaunchDate("ko")}에 Kickstarter 공개 예정이에요. 내 링크로 알림 신청해 보세요.`,
       },
       usp: { priceTitle: "얼리버드 {price}" },
       hero: { offNote: "Kickstarter 얼리버드 가격" },
@@ -102,7 +103,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "通知我 · 早鸟价约 1,000 元" },
       referral: {
         shareText:
-          "WatchDive 能把我手上这块 Apple Watch / Galaxy Watch 变成潜水电脑，12 月在 Kickstarter 上线。用我的链接一起加入名单吧。",
+          `WatchDive 能把我手上这块 Apple Watch / Galaxy Watch 变成潜水电脑，${formatKickstarterLaunchDate("zh-CN")}在 Kickstarter 上线。用我的链接一起加入名单吧。`,
       },
       usp: { priceTitle: "早鸟价{price}" },
       hero: { offNote: "Kickstarter 早鸟价" },
@@ -131,7 +132,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "通知我 · 早鳥價約 NT$5,000" },
       referral: {
         shareText:
-          "WatchDive 能把我手上這支 Apple Watch / Galaxy Watch 變成潛水電腦，12 月在 Kickstarter 上線。用我的連結一起加入名單吧。",
+          `WatchDive 能把我手上這支 Apple Watch / Galaxy Watch 變成潛水電腦，${formatKickstarterLaunchDate("zh-TW")}在 Kickstarter 上線。用我的連結一起加入名單吧。`,
       },
       usp: { priceTitle: "早鳥價{price}" },
       hero: { offNote: "Kickstarter 早鳥價" },
@@ -160,7 +161,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "公開を知らせる・早割は2万円台" },
       referral: {
         shareText:
-          "WatchDive は、いつもの Apple Watch や Galaxy Watch をダイブコンピューターにしてくれます。12月に Kickstarter でローンチ予定。私のリンクから一緒に登録しませんか。",
+          `WatchDive は、いつもの Apple Watch や Galaxy Watch をダイブコンピューターにしてくれます。${formatKickstarterLaunchDate("ja")}に Kickstarter でローンチ予定。私のリンクから一緒に登録しませんか。`,
       },
       usp: { priceTitle: "早割は{price}" },
       hero: { offNote: "Kickstarter の早割価格" },
@@ -189,7 +190,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Avísame · early bird a unos 140 €" },
       referral: {
         shareText:
-          "WatchDive convierte el Apple Watch o Galaxy Watch que ya llevo en un ordenador de buceo. Llega a Kickstarter en diciembre. Únete a la lista con mi enlace.",
+          `WatchDive convierte el Apple Watch o Galaxy Watch que ya llevo en un ordenador de buceo. Llega a Kickstarter el ${formatKickstarterLaunchDate("es")}. Únete a la lista con mi enlace.`,
       },
       usp: { priceTitle: "Early bird: {price}" },
       hero: { offNote: "precio early bird en Kickstarter" },
@@ -218,7 +219,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Me prévenir · early bird env. 140 €" },
       referral: {
         shareText:
-          "WatchDive transforme l’Apple Watch ou la Galaxy Watch que je porte déjà en ordinateur de plongée. Lancement sur Kickstarter en décembre. Rejoignez la liste avec mon lien.",
+          `WatchDive transforme l’Apple Watch ou la Galaxy Watch que je porte déjà en ordinateur de plongée. Lancement sur Kickstarter le ${formatKickstarterLaunchDate("fr")}. Rejoignez la liste avec mon lien.`,
       },
       usp: { priceTitle: "Early bird à {price}" },
       hero: { offNote: "tarif early bird sur Kickstarter" },
@@ -247,7 +248,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Erinnere mich · Early Bird rund 140 €" },
       referral: {
         shareText:
-          "WatchDive macht die Apple Watch oder Galaxy Watch, die ich ohnehin trage, zum Tauchcomputer. Start auf Kickstarter im Dezember. Komm über meinen Link auf die Liste.",
+          `WatchDive macht die Apple Watch oder Galaxy Watch, die ich ohnehin trage, zum Tauchcomputer. Start auf Kickstarter am ${formatKickstarterLaunchDate("de")}. Komm über meinen Link auf die Liste.`,
       },
       usp: { priceTitle: "Early Bird: {price}" },
       hero: { offNote: "Early-Bird-Preis auf Kickstarter" },
@@ -276,7 +277,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Me avise · early bird por cerca de R$ 800" },
       referral: {
         shareText:
-          "O WatchDive transforma o Apple Watch ou Galaxy Watch que eu já uso em um computador de mergulho. Chega ao Kickstarter em dezembro. Entra na lista pelo meu link.",
+          `O WatchDive transforma o Apple Watch ou Galaxy Watch que eu já uso em um computador de mergulho. Chega ao Kickstarter em ${formatKickstarterLaunchDate("pt-BR")}. Entra na lista pelo meu link.`,
       },
       usp: { priceTitle: "Early bird: {price}" },
       hero: { offNote: "preço early bird no Kickstarter" },
@@ -305,7 +306,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Meld je · $149 early bird" },
       referral: {
         shareText:
-          "WatchDive maakt van de Apple Watch of Galaxy Watch die ik al draag een duikcomputer. De lancering op Kickstarter is in december. Schrijf je via mijn link in op de wachtlijst.",
+          `WatchDive maakt van de Apple Watch of Galaxy Watch die ik al draag een duikcomputer. De lancering op Kickstarter is op ${formatKickstarterLaunchDate("nl")}. Schrijf je via mijn link in op de wachtlijst.`,
       },
       usp: { priceTitle: "Early bird: {price}" },
       hero: { offNote: "early bird-prijs op Kickstarter" },
@@ -334,7 +335,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Avvisami · $149 early bird" },
       referral: {
         shareText:
-          "WatchDive trasforma l’Apple Watch o il Galaxy Watch che porto già in un computer subacqueo. Il lancio su Kickstarter è a dicembre. Iscriviti alla lista con il mio link.",
+          `WatchDive trasforma l’Apple Watch o il Galaxy Watch che porto già in un computer subacqueo. Il lancio su Kickstarter è il ${formatKickstarterLaunchDate("it")}. Iscriviti alla lista con il mio link.`,
       },
       usp: { priceTitle: "Early bird {price}" },
       hero: { offNote: "Prezzo early bird su Kickstarter" },

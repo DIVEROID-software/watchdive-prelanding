@@ -1,3 +1,5 @@
+import { formatKickstarterLaunchDate } from "../../launch.ts";
+
 export const signupPhrases = {
   ">Thank You</h1>": ">감사합니다</h1>",
   "Thanks for your interest in WatchDive: Turn Your Smartwatch Into a Dive Computer.": "쓰던 스마트워치를 다이브 컴퓨터로 바꿔 주는 WatchDive에 관심을 가져 주셔서 감사합니다.",
@@ -51,7 +53,7 @@ export const feedback = {
   "expired": "인증 시간이 만료되었습니다. 이메일 주소를 다시 입력해 주세요.",
   "already": "이 이메일 주소는 이미 확인되었습니다.",
   "pending": "메일 수신이 가능한 주소라면 곧 인증 메일이 도착합니다. 메일에 있는 링크를 열어 인증해 주세요.",
-  "closed": "사전 출시 명단이 찼습니다. WatchDive는 12월에 Kickstarter에서 출시됩니다.",
+  "closed": `사전 출시 명단이 찼습니다. WatchDive는 ${formatKickstarterLaunchDate("ko")}에 Kickstarter에서 출시됩니다.`,
   "saving": "저장 중…"
 };
 

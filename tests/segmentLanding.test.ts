@@ -14,6 +14,7 @@ import { newSocialState, readSocialState, signSocialState } from "../src/lib/soc
 import { handleGoogleCallback } from "../src/lib/socialAuth/http.ts";
 import { conversionCopy } from "../src/lib/conversionCopy.ts";
 import { segmentCopy } from "../src/lib/segments/copy.ts";
+import { FROZEN_LANDING_MESSAGES } from "../src/lib/i18n/frozen-landing-messages.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const publicOrigin = "https://watchdive.diveroid.com";
@@ -113,6 +114,25 @@ for (const segment of ["freediving", "scuba"] as const) {
       const page = graphs.flatMap(graph=>graph["@graph"] ?? []).find(node=>node["@type"]==="WebPage");
       assert.equal(page?.url, canonical);
       assert.equal(page?.inLanguage, locale);
+      const launch = FROZEN_LANDING_MESSAGES[locale].countdown.opens;
+      assert.ok(page?.description.startsWith(launch));
+      for (const key of ["description", "og:description", "twitter:description"]) {
+        const meta = tags(html, "meta").find((tag) => (tag.name ?? tag.property) === key);
+        assert.ok(meta?.content.startsWith(escaped(launch)), key);
+      }
+      if (variant === "control" && locale === "it" && segment === "scuba") {
+        // The dedicated Italian scuba route owns this URL and has its own form.
+        assert.ok(html.includes(escaped(launch)));
+        assert.match(html, /role="timer"/);
+        assert.equal(tags(html, "input").find((input) => input.type === "email")?.id, "wd-email");
+        assert.ok(tags(html, "a").some((link) => link.href === localizePath("/privacy", locale)));
+        return;
+      }
+      if (variant === "control") {
+        const signup = section(html, "signup-middle");
+        assert.ok(signup.includes(escaped(launch)));
+        assert.match(signup, /role="timer"/);
+      }
       const hero = section(html, "segment-hero");
       const header = html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? "";
       const copy = segmentCopy(locale, segment);

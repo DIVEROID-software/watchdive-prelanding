@@ -5,8 +5,8 @@
 // Placeholders: {count} {remaining} {tier} {hours} {price} {seats} {stock}
 // {winners} {cap} {noticeDays} {min} {max} {codeMin} {codeMax} {hoursFirst}
 // {hoursBuddy} {nickname} {time} {reward} {lightValue} {prizeValue} {ageKr}
-// {ageOther} {longStop} {deliveryBy} {taxFree} {taxRate} — {longStop} and
-// {deliveryBy} arrive already
+// {ageOther} {longStop} {deliveryBy} {taxFree} {taxRate} — {longStop},
+// {deliveryBy} and {launchDate} arrive already
 // written in the locale's own date form (values.ts), so each sentence around
 // them is phrased for that form.
 //
@@ -346,7 +346,7 @@ const en: ReferralCopy = {
       {
         heading: "Period",
         paragraphs: [
-          "The program starts on 22 October 2026 and closes immediately before the WatchDive Kickstarter campaign goes live, and no later than {longStop}. The campaign is planned for December 2026. We will announce the exact closing time on this page and by email at least {noticeDays} days in advance.",
+          "The program starts on 22 October 2026 and closes immediately before the WatchDive Kickstarter campaign goes live, and no later than {longStop}. The campaign is planned for {launchDate}. We will announce the exact closing time on this page and by email at least {noticeDays} days in advance.",
         ],
       },
       {
@@ -605,7 +605,7 @@ const ko: ReferralCopy = {
       {
         heading: "기간",
         paragraphs: [
-          "2026년 10월 22일에 시작해 WatchDive Kickstarter 캠페인이 공개되기 직전에 마감하며, 늦어도 {longStop}에는 마감합니다. 캠페인은 2026년 12월에 공개할 예정이며, 정확한 마감 시각은 최소 {noticeDays}일 전에 이 페이지와 이메일로 알려드립니다.",
+          "2026년 10월 22일에 시작해 WatchDive Kickstarter 캠페인이 공개되기 직전에 마감하며, 늦어도 {longStop}에는 마감합니다. 캠페인은 {launchDate}에 공개할 예정이며, 정확한 마감 시각은 최소 {noticeDays}일 전에 이 페이지와 이메일로 알려드립니다.",
         ],
       },
       {
@@ -863,7 +863,7 @@ const zhCN: ReferralCopy = {
       {
         heading: "活动时间",
         paragraphs: [
-          "活动自 2026 年 10 月 22 日开始，至 WatchDive 的 Kickstarter 众筹开启前一刻结束，最迟于 {longStop}结束。众筹计划于 2026 年 12 月开启。确切的截止时间将至少提前 {noticeDays} 天在本页面公布，并通过邮件通知。",
+          "活动自 2026 年 10 月 22 日开始，至 WatchDive 的 Kickstarter 众筹开启前一刻结束，最迟于 {longStop}结束。众筹计划于 {launchDate}开启。确切的截止时间将至少提前 {noticeDays} 天在本页面公布，并通过邮件通知。",
         ],
       },
       {
@@ -1120,7 +1120,7 @@ const zhTW: ReferralCopy = {
       {
         heading: "活動期間",
         paragraphs: [
-          "活動自 2026 年 10 月 22 日開始，至 WatchDive 的 Kickstarter 募資開跑前一刻結束，最遲於 {longStop}結束。募資預計於 2026 年 12 月開跑。確切的截止時間將至少提前 {noticeDays} 天在本頁面公布，並寄信通知。",
+          "活動自 2026 年 10 月 22 日開始，至 WatchDive 的 Kickstarter 募資開跑前一刻結束，最遲於 {longStop}結束。募資預計於 {launchDate}開跑。確切的截止時間將至少提前 {noticeDays} 天在本頁面公布，並寄信通知。",
         ],
       },
       {
@@ -1381,7 +1381,7 @@ const ja: ReferralCopy = {
       {
         heading: "期間",
         paragraphs: [
-          "本プログラムは2026年10月22日に始まり、WatchDive の Kickstarter キャンペーン開始の直前に終了します。遅くとも{longStop}には終了します。キャンペーンは2026年12月に開始予定です。正確な終了日時は、少なくとも{noticeDays}日前までに、このページとメールでお知らせします。",
+          "本プログラムは2026年10月22日に始まり、WatchDive の Kickstarter キャンペーン開始の直前に終了します。遅くとも{longStop}には終了します。キャンペーンは{launchDate}に開始予定です。正確な終了日時は、少なくとも{noticeDays}日前までに、このページとメールでお知らせします。",
         ],
       },
       {
@@ -1644,7 +1644,7 @@ const es: ReferralCopy = {
       {
         heading: "Periodo",
         paragraphs: [
-          "El programa empieza el 22 de octubre de 2026 y termina justo antes de que abra la campaña de WatchDive en Kickstarter, prevista para diciembre de 2026, y como muy tarde el {longStop}. Anunciaremos la hora exacta de cierre en esta página y por correo con al menos {noticeDays} días de antelación.",
+          "El programa empieza el 22 de octubre de 2026 y termina justo antes de que abra la campaña de WatchDive en Kickstarter, prevista para el {launchDate}, y como muy tarde el {longStop}. Anunciaremos la hora exacta de cierre en esta página y por correo con al menos {noticeDays} días de antelación.",
         ],
       },
       {
@@ -1908,7 +1908,7 @@ const fr: ReferralCopy = {
       {
         heading: "Période",
         paragraphs: [
-          "Le programme commence le 22 octobre 2026 et se termine juste avant l’ouverture de la campagne WatchDive sur Kickstarter, prévue en décembre 2026, et au plus tard le {longStop}. Nous annoncerons l’heure exacte de clôture sur cette page et par e-mail au moins {noticeDays} jours à l’avance.",
+          "Le programme commence le 22 octobre 2026 et se termine juste avant l’ouverture de la campagne WatchDive sur Kickstarter, prévue le {launchDate}, et au plus tard le {longStop}. Nous annoncerons l’heure exacte de clôture sur cette page et par e-mail au moins {noticeDays} jours à l’avance.",
         ],
       },
       {
@@ -2172,7 +2172,7 @@ const de: ReferralCopy = {
       {
         heading: "Zeitraum",
         paragraphs: [
-          "Das Programm beginnt am 22. Oktober 2026 und endet unmittelbar vor dem Start der WatchDive-Kampagne auf Kickstarter, der für Dezember 2026 geplant ist, spätestens jedoch am {longStop}. Den genauen Endzeitpunkt geben wir mindestens {noticeDays} Tage vorher auf dieser Seite und per E-Mail bekannt.",
+          "Das Programm beginnt am 22. Oktober 2026 und endet unmittelbar vor dem Start der WatchDive-Kampagne auf Kickstarter, der für den {launchDate} geplant ist, spätestens jedoch am {longStop}. Den genauen Endzeitpunkt geben wir mindestens {noticeDays} Tage vorher auf dieser Seite und per E-Mail bekannt.",
         ],
       },
       {
@@ -2432,7 +2432,7 @@ const ptBR: ReferralCopy = {
       {
         heading: "Período",
         paragraphs: [
-          "O programa começa em 22 de outubro de 2026 e termina imediatamente antes de a campanha do WatchDive abrir no Kickstarter, prevista para dezembro de 2026, e, no máximo, até {longStop}. Vamos anunciar o horário exato de encerramento nesta página e por e-mail com pelo menos {noticeDays} dias de antecedência.",
+          "O programa começa em 22 de outubro de 2026 e termina imediatamente antes de a campanha do WatchDive abrir no Kickstarter, prevista para {launchDate}, e, no máximo, até {longStop}. Vamos anunciar o horário exato de encerramento nesta página e por e-mail com pelo menos {noticeDays} dias de antecedência.",
         ],
       },
       {
@@ -2691,7 +2691,7 @@ const nl: ReferralCopy = {
       {
         heading: "Periode",
         paragraphs: [
-          "Het programma start op 22 oktober 2026 en sluit direct voordat de WatchDive-campagne op Kickstarter live gaat, en niet later dan {longStop}. De campagne is gepland voor december 2026. Het precieze sluitmoment kondigen we minstens {noticeDays} dagen van tevoren aan op deze pagina en per e-mail.",
+          "Het programma start op 22 oktober 2026 en sluit direct voordat de WatchDive-campagne op Kickstarter live gaat, en niet later dan {longStop}. De campagne is gepland voor {launchDate}. Het precieze sluitmoment kondigen we minstens {noticeDays} dagen van tevoren aan op deze pagina en per e-mail.",
         ],
       },
       {
@@ -2950,7 +2950,7 @@ const it: ReferralCopy = {
       {
         heading: "Periodo",
         paragraphs: [
-          "Il programma inizia il 22 ottobre 2026 e chiude subito prima che la campagna WatchDive su Kickstarter vada online, e non oltre {longStop}. La campagna è prevista per dicembre 2026. L’orario esatto di chiusura lo annunciamo almeno {noticeDays} giorni prima, su questa pagina e per email.",
+          "Il programma inizia il 22 ottobre 2026 e chiude subito prima che la campagna WatchDive su Kickstarter vada online, e non oltre {longStop}. La campagna è prevista per il {launchDate}. L’orario esatto di chiusura lo annunciamo almeno {noticeDays} giorni prima, su questa pagina e per email.",
         ],
       },
       {

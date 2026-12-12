@@ -2,7 +2,12 @@ import localizedSocialImage from "../../assets/live/hero/wrist-reef-wide-1080.we
 import { EN_FROZEN_LANDING_MESSAGES, type FrozenLandingMessages } from "./frozen-landing-en.ts";
 import { homePath, privacyPath, SUPPORTED_LOCALES, termsPath, type Locale } from "./locale.ts";
 import { absoluteWatchDivePath, WATCHDIVE_PUBLIC_ORIGIN as SOURCE_ORIGIN } from "./publicOrigin.ts";
-import { landingStructuredData, legalStructuredData, structuredDataScript } from "./structuredData.ts";
+import {
+  landingDescription,
+  landingStructuredData,
+  legalStructuredData,
+  structuredDataScript,
+} from "./structuredData.ts";
 
 // Read by reservation readiness. Keep this literal pinned to the production origin.
 export const WATCHDIVE_PUBLIC_ORIGIN = "https://watchdive.diveroid.com";
@@ -60,10 +65,10 @@ export function landingHead(
   return {
     meta: [
       { title: copy.title },
-      { name: "description", content: copy.description },
+      { name: "description", content: landingDescription(copy.description, messages) },
       { name: "robots", content: "index, follow" },
       { property: "og:title", content: copy.ogTitle },
-      { property: "og:description", content: copy.ogDescription },
+      { property: "og:description", content: landingDescription(copy.ogDescription, messages) },
       { property: "og:type", content: "website" },
       { property: "og:url", content: canonical },
       { property: "og:locale", content: OG_LOCALE[locale] },
@@ -72,7 +77,7 @@ export function landingHead(
       { property: "og:image:height", content: "720" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: copy.twitterTitle },
-      { name: "twitter:description", content: copy.twitterDescription },
+      { name: "twitter:description", content: landingDescription(copy.twitterDescription, messages) },
       { name: "twitter:image", content: socialImage },
     ],
     links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(homePath)],

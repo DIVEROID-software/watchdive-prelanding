@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { LanguageSwitcher } from '../language-switcher';
+import { LaunchNotice } from '../launch-notice';
 import { CookieSettingsLink } from '../cookie-choice-bar';
 import { SocialSignupResultProvider, SocialAuthResult } from '../social-auth-entry';
 import { AcquisitionTools, EmailForm, HOLD_EARLY_SUBMIT_JS } from '@/routes/index';
@@ -160,6 +161,7 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
         <h2 id={`signup-title-${position}`} tabIndex={lead ? -1 : undefined}>{lead ? c.signupTitle : c.finalTitle}</h2>
         <p>{lead ? c.signupBody : c.finalBody}</p>
         {lead && <>
+          <LaunchNotice className="my-4" />
           <p className="wd-segment-small">{c.includeNote}</p>
           <p className="wd-segment-subscription-note">{subscription.uspShort}</p>
           <div className="wd-segment-launch-offer">

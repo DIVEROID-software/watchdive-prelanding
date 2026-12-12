@@ -4,6 +4,9 @@ import { grantAttemptMeasurement, joinWaitlist } from '@/lib/api/waitlist.functi
 import { getAttribution } from '@/lib/attribution';
 import { rememberSignupHandle } from '@/lib/signupHandles';
 import { privacyPath } from '@/lib/i18n/locale';
+import { IT_FROZEN_LANDING_MESSAGES } from '@/lib/i18n/frozen-landing-it';
+import { segmentHead } from '@/lib/segments/route';
+import { LaunchNotice } from '@/components/launch-notice';
 import {
   expectServerWithdrawal,
   MEASUREMENT_CHOICE_EVENT,
@@ -17,10 +20,8 @@ import { startPageBehavior } from '@/lib/pageBehavior';
 import hero from '@/assets/live/segment-heroes/scuba-1280.webp';
 
 export const Route = createFileRoute('/it/scuba')({
-  head: () => ({
-    meta: [{ title: 'WatchDive · Immersioni con il tuo smartwatch' }],
-    links: [{ rel: 'canonical', href: 'https://watchdive.diveroid.com/it/scuba' }],
-  }),
+  beforeLoad: () => ({ messages: IT_FROZEN_LANDING_MESSAGES }),
+  head: () => segmentHead('it', 'scuba', IT_FROZEN_LANDING_MESSAGES),
   component: ItalianScuba,
 });
 
@@ -109,6 +110,7 @@ function ItalianScuba() {
         <img alt="WatchDive" src="/brand/mail/watchdive-primary.png" className="mb-8 w-40 rounded bg-white p-2" />
         <h1 className="text-4xl font-bold leading-tight">Il tuo smartwatch, anche sott’acqua.</h1>
         <p className="my-6 text-lg">Trasforma il tuo smartwatch compatibile in un computer subacqueo con la custodia con sensore DIVEROID e l’app WatchDive. Iscriviti per ricevere le novità sul lancio.</p>
+        <LaunchNotice className="mb-6" />
         <form onSubmit={submit} className="grid gap-3">
           <label htmlFor="wd-email">Indirizzo email</label>
           <input id="wd-email" type="email" autoComplete="email" name="email" required maxLength={320} className="rounded bg-white px-4 py-3 text-black" />

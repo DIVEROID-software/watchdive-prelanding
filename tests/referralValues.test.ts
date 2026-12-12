@@ -45,7 +45,7 @@ test("the price matches the landing's $149 offer line in every locale", () => {
   assert.equal(formatOfferPrice("pt-BR"), "US$ 149");
 });
 
-test("values come from program.ts", () => {
+test("values come from the referral program and public launch schedule", () => {
   assert.deepEqual(copyValues("en"), {
     hours: EARLY_NOTICE_HOURS.first,
     hoursFirst: EARLY_NOTICE_HOURS.first,
@@ -65,6 +65,7 @@ test("values come from program.ts", () => {
     ageKr: 19,
     ageOther: 18,
     longStop: "31 January 2027, 23:59 Korea Standard Time",
+    launchDate: "January 12, 2027",
     deliveryBy: "March 2027",
     taxFree: "KRW 50,000",
     taxRate: 22,
