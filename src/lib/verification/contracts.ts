@@ -12,6 +12,7 @@
 // Mail-bomb protection lives in `networkGate.ts`, entirely in process memory.
 //
 // Kept free of path-alias imports so `npm test` can load it directly.
+import { formatKickstarterLaunchDate } from "../launch.ts";
 import type { CompatibilityContext } from "../compatibility/context.ts";
 import type { ExperimentContext } from "../conversionExperimentContract.ts";
 
@@ -575,7 +576,7 @@ export type ClosedResponse = {
 };
 
 export const WAITLIST_CLOSED_MESSAGE =
-  "The pre-launch list is full. WatchDive launches on Kickstarter in December.";
+  `The pre-launch list is full. WatchDive launches on Kickstarter on ${formatKickstarterLaunchDate("en")}.`;
 
 export type ConfirmStatus = "verified" | "expired" | "already_verified" | "invalid";
 

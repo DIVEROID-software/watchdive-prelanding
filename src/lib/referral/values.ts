@@ -8,6 +8,7 @@
 //
 // Kept free of path-alias imports so `npm test` can load it directly.
 import type { Locale } from "../i18n/locale.ts";
+import { formatKickstarterLaunchDate } from "../launch.ts";
 import {
   CLOSE_NOTICE_DAYS,
   CREDIT_DAY_TIME_ZONE,
@@ -58,6 +59,7 @@ export type CopyValues = {
    * 11시 59분(한국 시간)", en "31 January 2027, 23:59 Korea Standard Time".
    */
   longStop: string;
+  launchDate: string;
   /** Delivery month (PRIZE_DELIVERY_BY), e.g. en "March 2027", ko "2027년 3월". */
   deliveryBy: string;
   taxFree: string;
@@ -235,6 +237,7 @@ export function copyValues(locale: Locale): CopyValues {
     ageKr: MIN_AGE_KR,
     ageOther: MIN_AGE_OTHER,
     longStop: formatKstDateTime(locale, LONG_STOP_CLOSE),
+    launchDate: formatKickstarterLaunchDate(locale),
     deliveryBy: formatKstMonth(locale, PRIZE_DELIVERY_BY),
     taxFree: `KRW ${KR_PRIZE_TAX_FREE_KRW.toLocaleString("en-US")}`,
     taxRate: Math.round(KR_PRIZE_WITHHOLDING_RATE * 100),

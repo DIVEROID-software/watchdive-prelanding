@@ -7,6 +7,10 @@
 
 import type { FrozenLandingMessages } from "./frozen-landing-en.ts";
 
+import { formatKickstarterLaunchDate } from "../launch.ts";
+
+const launchDate = formatKickstarterLaunchDate("nl");
+
 export const NL_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
   meta: {
     title: "WatchDive — diepte op de smartwatch die je al draagt",
@@ -82,7 +86,7 @@ export const NL_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
   server: {
     pending:
       "Als dit adres e-mail kan ontvangen, is er een bevestigingslink onderweg. Open hem om af te ronden.",
-    closed: "De pre-launchlijst is vol. WatchDive lanceert in december op Kickstarter.",
+    closed: `De pre-launchlijst is vol. WatchDive lanceert op ${launchDate} op Kickstarter.`,
   },
   toasts: {
     resent: "Opnieuw versturen gevraagd — kijk in je inbox.",
@@ -109,7 +113,7 @@ export const NL_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     compatBody: "Apple Watch, behalve Ultra (later) · Galaxy Watch4–9",
     compatLink: "Check je model",
     priceTitle: "{price} voor de eerste 100 backers",
-    priceBody: "Publieke prijs {was}. Op Kickstarter in december.",
+    priceBody: `Publieke prijs {was}. Op Kickstarter op ${launchDate}.`,
     wristTitle: "Diepte, tijd en temperatuur om je pols",
     wristBody:
       "Waterdichtheidstest van de behuizing tot 60 m voltooid. Scuba en freediven. Duiken synchroniseren met de DIVEROID-app.",
@@ -122,7 +126,7 @@ export const NL_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     h1: "WatchDive maakt van je smartwatch een duikcomputer.",
     h1Highlight: "een duikcomputer",
     sub: "Je Apple Watch of Galaxy Watch gaat in de behuizing, en de DIVEROID-sensor leest diepte en watertemperatuur. Geen tweede duikcomputer om te kopen of te leren.",
-    priceLine: "Early bird $149 voor de eerste 100 backers op Kickstarter. Lancering in december.",
+    priceLine: `Early bird $149 voor de eerste 100 backers op Kickstarter. Lancering op ${launchDate}.`,
     backgroundAlt: "Scubaduiker bij een levendig koraalrif",
     sideImageAlt: "WatchDive om de pols van een duiker boven een koraalrif, met diepte en duiktijd",
     stat1Label: "Behuizing · 60 m",
@@ -308,7 +312,7 @@ export const NL_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     q4: "Werkt het voor freediven?",
     a4: "Ja. Scuba en freediven.",
     q5: "Wanneer opent Kickstarter?",
-    a5: "Lancering op Kickstarter in december. De precieze dag staat nog niet vast. Laat je e-mail achter, dan sturen we de link zodra het live is.",
+    a5: `Lancering op Kickstarter op ${launchDate}. Laat je e-mail achter, dan sturen we de link zodra het live is.`,
     q6: "Werkt mijn smartwatch?",
     a6: "Deze lancering: Behuizing + app ondersteunt alle andere Apple Watch-modellen en deze Samsung-smartwatches: Galaxy Watch4, Galaxy Watch4 Classic, Galaxy Watch5, Galaxy Watch5 Pro, Galaxy Watch6, Galaxy Watch6 Classic, Galaxy Watch FE, Galaxy Watch7, Galaxy Watch Ultra, Galaxy Watch8, Galaxy Watch8 Classic en Galaxy Watch9. De WatchDive-behuizing gebruikt de ingebouwde DIVEROID-druk- en watertemperatuursensor samen met de app. Later, en niet in deze lancering: Alleen de app is gepland voor Apple Watch Ultra, Apple Watch Ultra 2, Apple Watch Ultra 3 en Galaxy Watch Ultra2, die ingebouwde diepte- (druk) en watertemperatuursensoren hebben.",
     q7: "Hoe werkt het?",
@@ -327,7 +331,7 @@ export const NL_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
   },
   countdown: {
     launched: "De Kickstarter-campagne gaat nu open.",
-    opens: "Lancering op Kickstarter in december",
+    opens: `Lancering op Kickstarter op ${launchDate}`,
     ariaPending: "Tijd tot de Kickstarter-lancering",
     ariaLive:
       "{days} dagen, {hours} uur, {minutes} minuten en {seconds} seconden tot de Kickstarter-lancering",
@@ -354,7 +358,7 @@ export const NL_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     confirmButton: "Bevestig mijn e-mail",
     verifiedTitle: "Je wachtlijst-e-mail is bevestigd",
     verifiedBody:
-      "Je staat op de lijst. We mailen je de Kickstarter-link zodra de campagne in december opent.",
+      `Je staat op de lijst. We mailen je de Kickstarter-link zodra de campagne op ${launchDate} opent.`,
     buddyTitle: "Neem een buddy mee",
     buddyBody: "Stuur je link naar de duikers die dit willen.",
     backHome: "Terug naar WatchDive",

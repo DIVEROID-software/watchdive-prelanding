@@ -16,7 +16,7 @@ import {
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 const PENDING = "If this address can receive email, a confirmation link is on its way. Open it to confirm.";
-const CLOSED = "The pre-launch list is full. WatchDive launches on Kickstarter in December.";
+const CLOSED = "The pre-launch list is full. WatchDive launches on Kickstarter on January 12, 2027.";
 
 function request(body: unknown, origin = "https://watchdive.diveroid.com") {
   return new Request("https://watchdive.diveroid.com/api/prelaunch-preview/signup", {

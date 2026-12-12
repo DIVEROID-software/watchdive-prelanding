@@ -6,6 +6,10 @@
  * JavaScript bundle.
  */
 
+import { formatKickstarterLaunchDate } from "../launch.ts";
+
+const launchDate = formatKickstarterLaunchDate("en");
+
 export const EN_FROZEN_LANDING_MESSAGES = {
   meta: {
     title: "WatchDive — depth on the smartwatch you already wear",
@@ -81,7 +85,7 @@ export const EN_FROZEN_LANDING_MESSAGES = {
   server: {
     pending:
       "If this address can receive email, a confirmation link is on its way. Open it to finish.",
-    closed: "The pre-launch list is full. WatchDive launches on Kickstarter in December.",
+    closed: `The pre-launch list is full. WatchDive launches on Kickstarter on ${launchDate}.`,
   },
   toasts: {
     resent: "Resend requested — check your inbox.",
@@ -108,7 +112,7 @@ export const EN_FROZEN_LANDING_MESSAGES = {
     compatBody: "Apple Watch, except Ultra (later) · Galaxy Watch4–9",
     compatLink: "Check your model",
     priceTitle: "{price} for the first 100 backers",
-    priceBody: "Public price {was}. On Kickstarter in December.",
+    priceBody: `Public price {was}. On Kickstarter on ${launchDate}.`,
     wristTitle: "Depth, time and temperature on your wrist",
     wristBody:
       "Housing water-resistance test to 197 ft (60 m) completed. Scuba and freedive. Dives sync to the DIVEROID app.",
@@ -121,7 +125,7 @@ export const EN_FROZEN_LANDING_MESSAGES = {
     h1: "WatchDive turns your smartwatch into a dive computer.",
     h1Highlight: "a dive computer",
     sub: "Your Apple Watch or Galaxy Watch goes into the housing, and its DIVEROID sensor reads depth and water temperature. No second dive computer to buy or learn.",
-    priceLine: "Early bird $149 for the first 100 backers on Kickstarter. Launching in December.",
+    priceLine: `Early bird $149 for the first 100 backers on Kickstarter. Launching on ${launchDate}.`,
     backgroundAlt: "Scuba diver exploring a vibrant coral reef",
     sideImageAlt: "WatchDive on a diver’s wrist over a coral reef, showing depth and dive time",
     stat1Label: "Housing · 197 ft (60 m)",
@@ -307,7 +311,7 @@ export const EN_FROZEN_LANDING_MESSAGES = {
     q4: "Does it work for freediving?",
     a4: "Yes. Scuba and freediving.",
     q5: "When does Kickstarter open?",
-    a5: "Launching on Kickstarter in December. The exact day is not set yet. Leave your email and we send the link when it is live.",
+    a5: `Launching on Kickstarter on ${launchDate}. Leave your email and we send the link when it is live.`,
     q6: "Will my smartwatch work?",
     a6: "This launch: Housing + App supports all other Apple Watch models and these Samsung smartwatches: Galaxy Watch4, Galaxy Watch4 Classic, Galaxy Watch5, Galaxy Watch5 Pro, Galaxy Watch6, Galaxy Watch6 Classic, Galaxy Watch FE, Galaxy Watch7, Galaxy Watch Ultra, Galaxy Watch8, Galaxy Watch8 Classic, and Galaxy Watch9. The WatchDive housing uses its built-in DIVEROID pressure and water-temperature sensor with the app. Later, and not in this launch: App Only is planned for Apple Watch Ultra, Apple Watch Ultra 2, Apple Watch Ultra 3, and Galaxy Watch Ultra2, which have built-in depth (pressure) and water-temperature sensors.",
     q7: "How does it work?",
@@ -326,7 +330,7 @@ export const EN_FROZEN_LANDING_MESSAGES = {
   },
   countdown: {
     launched: "The Kickstarter campaign is opening now.",
-    opens: "Launching on Kickstarter in December",
+    opens: `Launching on Kickstarter on ${launchDate}`,
     ariaPending: "Time until the Kickstarter launch",
     ariaLive:
       "{days} days, {hours} hours, {minutes} minutes and {seconds} seconds until the Kickstarter launch",
@@ -353,7 +357,7 @@ export const EN_FROZEN_LANDING_MESSAGES = {
     confirmButton: "Confirm my email",
     verifiedTitle: "Your waitlist email is confirmed",
     verifiedBody:
-      "If you chose to receive WatchDive launch emails, we'll send you the Kickstarter link when the campaign opens in December.",
+      `If you chose to receive WatchDive launch emails, we'll send you the Kickstarter link when the campaign opens on ${launchDate}.`,
     buddyTitle: "Bring a buddy",
     buddyBody: "Send your link to the divers who'd want this.",
     backHome: "Back to WatchDive",

@@ -10,6 +10,7 @@ import { conversionCopy } from "../src/lib/conversionCopy.ts";
 import { earlyBirdRace } from "../src/lib/earlyBirdRace.ts";
 import { EN_FROZEN_LANDING_MESSAGES } from "../src/lib/i18n/frozen-landing-en.ts";
 import { FROZEN_LANDING_MESSAGES } from "../src/lib/i18n/frozen-landing-messages.ts";
+import { formatKickstarterLaunchDate } from "../src/lib/launch.ts";
 import { SUPPORTED_LOCALES, type Locale } from "../src/lib/i18n/locale.ts";
 import {
   applyPriceClaim,
@@ -89,6 +90,7 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   // Restoring those two strings reproduces the prior catalog hash 9c157b24….
   // 2026-11-06: Terms s5Body1 drops the backup dive computer clause in all locales.
   // 2026-12-01: each digest includes it. USD amounts stay in USD, as for nl.
+  // The landing catalog includes the January 12 Kickstarter date in each locale.
   const race = SUPPORTED_LOCALES.map((l) =>
     earlyBirdRace(l, FROZEN_LANDING_MESSAGES[l].hero.nowPrice),
   );
@@ -109,7 +111,7 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   );
   assert.equal(
     sha256(FROZEN_LANDING_MESSAGES),
-    "297cfb3813d4d10c102bc4dc05024c4fbb3dc0c6f48528084f34e3d60c049a40",
+    "a772cab784df256c4398ad30fdca0b914a335bcbcad7d9f23958bd56cca4425b",
   );
   assert.equal(
     sha256(conversionCopy),
@@ -355,7 +357,8 @@ test("on: prices stay in each page's own currency, with its estimate notice", ()
 test("on: the share text a friend receives states no price and no limit", () => {
   for (const locale of SUPPORTED_LOCALES) {
     const share = referralPriceClaim(locale).landing.referral.shareText;
-    assert.doesNotMatch(share, /\d{3}|€|\$|R\$|円|元|100/, `${locale}: ${share}`);
+    const withoutDate = share.replace(formatKickstarterLaunchDate(locale), "");
+    assert.doesNotMatch(withoutDate, /\d{3}|€|\$|R\$|円|元|100/, `${locale}: ${share}`);
     assert.match(share, /Kickstarter/);
     assert.match(share, /Apple Watch/);
     assert.match(share, /Galaxy Watch/);
@@ -401,7 +404,7 @@ test("on: the landing catalog, head and structured data carry the disclosed clai
     // The base catalog itself was not mutated.
     assert.notEqual(base.cta.label, claim.landing.cta.label);
 
-    // landingHead (seo.ts) reads exactly these three meta strings.
+    // These are the base descriptions that landingHead prefixes with the launch date.
     assert.equal(messages.meta.description, claim.landing.meta.description);
     assert.equal(messages.meta.ogDescription, claim.landing.meta.ogDescription);
     assert.equal(messages.meta.twitterDescription, claim.landing.meta.twitterDescription);
@@ -410,7 +413,7 @@ test("on: the landing catalog, head and structured data carry the disclosed clai
       "@graph"
     ];
     const page = graph.find((node) => node["@type"] === "WebPage") as { description: string };
-    assert.equal(page.description, claim.landing.meta.description);
+    assert.equal(page.description, `${base.countdown.opens} · ${claim.landing.meta.description}`);
   }
 });
 

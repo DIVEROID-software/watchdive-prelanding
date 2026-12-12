@@ -235,10 +235,11 @@ test("share wording names people you know, and the rules define the general list
   }
 });
 
-test("rules state the dates through their program.ts placeholders, never as typed literals", () => {
+test("rules state the dates through placeholders", () => {
   for (const [locale, copy] of Object.entries(REFERRAL_COPY)) {
     const rules = copy.rules.sections.flatMap((s) => s.paragraphs).join("\n");
     assert.ok(rules.includes("{deliveryBy}"), `${locale}: delivery month must be {deliveryBy}`);
+    assert.ok(rules.includes("{launchDate}"), `${locale}: Kickstarter date must be {launchDate}`);
     assert.doesNotMatch(
       rules,
       /2027-0|23:59|March 2027|2027\s*년\s*3\s*월|2027\s*年\s*[13]\s*月|marzo|mars 2027|März|março/u,

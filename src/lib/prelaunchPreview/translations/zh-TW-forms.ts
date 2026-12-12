@@ -1,3 +1,5 @@
+import { formatKickstarterLaunchDate } from "../../launch.ts";
+
 export const signupPhrases = {
   ">Thank You</h1>": ">謝謝</h1>",
   "Thanks for your interest in WatchDive: Turn Your Smartwatch Into a Dive Computer.": "感謝您關注 WatchDive：把智慧手錶變成潛水電腦。",
@@ -51,7 +53,7 @@ export const feedback = {
   "expired": "這次確認檢查已逾期。請重新送出電子郵件。",
   "already": "這個電子郵件地址已經確認過了。",
   "pending": "如果這個地址收得到信，確認連結正在寄出。打開連結即可完成確認。",
-  "closed": "上市前的名單已滿。WatchDive 將於 12 月在 Kickstarter 上線。",
+  "closed": `上市前的名單已滿。WatchDive 將於 ${formatKickstarterLaunchDate("zh-TW")}在 Kickstarter 上線。`,
   "saving": "儲存中…",
 };
 
