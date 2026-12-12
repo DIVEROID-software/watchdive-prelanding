@@ -120,6 +120,14 @@ for (const segment of ["freediving", "scuba"] as const) {
         const meta = tags(html, "meta").find((tag) => (tag.name ?? tag.property) === key);
         assert.ok(meta?.content.startsWith(escaped(launch)), key);
       }
+      if (variant === "control" && locale === "it" && segment === "scuba") {
+        // The dedicated Italian scuba route owns this URL and has its own form.
+        assert.ok(html.includes(escaped(launch)));
+        assert.match(html, /role="timer"/);
+        assert.equal(tags(html, "input").find((input) => input.type === "email")?.id, "wd-email");
+        assert.ok(tags(html, "a").some((link) => link.href === localizePath("/privacy", locale)));
+        return;
+      }
       if (variant === "control") {
         const signup = section(html, "signup-middle");
         assert.ok(signup.includes(escaped(launch)));
