@@ -45,3 +45,46 @@
     scroll-margin-block-start: 16px;
   }
 }
+
+.wd-ko-fit-entry {
+  display: none;
+}
+
+@media (min-width: 320px) and (max-width: 767px) {
+  .wd-entry-topline > .wd-ko-fit-entry {
+    position: absolute;
+    top: 10px;
+    right: 60px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 95px;
+    margin: 0;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: #201748;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* Keep a single visible shortcut and leave the email action at its own position. */
+  body:has(.wd-entry-panel:not([hidden]) .wd-ko-fit-entry)
+    .wd-segment-hero-copy:has(> .wd-ko-fit-jump)
+    > .wd-ko-fit-jump {
+    display: none;
+  }
+
+  body:has(.wd-entry-panel:not([hidden]) .wd-ko-fit-entry)
+    .wd-segment-hero-copy:has(> .wd-ko-fit-jump)
+    > .wd-segment-hero-jump {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding-inline: 12px;
+  }
+}
