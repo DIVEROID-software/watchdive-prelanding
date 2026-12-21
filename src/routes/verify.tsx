@@ -2,6 +2,7 @@ import { googleClientId } from "@/lib/analytics/browserContext";
 import { attachVerifiedGoogleClient } from "@/lib/googleTag";
 import { SignupReservationOffer } from "@/components/reservation/SignupReservationOffer";
 import { VerifyStep } from "@/components/reservation/verify-steps";
+import { BuddyJump } from "@/components/referral/BuddyJump";
 import { VerifiedBuddyCard } from "@/components/referral/VerifiedBuddyCard";
 import { PriceGoal } from "@/components/referral/PriceGoal";
 import { PhoneOptInCard } from "@/components/phone-optin-card";
@@ -122,6 +123,7 @@ export function VerifyPage() {
   // The share link is offered here because most people confirm on the phone
   // they signed up on, leaving the polling tab unseen.
   const [refCode, setRefCode] = useState("");
+  const [freshConfirmationAt, setFreshConfirmationAt] = useState(0);
   const [buddyToken, setBuddyToken] = useState("");
   const [phoneAdded, setPhoneAdded] = useState(false);
   // Built from the origin actually serving this page, so no external URL is
@@ -246,6 +248,7 @@ export function VerifyPage() {
         },
       });
       if (result.status === "verified" || result.status === "already_verified") {
+        setFreshConfirmationAt(result.status === "verified" && !refused ? Date.now() : 0);
         setBuddyToken(result.statusToken ?? "");
         setRefCode(result.refCode ?? "");
         setPhoneAdded(result.phoneAdded === true);
@@ -354,6 +357,9 @@ export function VerifyPage() {
   return (
     <main data-verify-state={state} className="wd-verify-page flex min-h-screen items-center justify-center bg-[color:var(--color-deep-2)] px-5 py-14">
       <div className="w-full max-w-xl lg:max-w-6xl">
+        {state === "verified" && referralEnabled && freshConfirmationAt > 0 && buddyToken && refCode && (
+          <BuddyJump locale={locale} code={refCode} confirmedAt={freshConfirmationAt} />
+        )}
         <Link
           to={homePath(locale)}
           className="mb-5 inline-flex min-h-11 items-center text-body text-white/70 underline"

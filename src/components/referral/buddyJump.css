@@ -1,0 +1,28 @@
+.wd-invite-skip {
+  display: none;
+  background: none;
+  color: #a9edff;
+  padding: 0 2px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-underline-offset: 0.21em;
+  gap: 0.36em;
+  align-items: center;
+  cursor: pointer;
+}
+.wd-invite-skip:focus-visible,
+.wd-verify-page [data-verify-choice="buddy"] h2[tabindex="-1"]:focus-visible {
+  outline: 2px solid #a9edff;
+  outline-offset: 3px;
+}
+@media (min-width: 320px) and (max-width: 959px) {
+  .wd-invite-skip {
+    display: inline-flex;
+    float: right;
+    justify-content: flex-end;
+    max-width: 48%;
+  }
+}
