@@ -5,15 +5,25 @@ import { MEASUREMENT_CHOICE_EVENT } from "../../lib/measurementChoice";
 import { entryPopupFormVisible, entryPopupPanelVisible } from "../../lib/popupSurface";
 import { WatchDiveLogo } from "../segments/WatchDiveLogo";
 import { CAPTURE_SESSION_KEY } from "./policy";
-import { ENTRY_DISMISSED_KEY, entryDismissed, entryReturnFlow, startEntryCapture } from "./entry-policy";
+import {
+  ENTRY_DISMISSED_KEY,
+  entryDismissed,
+  entryReturnFlow,
+  startEntryCapture,
+} from "./entry-policy";
 import { ENTRY_COPY } from "./entry-copy";
 import type { KnownCaptureStatus } from "./ExitIntentCapture";
+import { PaidFitPrompt } from "./PaidFitPrompt";
 import "./entry-capture.css";
 
 /** Non-modal entry panel: the product remains usable and focus is not stolen.
  * The caller supplies the existing signup form. No identity or consent is inferred.
  */
-export function EntryCapture({ locale, getKnownStatus, children }: {
+export function EntryCapture({
+  locale,
+  getKnownStatus,
+  children,
+}: {
   locale: Locale;
   getKnownStatus: () => KnownCaptureStatus;
   children: ReactNode;
@@ -29,7 +39,11 @@ export function EntryCapture({ locale, getKnownStatus, children }: {
   useEffect(() => {
     if (entryReturnFlow(location.search, location.hash)) return;
     try {
-      if (sessionStorage.getItem(CAPTURE_SESSION_KEY) || entryDismissed(localStorage.getItem(ENTRY_DISMISSED_KEY))) return;
+      if (
+        sessionStorage.getItem(CAPTURE_SESSION_KEY) ||
+        entryDismissed(localStorage.getItem(ENTRY_DISMISSED_KEY))
+      )
+        return;
     } catch {
       // If the browser cannot remember a dismissal, do not nag on every page.
       return;
@@ -40,12 +54,21 @@ export function EntryCapture({ locale, getKnownStatus, children }: {
       getKnownStatus: () => knownStatus.current(),
       claimSession: () => {
         try {
-          if (sessionStorage.getItem(CAPTURE_SESSION_KEY) || entryDismissed(localStorage.getItem(ENTRY_DISMISSED_KEY))) return false;
+          if (
+            sessionStorage.getItem(CAPTURE_SESSION_KEY) ||
+            entryDismissed(localStorage.getItem(ENTRY_DISMISSED_KEY))
+          )
+            return false;
           sessionStorage.setItem(CAPTURE_SESSION_KEY, "entry-shown");
           return true;
-        } catch { return false; }
+        } catch {
+          return false;
+        }
       },
-      onState: isParked => { setParked(isParked); setOpen(true); },
+      onState: (isParked) => {
+        setParked(isParked);
+        setOpen(true);
+      },
     });
     return () => stopSafety.current();
   }, []);
@@ -54,11 +77,17 @@ export function EntryCapture({ locale, getKnownStatus, children }: {
     stopSafety.current();
     markPopupMilestone("dismissed");
     const hadFocus = panel.current?.contains(document.activeElement);
-    try { localStorage.setItem(ENTRY_DISMISSED_KEY, String(Date.now())); } catch { /* session cap still applies */ }
+    try {
+      localStorage.setItem(ENTRY_DISMISSED_KEY, String(Date.now()));
+    } catch {
+      /* session cap still applies */
+    }
     setOpen(false);
     if (hadFocus) {
       // No autofocus on arrival. On dismissal return the reader to the product.
-      document.querySelector<HTMLElement>(".wd-segment-hero-jump,main a,main button")?.focus({ preventScroll: true });
+      document
+        .querySelector<HTMLElement>(".wd-segment-hero-jump,main a,main button")
+        ?.focus({ preventScroll: true });
     }
   }
   useEffect(() => {
@@ -102,25 +131,58 @@ export function EntryCapture({ locale, getKnownStatus, children }: {
   useEffect(() => {
     if (!open) return;
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !panel.current?.hidden && !document.querySelector('dialog[open],[aria-modal="true"]')) dismiss();
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !panel.current?.hidden &&
+        !document.querySelector('dialog[open],[aria-modal="true"]')
+      )
+        dismiss();
     };
     document.addEventListener("keydown", onEscape);
     return () => document.removeEventListener("keydown", onEscape);
   }, [open]);
 
   if (!open) return null;
-  return <aside ref={panel} hidden={parked} className="wd-entry-panel" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`} data-wd-capture-block="" data-wd-placement="entry-popup">
-    <div className="wd-entry-topline">
-      <WatchDiveLogo tone="on-light" />
-      <button type="button" className="wd-entry-close" onClick={dismiss} aria-label={copy.close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.7" /></svg></button>
-    </div>
-    <h2 id={`${id}-title`}>{copy.title.split("\n").map(line => <span key={line}>{line}</span>)}</h2>
-    <p id={`${id}-body`} className="wd-entry-body">{copy.body}</p>
-    <p className="wd-entry-free">{copy.free}</p>
-    <div className="wd-entry-form">{children}</div>
-    <div className="wd-entry-footer">
-      <button type="button" onClick={dismiss}>{copy.later}<span aria-hidden="true"> ↗</span></button>
-      <a href={privacyPath(locale)}>{copy.privacy}</a>
-    </div>
-  </aside>;
+  return (
+    <aside
+      ref={panel}
+      hidden={parked}
+      className="wd-entry-panel"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-body`}
+      data-wd-capture-block=""
+      data-wd-placement="entry-popup"
+    >
+      <div className="wd-entry-topline">
+        <WatchDiveLogo tone="on-light" />
+        <button type="button" className="wd-entry-close" onClick={dismiss} aria-label={copy.close}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.7" />
+          </svg>
+        </button>
+      </div>
+      <PaidFitPrompt id={id} locale={locale}>
+        <h2 id={`${id}-title`}>
+          {copy.title.split("\n").map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </h2>
+        <p id={`${id}-body`} className="wd-entry-body">
+          {copy.body}
+        </p>
+        <p className="wd-entry-free">{copy.free}</p>
+      </PaidFitPrompt>
+      <div className="wd-entry-form">{children}</div>
+      <div className="wd-entry-footer">
+        <button type="button" onClick={dismiss}>
+          {copy.later}
+          <span aria-hidden="true"> ↗</span>
+        </button>
+        <a href={privacyPath(locale)}>{copy.privacy}</a>
+      </div>
+    </aside>
+  );
 }
