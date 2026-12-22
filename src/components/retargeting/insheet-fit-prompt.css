@@ -1,0 +1,74 @@
+.wd-entry-panel .wd-insheet-fit {
+  margin: 0 0 6px;
+}
+html:root .wd-segment-page .wd-entry-panel .wd-insheet-fit h2,
+html:root .wd-entry-panel .wd-insheet-fit h2 {
+  font-size: clamp(17px, 5vw, 22px) !important;
+  line-height: 1.28 !important;
+  letter-spacing: -0.03em !important;
+  margin: 0 0 6px;
+  word-break: keep-all;
+}
+.wd-entry-panel .wd-insheet-fit-select {
+  display: block;
+  width: 100%;
+  /* WebKit ignores min-height on a native select. */
+  height: 44px;
+  appearance: auto;
+  /* 16px keeps iOS from zooming the page on focus. */
+  font: inherit;
+  font-size: 16px;
+  color: #201748;
+  background: #fafcff;
+  border: 2px solid #201748;
+  border-radius: 0;
+  padding: 0 4px;
+}
+.wd-entry-panel:has(.wd-insheet-fit) .wd-entry-body {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+  margin: 0 0 4px;
+  word-break: keep-all;
+}
+.wd-entry-panel:has(.wd-insheet-fit) .wd-entry-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
+  margin: 0 0 6px;
+}
+.wd-entry-panel .wd-insheet-fit-list {
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #201748;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.wd-entry-panel .wd-insheet-fit-select:focus-visible,
+.wd-entry-panel .wd-insheet-fit-list:focus-visible {
+  outline: 3px solid #452097;
+  outline-offset: 2px;
+}
+.wd-entry-panel:has(.wd-inbox-card) > .wd-insheet-fit {
+  display: none;
+}
+@media (max-width: 600px) and (max-height: 620px) {
+  .wd-entry-panel:has(.wd-insheet-fit):not(:has(.wd-inbox-card)) {
+    max-height: min(96dvh, 500px);
+    padding-top: 12px;
+  }
+  .wd-entry-panel:has(.wd-insheet-fit) .wd-entry-topline {
+    margin-bottom: 6px;
+  }
+  .wd-entry-panel:has(.wd-insheet-fit) .wd-entry-form form {
+    gap: 6px;
+  }
+  .wd-entry-panel:has(.wd-insheet-fit) .wd-entry-footer {
+    margin-top: 4px;
+  }
+}

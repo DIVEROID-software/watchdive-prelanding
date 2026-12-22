@@ -379,6 +379,22 @@ export function markConversionMilestone(
   window.dispatchEvent(new Event(FUNNEL_CHANGED));
 }
 
+/** One arm per measured segment session. It travels with the existing context
+ * into the behaviour row and the signup row, so no new identifier is needed. */
+export function markInsheetFitArm(arm: "A" | "B"): void {
+  const active = getConversionExperiment();
+  if (!active || active.experimentId !== SEGMENT_MEASUREMENT_ID || active.insheetFit) return;
+  context = { ...active, insheetFit: arm };
+  if (!active.qa) {
+    try {
+      sessionStorage.setItem(SEGMENT_MEASUREMENT_STORAGE, JSON.stringify(context));
+    } catch {
+      /* Optional storage never blocks signup. */
+    }
+  }
+  window.dispatchEvent(new Event(FUNNEL_CHANGED));
+}
+
 export function markPopupMilestone(
   name: "visible" | "formVisible" | "focused" | "submitAttempted" | "dismissed",
 ): void {

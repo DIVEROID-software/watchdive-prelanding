@@ -34,6 +34,9 @@ export const segmentContextSchema = z
     // Present only on the popup submit's CRM copy. The UX session context
     // leaves it off so a later body submit is not tagged entry-popup.
     acquisitionPlacement: z.literal("entry-popup").optional(),
+    // In-sheet model check arm, stamped when the signup sheet was eligible to
+    // show it. The chosen model is never recorded.
+    insheetFit: z.enum(["A", "B"]).optional(),
   })
   .strict();
 export type SegmentMeasurementContext = z.infer<typeof segmentContextSchema>;
