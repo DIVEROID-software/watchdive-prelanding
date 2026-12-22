@@ -83,6 +83,8 @@ function clickId(target: Element): string | null {
   ) {
     return "app-slide";
   }
+  if (target.closest('[data-wd-placement="entry-popup"] button.wd-paid-fit-models'))
+    return "wd-fit-models";
   if (target.closest("[role=dialog] button")) return "cookie-choice";
   if (target.closest("button")) return "button";
   if (target.closest("a")) return "link";
