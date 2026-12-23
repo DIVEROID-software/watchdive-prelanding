@@ -7,7 +7,8 @@ import type {
 // Statements already on the site only: product type (housing + app), watch sold
 // separately, free launch alert, email confirmation. No price, depth, feature,
 // compatibility promise, discount or gift. Model wording comes from the catalog.
-type Opening = PaidArrivalApproval["opening"];
+// "page" has no wording here: its title is the page's own.
+type Opening = Exclude<PaidArrivalApproval["opening"], "page">;
 type Copy = {
   title: Record<Opening, string>;
   line: Record<Opening, string>;

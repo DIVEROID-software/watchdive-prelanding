@@ -12,8 +12,9 @@ import { SEGMENT_MEASUREMENT_STORAGE } from "./measurementContract.ts";
 export type PaidArrivalApproval = PaidInsheetApproval & {
   /** "half": sessions split with the current screen. "all": every approved click. */
   allocation: "all" | "half";
-  /** Which opening line the approved ad uses, so the page title continues it. */
-  opening: "question" | "product";
+  /** Which opening line the approved ad uses, so the page title continues it.
+   * "page" keeps the published page title, over the "question" sentence. */
+  opening: "question" | "product" | "page";
   /** Which page the ad opens. Left out means scuba. `/ko` and `/zh-tw` forward
    * to the scuba page with the ad tags intact, so they count as scuba. */
   segment?: PaidArrivalSegment;
@@ -27,7 +28,7 @@ export type PaidArrivalSegment = "scuba" | "freediving";
 // Turning this on is a release decision: add one entry per market and deploy.
 // Example (IDs and times come from the approval record, not from this file):
 // { accountId, country: "KR", campaignId, adsetId, adIds: [adId], starts, ends,
-//   allocation: "all", opening: "question", offer: "earlyBird" }
+//   allocation: "all", opening: "page", offer: "earlyBird" }
 export const PAID_ARRIVAL: readonly PaidArrivalApproval[] = [];
 
 export const PAID_ARRIVAL_MARKETS = {
@@ -49,7 +50,7 @@ function wellFormed(approval: PaidArrivalApproval): boolean {
     [undefined, "scuba", "freediving"].includes(approval.segment) &&
     [undefined, "earlyBird"].includes(approval.offer) &&
     (approval.allocation === "all" || approval.allocation === "half") &&
-    (approval.opening === "question" || approval.opening === "product")
+    ["question", "product", "page"].includes(approval.opening)
   );
 }
 

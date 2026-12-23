@@ -161,6 +161,17 @@ test("the early-bird line is a choice per approval and is the page's own wording
   assert.match(conversionCopy["zh-TW"].terms, /^限 Kickstarter 前 100 位支持者。/);
 });
 
+test("the page opening takes the published page title and keeps the question sentence", () => {
+  const page: PaidArrivalApproval = { ...kr, opening: "page" };
+  assert.deepEqual(usablePaidArrivals([page]), [page]);
+  const view = readFileSync("src/components/segments/PaidArrivalHero.tsx", "utf8");
+  assert.match(
+    view,
+    /opening === "page" \? segmentCopy\(locale, segment\)\.title : copy\.title\[opening\]/,
+  );
+  assert.match(view, /copy\.line\[opening === "page" \? "question" : opening\]/);
+});
+
 test("refuses malformed, duplicated or overlapping approvals", () => {
   assert.deepEqual(usablePaidArrivals([{ ...tw, allocation: "most" as never }]), []);
   assert.deepEqual(usablePaidArrivals([{ ...tw, opening: "" as never }]), []);

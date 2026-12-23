@@ -9,6 +9,7 @@ import {
 } from "@/lib/conversionExperimentClient";
 import { conversionCopy } from "@/lib/conversionCopy";
 import { earlyBirdRace } from "@/lib/earlyBirdRace";
+import { segmentCopy } from "@/lib/segments/copy";
 import { MEASUREMENT_CHOICE_EVENT } from "@/lib/measurementChoice";
 import type { Locale } from "@/lib/i18n/locale";
 import {
@@ -147,6 +148,8 @@ function Scoped({
         : result
           ? catalog.unconfirmed
           : null;
+  const title = opening === "page" ? segmentCopy(locale, segment).title : copy.title[opening];
+  const line = copy.line[opening === "page" ? "question" : opening];
   const list = useRef<HTMLButtonElement>(null);
 
   function openList() {
@@ -171,13 +174,13 @@ function Scoped({
         aria-labelledby="paid-arrival-title"
       >
         <h2 id="paid-arrival-title">
-          {copy.title[opening].split("\n").map((line, i) => (
+          {title.split("\n").map((line, i) => (
             <span key={line} className={i ? "wd-segment-title-accent" : ""}>
               {line}
             </span>
           ))}
         </h2>
-        <p className="wd-paid-arrival-line">{copy.line[opening]}</p>
+        <p className="wd-paid-arrival-line">{line}</p>
         <img
           className="wd-paid-arrival-photo"
           src={photoSmall}
