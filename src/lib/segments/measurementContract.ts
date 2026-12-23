@@ -37,6 +37,8 @@ export const segmentContextSchema = z
     // In-sheet model check arm, stamped when the signup sheet was eligible to
     // show it. The chosen model is never recorded.
     insheetFit: z.enum(["A", "B"]).optional(),
+    // Paid first-screen arm for an approved ad click: A current, B new screen.
+    paidArrival: z.enum(["A", "B"]).optional(),
   })
   .strict();
 export type SegmentMeasurementContext = z.infer<typeof segmentContextSchema>;

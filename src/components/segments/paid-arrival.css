@@ -1,0 +1,28 @@
+/* Paid first screen. Hidden unless the approval check set the root attribute. */
+.wd-paid-arrival{display:none}
+@media(max-width:767px){
+ html[data-wd-paid-arrival=on] #segment-hero>.wd-segment-hero-copy,
+ html[data-wd-paid-arrival=on] #segment-hero>.wd-segment-hero-visual{display:none}
+ html[data-wd-paid-arrival=on] #segment-hero{padding-top:0}
+ html[data-wd-paid-arrival=on] .wd-paid-arrival{display:flex;flex-direction:column;gap:10px;padding:14px 16px 0;min-width:0;color:var(--seg-ink)}
+ html:root .wd-segment-page .wd-paid-arrival h2{margin:0;font-size:clamp(24px,7.4vw,32px)!important;line-height:1.16!important;letter-spacing:-.03em!important;font-weight:800;word-break:keep-all}
+ .wd-paid-arrival h2>span{display:block}
+ .wd-segment-page .wd-paid-arrival-line{margin:0;font-size:14px;line-height:1.45;color:var(--seg-muted);word-break:keep-all}
+ /* The photo gives way first on a short screen; the field and button never do. */
+ html:root .wd-segment-page .wd-paid-arrival-photo{display:block;width:100%;max-width:none;height:clamp(96px,calc(100svh - 392px),280px)!important;object-fit:cover;object-position:38% 62%;border:3px solid var(--seg-frame);box-shadow:5px 5px 0 var(--seg-shadow);box-sizing:border-box}
+ .wd-paid-arrival .wd-segment-form{align-self:stretch;margin-top:2px}
+ .wd-paid-arrival .wd-segment-form form{gap:8px}
+ .wd-paid-arrival .wd-segment-form form>div.grid{gap:10px}
+ .wd-paid-arrival .wd-email-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .wd-segment-page .wd-paid-arrival .wd-segment-confirm-note{order:0;font-size:12px;line-height:1.4;margin:0}
+ .wd-paid-arrival .wd-form-alternatives{margin-top:6px}
+ .wd-paid-arrival-fit{display:grid;gap:6px;margin:14px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--seg-frame) 35%,transparent)}
+ .wd-paid-arrival-fit select{display:block;width:100%;height:44px;appearance:auto;font:inherit;font-size:16px;color:#201748;background:#fafcff;border:2px solid #201748;border-radius:0;padding:0 4px}
+ .wd-segment-page .wd-paid-arrival-fit p{margin:0;font-size:13px;line-height:1.45;color:var(--seg-muted)}
+ .wd-paid-arrival-list{align-self:start;justify-self:start;min-height:44px;padding:0;background:none;border:0;color:var(--seg-ink);font:inherit;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+ /* After a submit the inbox card replaces the form; the pitch above it steps aside. */
+ .wd-paid-arrival:has(.wd-inbox-card)>.wd-paid-arrival-photo,
+ .wd-paid-arrival:has(.wd-inbox-card)>.wd-paid-arrival-fit,
+ .wd-paid-arrival:has(.wd-onsite-offer)>.wd-paid-arrival-photo,
+ .wd-paid-arrival:has(.wd-onsite-offer)>.wd-paid-arrival-fit{display:none}
+}

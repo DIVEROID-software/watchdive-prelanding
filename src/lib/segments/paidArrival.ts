@@ -1,0 +1,113 @@
+// First screen for approved KR / TW ad clicks. OFF: with no approval listed the
+// page renders and behaves exactly as before.
+import type { ExperimentContext } from "../conversionExperimentContract.ts";
+import { INLINE_MEASUREMENT_ALLOWED_JS } from "../consentRegion.ts";
+import {
+  paidInsheetApprovalUsable,
+  paidInsheetArm,
+  type PaidInsheetApproval,
+} from "./insheetFitPaid.ts";
+import { SEGMENT_MEASUREMENT_STORAGE } from "./measurementContract.ts";
+
+export type PaidArrivalApproval = PaidInsheetApproval & {
+  /** "half": sessions split with the current screen. "all": every approved click. */
+  allocation: "all" | "half";
+  /** Which opening line the approved ad uses, so the page title continues it. */
+  opening: "question" | "product";
+};
+
+// Turning this on is a release decision: add one entry per market and deploy.
+// Example (IDs and times come from the approval record, not from this file):
+// { accountId, country: "KR", campaignId, adsetId, adIds: [adId], starts, ends,
+//   allocation: "all", opening: "question" }
+export const PAID_ARRIVAL: readonly PaidArrivalApproval[] = [];
+
+export const PAID_ARRIVAL_MARKETS = {
+  KR: { locale: "ko", pathname: "/ko/scuba" },
+  TW: { locale: "zh-TW", pathname: "/zh-tw/scuba" },
+} as const;
+export type PaidArrivalLocale =
+  (typeof PAID_ARRIVAL_MARKETS)[keyof typeof PAID_ARRIVAL_MARKETS]["locale"];
+
+export const PAID_ARRIVAL_ATTRIBUTE = "data-wd-paid-arrival";
+
+function wellFormed(approval: PaidArrivalApproval): boolean {
+  return (
+    paidInsheetApprovalUsable(approval) &&
+    (approval.allocation === "all" || approval.allocation === "half") &&
+    (approval.opening === "question" || approval.opening === "product")
+  );
+}
+
+/** Usable approvals only. Two entries that share an ad object or overlap in one
+ * market cancel each other, so a copy-paste slip shows the current page. */
+export function usablePaidArrivals(
+  approvals: readonly PaidArrivalApproval[],
+): readonly PaidArrivalApproval[] {
+  const good = approvals.filter(wellFormed);
+  return good.filter((one) =>
+    good.every((other) => {
+      if (other === one) return true;
+      const ids = new Set([one.campaignId, one.adsetId, ...one.adIds]);
+      if ([other.campaignId, other.adsetId, ...other.adIds].some((id) => ids.has(id))) return false;
+      return other.country !== one.country || other.ends <= one.starts || one.ends <= other.starts;
+    }),
+  );
+}
+
+export function paidArrivalFor(
+  approvals: readonly PaidArrivalApproval[],
+  locale: string,
+): readonly PaidArrivalApproval[] {
+  return usablePaidArrivals(approvals).filter(
+    (approval) => PAID_ARRIVAL_MARKETS[approval.country].locale === locale,
+  );
+}
+
+export type PaidArrivalVisit = Parameters<typeof paidInsheetArm>[2];
+
+/** "B" sees the new first screen, "A" keeps the current one. */
+export function paidArrivalArm(
+  approvals: readonly PaidArrivalApproval[],
+  context: ExperimentContext | undefined,
+  visit: PaidArrivalVisit,
+): { arm: "A" | "B"; approval: PaidArrivalApproval } | null {
+  for (const approval of usablePaidArrivals(approvals)) {
+    const arm = paidInsheetArm(approval, context, visit);
+    if (arm) return { arm: approval.allocation === "all" ? "B" : arm, approval };
+  }
+  return null;
+}
+
+/**
+ * Runs before first paint so an approved click does not see the current hero
+ * swap to the new one. It reads the address, the clock, the country cookie and
+ * the measurement choice only. The full check (session, stored ad IDs) runs again
+ * after hydration and can turn the screen back off. It writes nothing to storage.
+ */
+export function paidArrivalBootstrap(approvals: readonly PaidArrivalApproval[]): string {
+  const list = usablePaidArrivals(approvals).map((approval) => ({
+    c: approval.country,
+    p: PAID_ARRIVAL_MARKETS[approval.country].pathname,
+    k: approval.campaignId,
+    s: approval.adsetId,
+    a: approval.adIds,
+    f: approval.starts,
+    t: approval.ends,
+    h: approval.allocation === "half",
+  }));
+  if (list.length === 0) return "";
+  return `(function(){try{
+var L=${JSON.stringify(list)},q=new URLSearchParams(location.search),n=Date.now();
+function one(k){var v=q.getAll(k);return v.length===1?v[0]:null}
+if(location.hash||!window.matchMedia("(max-width: 767px)").matches)return;
+if(!${INLINE_MEASUREMENT_ALLOWED_JS})return;
+var g=(document.cookie.match(/(?:^|;\\s*)wd_geo=([A-Za-z]{2})/)||[])[1];if(!g)return;g=g.toUpperCase();
+for(var i=0;i<L.length;i++){var x=L[i];
+if(x.c!==g||x.p!==location.pathname||n<x.f||n>=x.t)continue;
+if(one("utm_medium")!=="paid"||one("utm_campaign")!==x.k||one("utm_term")!==x.s||x.a.indexOf(one("utm_content"))<0)continue;
+if(x.h){var id="";try{id=JSON.parse(sessionStorage.getItem(${JSON.stringify(SEGMENT_MEASUREMENT_STORAGE)})||"{}").sessionId||""}catch(e){}
+if(!/^[13579bdf]/i.test(id))return}
+document.documentElement.setAttribute(${JSON.stringify(PAID_ARRIVAL_ATTRIBUTE)},"on");return}
+}catch(e){}})();`;
+}

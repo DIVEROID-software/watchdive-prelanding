@@ -15,6 +15,7 @@ import { useReferralProgramEnabled } from '../referral/LeaderboardSection';
 import { PricePaths, pricePathHeadings } from './PricePaths';
 import { SegmentHeroMedia } from './ControlHeroMedia';
 import { SegmentHeroJump, commitMiddleSignup, focusMiddleSignup } from './ControlHeroJump';
+import { PaidArrivalHero } from './PaidArrivalHero';
 import { SegmentHowInsert } from './SegmentHowInsert';
 import { SegmentHowCompat } from './SegmentHowCompat';
 import { WatchDiveLogo } from './WatchDiveLogo';
@@ -192,6 +193,7 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
       </header>
       <main>
         <section id="segment-hero" className="wd-segment-hero" aria-labelledby="segment-title">
+          <PaidArrivalHero locale={locale} segment={segment} cta={c.signupCta} />
           <div className="wd-segment-hero-copy">
             <h1 id="segment-title">{c.title.split('\n').map((line, i) => <span key={line} className={i ? 'wd-segment-title-accent' : ''}>{line}</span>)}</h1>
             <p className="wd-segment-intro">{c.intro}</p>

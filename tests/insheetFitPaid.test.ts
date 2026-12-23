@@ -49,11 +49,12 @@ const visit = {
   mobile: true,
 };
 
-test("ships off and no component can reach it", () => {
+test("ships off; only the paid first screen reuses its conditions", () => {
   assert.equal(PAID_INSHEET_FIT, null);
   assert.equal(paidInsheetArm(PAID_INSHEET_FIT, context, visit), null);
   for (const file of readdirSync("src", { recursive: true }) as string[]) {
-    if (!/\.tsx?$/.test(file) || file.endsWith("insheetFitPaid.ts")) continue;
+    if (!/\.tsx?$/.test(file) || /insheetFitPaid\.ts$|segments\/paidArrival\.ts$/.test(file))
+      continue;
     assert.equal(readFileSync(`src/${file}`, "utf8").includes("insheetFitPaid"), false, file);
   }
 });

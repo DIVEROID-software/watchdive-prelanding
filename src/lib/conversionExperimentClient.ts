@@ -395,6 +395,21 @@ export function markInsheetFitArm(arm: "A" | "B"): void {
   window.dispatchEvent(new Event(FUNNEL_CHANGED));
 }
 
+/** Same rule as the in-sheet arm: stamped once, carried by the existing context. */
+export function markPaidArrivalArm(arm: "A" | "B"): void {
+  const active = getConversionExperiment();
+  if (!active || active.experimentId !== SEGMENT_MEASUREMENT_ID || active.paidArrival) return;
+  context = { ...active, paidArrival: arm };
+  if (!active.qa) {
+    try {
+      sessionStorage.setItem(SEGMENT_MEASUREMENT_STORAGE, JSON.stringify(context));
+    } catch {
+      /* Optional storage never blocks signup. */
+    }
+  }
+  window.dispatchEvent(new Event(FUNNEL_CHANGED));
+}
+
 export function markPopupMilestone(
   name: "visible" | "formVisible" | "focused" | "submitAttempted" | "dismissed",
 ): void {

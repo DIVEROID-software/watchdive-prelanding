@@ -19,6 +19,9 @@ test("control landing, jump and mobile hero preserve production 126bb825 with th
   const landing = updatedLanding
     .replace("import { LaunchNotice } from '../launch-notice';\n", "")
     .replace('          <LaunchNotice className="my-4" />\n', "")
+    // 2026-12-23: default-off paid first screen, one import and one element.
+    .replace("import { PaidArrivalHero } from './PaidArrivalHero';\n", "")
+    .replace("          <PaidArrivalHero locale={locale} segment={segment} cta={c.signupCta} />\n", "")
     .replace("from './ControlHeroMedia'", "from './SegmentHeroMedia'")
     .replace("from './ControlHeroJump'", "from './SegmentHeroJump'");
   assert.equal(sha(landing), production126bb825["SegmentLanding.tsx"]);

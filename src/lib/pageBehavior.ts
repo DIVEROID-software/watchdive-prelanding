@@ -68,6 +68,7 @@ function clickId(target: Element): string | null {
   if (href.includes("#beta-reviews")) return "reviews-link";
   if (href.endsWith("/privacy")) return "privacy";
   if (href.endsWith("/terms")) return "terms";
+  if (target.closest(".wd-paid-arrival button[type=submit]")) return "arrival-submit";
   const form = target.closest("form");
   if (target.closest("button[type=submit]") && form?.querySelector("#hero-email"))
     return "hero-submit";
@@ -87,6 +88,8 @@ function clickId(target: Element): string | null {
     return "wd-fit-models";
   if (target.closest('[data-wd-placement="entry-popup"] select.wd-insheet-fit-select'))
     return "wd-fit-select";
+  if (target.closest(".wd-paid-arrival select")) return "wd-arrival-select";
+  if (target.closest(".wd-paid-arrival button.wd-paid-arrival-list")) return "wd-arrival-models";
   if (target.closest("[role=dialog] button")) return "cookie-choice";
   if (target.closest("button")) return "button";
   if (target.closest("a")) return "link";
