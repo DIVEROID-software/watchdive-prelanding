@@ -39,6 +39,16 @@ async function load<T>(file: string): Promise<T> {
     loader: { ".css": "empty" },
     alias: { "@": join(root, "src") },
     logLevel: "silent",
+    // Route loader data comes from priceProps; the real price-claim hook reads it.
+    plugins: [{
+      name: "router-loader-data",
+      setup(builder) {
+        builder.onResolve({ filter: /^@tanstack\/react-router$/ }, () => ({ path: "router", namespace: "stub" }));
+        builder.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
+          contents: "export const useRouterState = ({ select }) => select({ matches: [{ loaderData: globalThis.__wdLoaderData }] });",
+        }));
+      },
+    }],
   });
   return (await import(pathToFileURL(outfile).href)) as T;
 }
@@ -59,7 +69,9 @@ type PathsModule = {
 };
 
 function priceProps(locale: Locale, referralOn: boolean) {
-  const messages = applyPriceClaim(FROZEN_LANDING_MESSAGES[locale], referralOn ? referralPriceClaim(locale) : undefined);
+  const claim = referralOn ? referralPriceClaim(locale) : undefined;
+  Object.assign(globalThis, { __wdLoaderData: { priceClaim: claim } });
+  const messages = applyPriceClaim(FROZEN_LANDING_MESSAGES[locale], claim);
   return { locale, referralOn, offerLead: messages.offer.lead };
 }
 type GoalModule = {
@@ -105,7 +117,10 @@ test("signup price paths state the published gates and omit the buddy reward whi
       const paidAt = html.indexOf('data-price-path="reservation"');
       assert.match(html, new RegExp(`data-referral-program="${referralOn ? "on" : "off"}"`), locale);
       assert.ok(html.includes(`<h3>${escapeText(SECTION_TITLES[locale])}</h3>`), `${locale} price explanation heading`);
-      assert.ok(html.includes(escapeText(conversionCopy[locale].terms)), `${locale} free email is not a price guarantee`);
+      // With the program on the line also names who keeps $149 past the first 100.
+      const terms = referralOn ? referralPriceClaim(locale).conversionTerms : conversionCopy[locale].terms;
+      assert.ok(html.includes(escapeText(terms)), `${locale} free email is not a price guarantee`);
+      if (referralOn) assert.equal(html.includes(escapeText(conversionCopy[locale].terms)), false, `${locale} bare first-100 line`);
       assert.ok(html.includes(escapeText(priceProps(locale, referralOn).offerLead)), `${locale} preserves the resolved public-price and referral-exception lead`);
       assert.match(html, /id="segment-price-paths"/, locale);
       assert.ok(html.includes("299"), `${locale} preserves the public retail price`);

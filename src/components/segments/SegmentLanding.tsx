@@ -5,12 +5,11 @@ import { LaunchNotice } from '../launch-notice';
 import { CookieSettingsLink } from '../cookie-choice-bar';
 import { SocialSignupResultProvider, SocialAuthResult } from '../social-auth-entry';
 import { AcquisitionTools, EmailForm, HOLD_EARLY_SUBMIT_JS } from '@/routes/index';
-import { useCurrentLocale, useFrozenLandingMessages } from '@/lib/i18n/use-current-locale';
+import { useConversionCopy, useCurrentLocale, useFrozenLandingMessages } from '@/lib/i18n/use-current-locale';
 import { localizePath, privacyPath, termsPath } from '@/lib/i18n/locale';
 import { getAttribution } from '@/lib/attribution';
 import { segmentCopy, type DiveSegment } from '@/lib/segments/copy';
 import { legacyHomeAnchor } from '@/lib/segments/canonical-entry';
-import { conversionCopy } from '@/lib/conversionCopy';
 import { useReferralProgramEnabled } from '../referral/LeaderboardSection';
 import { PricePaths, pricePathHeadings } from './PricePaths';
 import { SegmentHeroMedia } from './ControlHeroMedia';
@@ -90,6 +89,8 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
   const locale = useCurrentLocale();
   const m = useFrozenLandingMessages();
   const c = segmentCopy(locale, segment);
+  // Carries the invite-reward exception while that program is on (price-claim.ts).
+  const priceTerms = useConversionCopy(locale).terms;
   const referralOn = useReferralProgramEnabled();
   const subscription = subscriptionCopy(locale);
   const media = mediaCopy(locale);
@@ -167,7 +168,7 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
           <p className="wd-segment-subscription-note">{subscription.uspShort}</p>
           <div className="wd-segment-launch-offer">
             <p className="wd-segment-launch-price"><strong>$149</strong><span>{c.priceNote}</span></p>
-            <p className="wd-segment-price-terms">{conversionCopy[locale].terms}</p>
+            <p className="wd-segment-price-terms">{priceTerms}</p>
             <a className="wd-segment-price-link" href="#segment-price-paths">{priceHeadings.title}</a>
           </div>
         </>}
