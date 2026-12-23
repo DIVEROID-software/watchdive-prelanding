@@ -611,6 +611,11 @@ export type ConfirmResponse = {
   ok: true;
   status: ConfirmStatus;
   refCode?: string;
+  /**
+   * `YYYY-MM-DD` (KST): the day the advertising consent on this Korean link was
+   * given. Present only while that consent is stored.
+   */
+  adConsentOn?: string;
   /** Operational preference only; returned to the email-link holder, never a number. */
   phoneAdded?: true;
   /** Present only when measurement is permitted for this lead. */

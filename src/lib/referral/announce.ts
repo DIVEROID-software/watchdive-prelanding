@@ -7,6 +7,7 @@ import {
   rowOptedOut,
 } from "./notices.ts";
 import {
+  adSendAllowed,
   explicitMarketingRefusal,
   uncommittedMarketingGrant,
 } from "../verification/emailMarketingConsent.ts";
@@ -18,6 +19,7 @@ import {
   buddyAdFooter,
   buddyGuideBody,
   buddyListUnsubscribeHeaders,
+  koreanAdConsentRequired,
   koreanAdRulesApply,
   readSenderPhone,
 } from "../verification/resend.ts";
@@ -37,6 +39,7 @@ export type AnnounceRow = {
   verifiedAt?: string;
   refCode: string;
   signupLocale?: string;
+  verificationAttemptLocale?: string;
   landingPath?: string;
   /** Abuse flags on the row (`Flags`). */
   flags?: string[];
@@ -64,7 +67,9 @@ export type SkipReason =
   | "duplicate_address"
   | "not_selected"
   | "marketing_declined"
-  | "marketing_uncommitted";
+  | "marketing_uncommitted"
+  /** Korean advertising rules and no committed consent. */
+  | "marketing_consent_missing";
 
 /** Null means eligible. `ignoreRelease` is only for the --only self-test. */
 export function announceSkipReason(
@@ -83,6 +88,9 @@ export function announceSkipReason(
   if (!normalizeRefCode(row.refCode)) return "no_ref_code";
   // The opt-out link is signed over the Lead ID; without one, no compliant mail.
   if (!LEAD_ID.test(row.leadId)) return "no_opt_out";
+  if (!adSendAllowed(row.emailMarketingConsent, koreanAdConsentRequired(row, rowLocale(row)))) {
+    return "marketing_consent_missing";
+  }
   if (!ignoreRelease) {
     const at = Date.parse(row.verifiedAt ?? "");
     if (!Number.isFinite(at)) return "verified_at_missing";

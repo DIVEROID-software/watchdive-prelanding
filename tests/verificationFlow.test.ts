@@ -115,7 +115,7 @@ test("the mailed link carries the token in the fragment and nothing in the query
 });
 
 test("the selected locale is signed into the link and reaches both messages", async () => {
-  await requestVerificationService(submit({ locale: "ko" }), deps());
+  await requestVerificationService(submit({ locale: "ko", emailMarketingConsent: true }), deps());
   const sent = mailer.sent[0];
   const url = new URL(mailer.lastUrl!);
 

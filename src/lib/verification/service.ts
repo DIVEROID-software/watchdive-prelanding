@@ -47,7 +47,7 @@ import {
   type ExperimentContext,
 } from "../conversionExperimentContract.ts";
 import type { PollGate } from "./pollGate.ts";
-import type { VerificationMailer } from "./resend.ts";
+import { koreanAdConsentRequired, type VerificationMailer } from "./resend.ts";
 import {
   deliverQueuedVerificationMail,
   settleVerificationMail,
@@ -102,16 +102,17 @@ import {
   noteStageVerified,
 } from "../stageScore/observe.ts";
 import {
+  adSendAllowed,
   attemptEmailMarketingConsent,
   durableEmailMarketingConsent,
   EmailMarketingConsentUnstored,
   explicitMarketingRefusal,
-  marketingSendAllowed,
   parseEmailMarketingConsent,
   pendingEmailMarketingConsent,
   promotedEmailMarketingConsent,
+  uncommittedMarketingGrant,
 } from "./emailMarketingConsent.ts";
-import { dueWelcomeCell, dueWelcomeProtected, skipOpenDueWelcome } from "./dueWelcome.ts";
+import { dueWelcomeCell, dueWelcomeProtected, parseDueWelcome, skipOpenDueWelcome } from "./dueWelcome.ts";
 import {
   parseWelcomeSchedule,
   WELCOME_SCHEDULE_UNTRACKED,
@@ -717,6 +718,15 @@ export async function requestVerificationService(
         throw new EmailMarketingConsentUnstored();
       }
     }
+    // A Korean submit without the consent boxes replaces an earlier one that
+    // had them. Left in place, the pending grant would travel on the new link.
+    if (
+      typeof input.emailMarketingConsent !== "boolean" &&
+      input.locale === "ko" &&
+      uncommittedMarketingGrant(existing.emailMarketingConsent)
+    ) {
+      await store.recordEmailMarketingConsent?.(existing.pageId, "");
+    }
     await store.startAttempt(existing.pageId, {
       leadId,
       expiresAt,
@@ -899,17 +909,29 @@ async function writeDurableMarketingConsent(
  * A durable or unreadable cell is kept. An older link with no bit preserves
  * a pending refusal and does not commit a pending grant. A choice that
  * cannot be stored throws, so the caller does not acknowledge confirmation.
+ *
+ * `koreanAttempt`: a pending grant this confirmation does not carry is cleared.
+ * The person is then simply without consent and keeps the launch notice.
  */
 async function commitEmailMarketingConsent(
   record: LeadRecord,
   tokenChoice: boolean | undefined,
   store: LeadStore,
+  koreanAttempt = false,
 ): Promise<string | undefined> {
   const storedKind = parseEmailMarketingConsent(record.emailMarketingConsent);
   if (storedKind === "granted" || storedKind === "declined" || storedKind === "unrecognised") {
     return record.emailMarketingConsent;
   }
   if (typeof tokenChoice !== "boolean" && storedKind === "pending-granted") {
+    if (koreanAttempt && store.recordEmailMarketingConsent) {
+      try {
+        await store.recordEmailMarketingConsent(record.pageId, "");
+        return undefined;
+      } catch {
+        // Still uncommitted, so it authorizes nothing. Confirmation goes on.
+      }
+    }
     return record.emailMarketingConsent;
   }
   const next =
@@ -975,6 +997,24 @@ async function applyReturningConsent(
   return undefined;
 }
 
+/**
+ * The Korean consent receipt: the day (KST) the person ticked and sent the
+ * form this link came from. A link minted at submit starts its window then; a
+ * reminder link starts later, but the recorded send stays the submit's.
+ */
+function adConsentReceipt(
+  record: LeadRecord,
+  link: { emailMarketingConsent?: boolean; locale: Locale; expiresAtMs: number },
+): { adConsentOn?: string } {
+  if (link.emailMarketingConsent !== true || link.locale !== "ko") return {};
+  if (parseEmailMarketingConsent(record.emailMarketingConsent) !== "granted") return {};
+  if (rowOptedOut(record)) return {};
+  const mintedAt = link.expiresAtMs - VERIFICATION_TTL_MS;
+  const sentAt = record.sentAt ? Date.parse(record.sentAt) : Number.NaN;
+  const at = Number.isFinite(sentAt) ? Math.min(mintedAt, sentAt) : mintedAt;
+  return { adConsentOn: new Date(at + 9 * 60 * 60 * 1000).toISOString().slice(0, 10) };
+}
+
 async function scheduleWelcome(
   record: LeadRecord,
   dependencies: ServiceDependencies,
@@ -985,13 +1025,18 @@ async function scheduleWelcome(
   if (/^jay\+wdtest-[a-z0-9_-]+@diveroid\.com$/i.test(record.email.trim())) return;
   // This row's own cell. Checked before any address lookup so the legacy
   // welcome, with Buddy Invite off, still does not read other rows.
-  if (!marketingSendAllowed(record.emailMarketingConsent)) return;
+  // Under the Korean rules only a committed consent queues it; the welcome
+  // date then stays empty, so a consent confirmed later can still queue it.
+  const consentRequired = koreanAdConsentRequired(record, locale);
+  if (!adSendAllowed(record.emailMarketingConsent, consentRequired)) return;
+  // A welcome that stopped only for want of that consent was never sent.
+  const unsent = (row: LeadRecord) => parseDueWelcome(row.welcomeSchedule).kind === "no-consent";
   // Already handed over, no link to give, or the same abuse signals that
   // disqualify a conversion — an invite link is exactly what a farmer wants.
-  if (record.welcomeAt || record.duplicate || record.suspect || !record.refCode || conversionBlocked(record.flags)) return;
+  if ((record.welcomeAt && !unsent(record)) || record.duplicate || record.suspect || !record.refCode || conversionBlocked(record.flags)) return;
   // A stored id, a finished cancel, or an untracked historical date already
   // accounts for this welcome. A second send would be a second message.
-  if (parseWelcomeSchedule(record.welcomeSchedule).kind !== "absent") return;
+  if (parseWelcomeSchedule(record.welcomeSchedule).kind !== "absent" && !unsent(record)) return;
 
   const env = (dependencies.env ?? process.env) as TokenEnvironment &
     Record<string, string | undefined>;
@@ -1029,8 +1074,8 @@ async function scheduleWelcome(
   const store = dependencies.store;
   try {
     const fresh = await store.reread(record.pageId, { requireMarketingConsent: true });
-    if (!fresh || fresh.welcomeAt || fresh.welcomeSchedule || rowOptedOut(fresh) ||
-        !marketingSendAllowed(fresh.emailMarketingConsent)) return;
+    if (!fresh || ((fresh.welcomeAt || fresh.welcomeSchedule) && !unsent(fresh)) || rowOptedOut(fresh) ||
+        !adSendAllowed(fresh.emailMarketingConsent, consentRequired)) return;
     // Store both fields atomically so a failed write can never strand a marker
     // outside the due-date query. Later confirmations can retry the same row.
     await store.markWelcomeScheduled(record.pageId, {
@@ -1186,7 +1231,12 @@ export async function completeSocialVerification(
   const verifiedAt = now.toISOString();
   let emailMarketingConsent: string | undefined;
   try {
-    emailMarketingConsent = await commitEmailMarketingConsent(fresh, undefined, dependencies.store);
+    emailMarketingConsent = await commitEmailMarketingConsent(
+      fresh,
+      undefined,
+      dependencies.store,
+      (fresh.verificationAttemptLocale ?? fresh.signupLocale) === "ko",
+    );
   } catch (error) {
     // A pending refusal is already a hold. Social verification may finish.
     // Anything else, including a grant that could not be stored, stops here.
@@ -1348,15 +1398,13 @@ export async function confirmVerificationService(
       record,
       parsed.emailMarketingConsent,
       dependencies.store,
+      parsed.locale === "ko",
     );
     await dependencies.store.markVerified(record.pageId, {
       verifiedAt: now.toISOString(),
       metaEventId,
     });
-    confirmed = {
-      ...record,
-      ...(emailMarketingConsent ? { emailMarketingConsent } : {}),
-    };
+    confirmed = { ...record, emailMarketingConsent };
   } else {
     const emailMarketingConsent = await applyReturningConsent(
       record,
@@ -1442,6 +1490,7 @@ export async function confirmVerificationService(
     ok: true,
     status: alreadyVerified ? "already_verified" : "verified",
     refCode: record.refCode,
+    ...adConsentReceipt(confirmed, parsed),
     ...(referralProgramEnabled(env as Record<string, string | undefined>) && record.refCode
       ? { statusToken: signStatusToken(record.refCode, referralSecret(env)) }
       : {}),

@@ -17,6 +17,8 @@
 //   WD-WELCOME-DUE-V1:uncertain:<epochMs>:<mode>:<locale>
 //   WD-WELCOME-DUE-V1:sent:<providerId>
 //   WD-WELCOME-DUE-V1:skipped
+//   WD-WELCOME-DUE-V1:no-consent   Korean rules and no committed consent. Not
+//                                  sent; a consent confirmed later queues it once
 //   WD-WELCOME-DUE-V1:held    prior send outcome requires provider reconciliation
 //   WD-WELCOME-DUE-V1:failed
 import { canonicalEmail } from "../api/abuse.ts";
@@ -24,11 +26,16 @@ import { isLocale, type Locale } from "../i18n/locale.ts";
 import { optOutAddressKey, rowOptedOut } from "../referral/notices.ts";
 import { referralSecret, rulesUrl, statusUrl } from "../referral/statusToken.ts";
 import { conversionBlocked, type LeadRecord, type LeadStore } from "./contracts.ts";
-import { explicitMarketingRefusal, marketingSendAllowed } from "./emailMarketingConsent.ts";
+import {
+  adSendAllowed,
+  explicitMarketingRefusal,
+  marketingSendAllowed,
+} from "./emailMarketingConsent.ts";
 import {
   buddyAdFooter,
   buddyUnsubscribeUrl,
   classifyDeliveryFailure,
+  koreanAdConsentRequired,
   type VerificationMailer,
 } from "./resend.ts";
 import { requirePublicOrigin, type TokenEnvironment } from "./token.ts";
@@ -36,6 +43,7 @@ import { isWelcomeProviderId } from "./welcomeSchedule.ts";
 
 export const DUE_WELCOME_PREFIX = "WD-WELCOME-DUE-V1";
 export const DUE_WELCOME_SKIPPED = `${DUE_WELCOME_PREFIX}:skipped`;
+export const DUE_WELCOME_NO_CONSENT = `${DUE_WELCOME_PREFIX}:no-consent`;
 export const DUE_WELCOME_HELD = `${DUE_WELCOME_PREFIX}:held`;
 // Resend retains idempotency keys for 24 hours. The original due instant is
 // a conservative lower bound for the first possible provider attempt.
@@ -62,7 +70,7 @@ export type DueWelcome =
   | { kind: "absent" }
   | { kind: "other" }
   | { kind: "unrecognised" }
-  | { kind: "skipped" }
+  | { kind: "skipped" | "no-consent" }
   | { kind: "failed" | "held" }
   | { kind: "sent"; id: string }
   | { kind: "due" | "uncertain"; dueAtMs: number; mode: DueWelcomeMode; locale: Locale }
@@ -130,7 +138,7 @@ export function parseDueWelcome(cell: string | undefined | null): DueWelcome {
   const prefix = `${DUE_WELCOME_PREFIX}:`;
   if (!value.startsWith(prefix)) return { kind: "other" };
   const rest = value.slice(prefix.length);
-  if (rest === "skipped") return { kind: "skipped" };
+  if (rest === "skipped" || rest === "no-consent") return { kind: rest };
   if (rest === "failed" || rest === "held") return { kind: rest };
   const parts = rest.split(":");
   const head = parts[0];
@@ -179,10 +187,16 @@ function qaAlias(email: string): boolean {
   return /^jay\+wdtest-[a-z0-9_-]+@diveroid\.com$/i.test(email.trim());
 }
 
-function eligibility(record: LeadRecord): "allow" | "skip" | "defer" {
+type Eligibility = "allow" | "skip" | "no-consent" | "defer";
+
+function eligibility(record: LeadRecord, mailLocale: Locale): Eligibility {
   if (record.duplicate || record.suspect || qaAlias(record.email) || !record.refCode ||
       conversionBlocked(record.flags) || rowOptedOut(record) || explicitMarketingRefusal(record.emailMarketingConsent)) {
     return "skip";
+  }
+  if (!adSendAllowed(record.emailMarketingConsent, koreanAdConsentRequired(record, mailLocale)) &&
+      marketingSendAllowed(record.emailMarketingConsent)) {
+    return "no-consent";
   }
   if (record.status !== "verified" || !record.emailVerified || !marketingSendAllowed(record.emailMarketingConsent)) {
     return "defer";
@@ -353,7 +367,7 @@ async function deliverOne(
     return;
   }
   const priorAttempt = current.kind !== "due";
-  async function stop(decision: "skip" | "defer") {
+  async function stop(decision: Exclude<Eligibility, "allow">) {
     if (decision === "defer") {
       summary.deferred += 1;
       return;
@@ -361,10 +375,16 @@ async function deliverOne(
     if (priorAttempt) {
       await writeCell(store, row.pageId, DUE_WELCOME_HELD);
       summary.uncertain += 1;
-    } else if (await writeCell(store, row.pageId, DUE_WELCOME_SKIPPED)) summary.skipped += 1;
+    } else if (
+      await writeCell(
+        store,
+        row.pageId,
+        decision === "no-consent" ? DUE_WELCOME_NO_CONSENT : DUE_WELCOME_SKIPPED,
+      )
+    ) summary.skipped += 1;
     else summary.deferred += 1;
   }
-  const eligible = eligibility(fresh);
+  const eligible = eligibility(fresh, current.locale);
   if (eligible !== "allow") return stop(eligible);
 
   let shareCode: string | null = null;
@@ -379,7 +399,7 @@ async function deliverOne(
     summary.deferred += 1;
     return;
   }
-  const beforeDecision = eligibility(beforeClaim);
+  const beforeDecision = eligibility(beforeClaim, current.locale);
   if (beforeDecision !== "allow") return stop(beforeDecision);
   const claim = dueWelcomeCell({ ...current, kind: "claimed", claimedAtMs: nowMs });
   if (!(await writeCell(store, fresh.pageId, claim))) {
@@ -394,8 +414,9 @@ async function deliverOne(
     summary.deferred += 1;
     return;
   }
-  const finalDecision = eligibility(claimed);
+  const finalDecision = eligibility(claimed, current.locale);
   if (finalDecision === "skip" || siblingRefusal === "yes") return stop("skip");
+  if (finalDecision === "no-consent") return stop("no-consent");
   if (finalDecision === "defer" || siblingRefusal === "unknown") {
     await writeCell(store, fresh.pageId, fresh.welcomeSchedule!);
     return stop("defer");
