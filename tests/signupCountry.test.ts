@@ -498,7 +498,7 @@ test("no probe writes no country, and a withheld experiment still stores country
   );
   assert.equal(suspect.createPendingInputs[0].signupCountry?.country, "JP");
   assert.equal(suspect.createPendingInputs[0].source, "offer");
-  assert.equal(suspectMailer.sent.length, 1);
+  assert.equal(suspectMailer.sent.length, 0);
 });
 
 test("a resend fills a blank country and does not replace a stored one", async () => {

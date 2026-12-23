@@ -697,10 +697,12 @@ export function conversionBlocked(flags: string[]): boolean {
 export const FLAG_MEASUREMENT_WITHDRAWN = "measurement-withdrawn";
 
 /**
- * Whether this submit must not receive a verification message.
- * Disposable and headless still stop the message. A honeypot alone does not:
- * browsers autofill a hidden organization field, and that false positive was
- * dropping real confirmation mail. The honeypot flag still blocks a conversion.
+ * Whether a row's stored flags stop a verification message.
+ * Disposable and headless do. A stored honeypot flag does not: it describes the
+ * submit that created the row, and a later clean submit of the same address
+ * (the "resend" button) must still be mailed. A submit whose own honeypot was
+ * filled is never mailed; `requestVerificationService` stops it on the request.
+ * The honeypot flag still blocks a conversion.
  */
 export function verificationSendBlocked(flags: string[]): boolean {
   return flags.some(

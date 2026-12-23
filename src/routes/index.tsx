@@ -65,6 +65,7 @@ import {
   type MeasurementChoiceDetail,
 } from "@/components/measurement-ask";
 import { rememberSignupHandle } from "@/lib/signupHandles";
+import { honeypotValue } from "@/lib/honeypotField";
 import { getPressRef } from "@/lib/pressRef";
 import { withdrawEverySignup } from "@/lib/signupHandleWithdrawal";
 import { initGoogleTag } from "@/lib/googleTag";
@@ -1261,7 +1262,9 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
   // `submitEventId` is passed only by the first submit, never by a resend: the
   // server mirrors the browser's optimisation event under that id, and one
   // person asking for their mail again is not a second application.
-  const submit = async (submitEventId?: string) => {
+  // `honeypot` likewise: a resend is a person pressing a button, so it goes out
+  // clean and is the way through for someone the hidden field caught.
+  const submit = async (submitEventId?: string, honeypot = "") => {
     let responded = false;
     try {
       const res = await joinWaitlist({
@@ -1281,7 +1284,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           attribution: getAttribution(),
           // Opaque press link reference; kept on the row, reported only once the signup completes.
           pressRef: getPressRef(),
-          honeypot: hp,
+          honeypot,
           measurementConsent: measurementPermitted(),
           googleClientId: googleClientId(),
           experiment: popupMeasurement
@@ -1481,6 +1484,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           // A typo is otherwise unrecoverable without a page reload.
           setPending(null);
           setHandle("");
+          setHp("");
           setPhoneAdded(false);
           setPhoneStatus(null);
           setPhoneRetry(false);
@@ -1508,6 +1512,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           toast.error(phoneOptInCopy[locale].invalid);
           return;
         }
+        const trapped = honeypotValue(e.currentTarget, hp);
         closeExperimentEnrollmentOnSubmit();
         if (popupMeasurement) markPopupMilestone("submitAttempted");
         else if (recordFunnel) markConversionMilestone("submitAttempted", id);
@@ -1517,7 +1522,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           // signed from now on: the browser that opens the confirmation link
           // must not be able to widen it.
           const submitEventId = newMetaEventId();
-          const res = await submit(submitEventId);
+          const res = await submit(submitEventId, trapped);
           setShareNote(
             res && "shareCodeNote" in res && res.shareCodeNote === "ignored"
               ? referralCopy(locale).shareCode.signupUnknown
@@ -1525,7 +1530,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           );
           setAskMeasurement(
             res.status === "pending" &&
-              !hp.trim() &&
+              !trapped &&
               (measurementAskEligible() || withdrawalNeedsRetry()),
           );
           if (res.status !== "pending") return;
@@ -1538,7 +1543,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           // the verification poll sends one generate_lead and one sign_up.
           // /verify does not send sign_up. The durable Meta Lead stays
           // server-only. Clarity keeps its historical sign_up name.
-          if (res.status === "pending" && !hp.trim() && measurementPermitted()) {
+          if (res.status === "pending" && !trapped && measurementPermitted()) {
             trackGoogleSubmit(submitEventId, id);
             trackClarity("sign_up", id);
           }

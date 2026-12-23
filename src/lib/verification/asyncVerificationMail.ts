@@ -79,10 +79,11 @@ function blockSend(
   leadId: string,
 ): "superseded" | "suppressed" | "not_pending" | undefined {
   if (!row || row.leadId !== leadId) return "superseded";
-  // Disposable and headless stop the message. A honeypot alone does not:
-  // browsers autofill a hidden organization field, and that flag stays a
-  // review mark. `suspect` is also set for ip-repeat, and that submit still
-  // mails. A network block never reaches this function.
+  // Disposable and headless stop the message. A stored honeypot flag alone
+  // does not: it can belong to an earlier submit, and this attempt came from a
+  // later clean one. A submit that fills the honeypot arms no attempt, so it
+  // never reaches this function. `suspect` is also set for ip-repeat, and that
+  // submit still mails. A network block never reaches this function.
   if (verificationSendBlocked(row.flags)) return "suppressed";
   if (row.status !== "pending" || row.emailVerified || row.verifiedAt) return "not_pending";
   return undefined;
