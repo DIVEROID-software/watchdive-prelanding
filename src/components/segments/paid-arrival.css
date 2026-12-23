@@ -14,7 +14,7 @@
  /* With the offer line the photo gives up the room it takes. */
  html:root .wd-segment-page .wd-paid-arrival[data-wd-offer] .wd-paid-arrival-photo{height:clamp(96px,calc(100svh - 462px),280px)!important}
  .wd-paid-arrival-offer{display:grid;gap:2px}
- .wd-segment-page .wd-paid-arrival-offer p{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;margin:0;font-size:14px;line-height:1.4}
+ .wd-segment-page .wd-paid-arrival-offer p{margin:0;font-size:14px;line-height:1.4;word-break:keep-all}
  .wd-paid-arrival-offer strong{font-size:20px;line-height:1.2;letter-spacing:-.02em}
  .wd-paid-arrival-offer small{font-size:12px;line-height:1.4;color:var(--seg-muted);word-break:keep-all}
  .wd-paid-arrival .wd-segment-form{align-self:stretch;margin-top:2px}

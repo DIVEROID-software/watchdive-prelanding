@@ -7,17 +7,18 @@ import { experimentContextIdentity } from "../src/lib/conversionExperimentContra
 import { JUMP_END } from "../src/components/referral/inviteJump.ts";
 import { FIT_UNTIL } from "../src/lib/segments/koFitPilot.ts";
 import { segmentContextSchema } from "../src/lib/segments/measurementContract.ts";
+import { earlyBirdRace } from "../src/lib/earlyBirdRace.ts";
 import {
   PAID_ARRIVAL,
   paidArrivalArm,
   paidArrivalBootstrap,
   paidArrivalFor,
   paidArrivalPath,
+  reserveNotice,
   usablePaidArrivals,
   type PaidArrivalApproval,
 } from "../src/lib/segments/paidArrival.ts";
 import { conversionCopy } from "../src/lib/conversionCopy.ts";
-import { segmentCopy } from "../src/lib/segments/copy.ts";
 import { PAID_ARRIVAL_COPY } from "../src/components/segments/paid-arrival-copy.ts";
 
 // Every identifier below is made up.
@@ -140,18 +141,24 @@ test("the early-bird line is a choice per approval and is the page's own wording
   );
   assert.equal(paidArrivalArm([kr], session("0", kr, "ko"), visit(kr))?.approval.offer, undefined);
   const view = readFileSync("src/components/segments/PaidArrivalHero.tsx", "utf8");
-  // No offer wording of its own: the price note and the terms come from the page's copy.
-  assert.match(view, /segmentCopy\(locale, segment\)\.priceNote/);
-  assert.match(view, /conversionCopy\[locale\]\.terms/);
-  assert.equal(view.match(/\$149/g)?.length, 1);
+  // No offer wording of its own: the race line and the terms come from shared copy.
+  assert.match(view, /earlyBirdRace\(locale, "\$149"\)/);
+  assert.match(view, /reserveNotice\(conversionCopy\[locale\]\.terms\)/);
   assert.doesNotMatch(view, /\$200|\$3\b|\$299|%/);
-  for (const locale of ["ko", "zh-TW"] as const) {
-    assert.match(segmentCopy(locale, "scuba").priceNote, /100/);
-    assert.match(segmentCopy(locale, "freediving").priceNote, /100/);
-  }
-  // The terms say outright that signing up does not hold the offer.
-  assert.match(conversionCopy.ko.terms, /알림 신청으로 혜택이 예약되지는 않습니다/);
-  assert.match(conversionCopy["zh-TW"].terms, /報名不代表保留優惠/);
+  assert.equal(
+    earlyBirdRace("ko", "$149"),
+    "$149 얼리버드: Kickstarter 선착순 100명. 이후 가격은 $200로 올라요.",
+  );
+  assert.equal(
+    earlyBirdRace("zh-TW", "$149"),
+    "$149早鳥價：限 Kickstarter 前 100 名支持者。之後價格將漲至 200 美元。",
+  );
+  // Only the sentence that says signing up does not hold the offer is shown. The
+  // "first 100 only" sentence is left out; the shared terms themselves are untouched.
+  assert.equal(reserveNotice(conversionCopy.ko.terms), "알림 신청으로 혜택이 예약되지는 않습니다.");
+  assert.equal(reserveNotice(conversionCopy["zh-TW"].terms), "報名不代表保留優惠。");
+  assert.match(conversionCopy.ko.terms, /^Kickstarter 선착순 후원자 100명 한정\. /);
+  assert.match(conversionCopy["zh-TW"].terms, /^限 Kickstarter 前 100 位支持者。/);
 });
 
 test("refuses malformed, duplicated or overlapping approvals", () => {

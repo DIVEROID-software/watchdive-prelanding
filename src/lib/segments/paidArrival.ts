@@ -17,8 +17,9 @@ export type PaidArrivalApproval = PaidInsheetApproval & {
   /** Which page the ad opens. Left out means scuba. `/ko` and `/zh-tw` forward
    * to the scuba page with the ad tags intact, so they count as scuba. */
   segment?: PaidArrivalSegment;
-  /** "earlyBird" puts the page's published $149 line and its terms above the
-   * email field. Left out, the screen names no price. */
+  /** "earlyBird" puts the approved $149 race line (earlyBirdRace.ts) and the
+   * closing sentence of the price terms above the email field. Left out, the
+   * screen names no price. */
   offer?: "earlyBird";
 };
 export type PaidArrivalSegment = "scuba" | "freediving";
@@ -81,6 +82,19 @@ export function paidArrivalFor(
   return usablePaidArrivals(approvals).filter(
     (approval) =>
       PAID_ARRIVAL_MARKETS[approval.country].locale === locale && segmentOf(approval) === segment,
+  );
+}
+
+/** The last sentence of the page's price terms: "signing up does not reserve the
+ * offer". The sentence before it says the price is for the first 100 only, which
+ * is untrue for reservation holders and invite-reward members while those routes
+ * are open. */
+export function reserveNotice(terms: string): string {
+  return (
+    terms
+      .split(/(?<=[.。])\s*/)
+      .filter(Boolean)
+      .at(-1) ?? ""
   );
 }
 

@@ -8,8 +8,8 @@ import {
   markPaidArrivalArm,
 } from "@/lib/conversionExperimentClient";
 import { conversionCopy } from "@/lib/conversionCopy";
+import { earlyBirdRace } from "@/lib/earlyBirdRace";
 import { MEASUREMENT_CHOICE_EVENT } from "@/lib/measurementChoice";
-import { segmentCopy } from "@/lib/segments/copy";
 import type { Locale } from "@/lib/i18n/locale";
 import {
   PAID_ARRIVAL,
@@ -17,6 +17,7 @@ import {
   paidArrivalArm,
   paidArrivalBootstrap,
   paidArrivalFor,
+  reserveNotice,
   type PaidArrivalApproval,
   type PaidArrivalLocale,
   type PaidArrivalSegment,
@@ -186,14 +187,15 @@ function Scoped({
           height="960"
           alt={copy.photoAlt}
         />
-        {/* The page's own published offer line and terms, word for word. */}
+        {/* The approved first-screen race line and the closing sentence of the page's terms. */}
         {offer === "earlyBird" && (
           <div className="wd-paid-arrival-offer">
             <p>
-              <strong>$149</strong>
-              <span>{segmentCopy(locale, segment).priceNote}</span>
+              {earlyBirdRace(locale, "$149")
+                .split(/(\$149)/)
+                .map((part, i) => (part === "$149" ? <strong key={i}>{part}</strong> : part))}
             </p>
-            <small>{conversionCopy[locale].terms}</small>
+            <small>{reserveNotice(conversionCopy[locale].terms)}</small>
           </div>
         )}
         <div className="wd-segment-form">
