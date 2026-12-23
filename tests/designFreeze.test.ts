@@ -189,7 +189,11 @@ test("production landing DOM and Tailwind skeleton remain frozen", () => {
   // section order, media, consent, telemetry and honeypot remain unchanged.
   // 2026-11-05: airy forms opt in to social controls after email. Normalize
   // that additive presentation-only branch away, keeping the legacy pin exact.
+  // 2026-12-23: the paid first screen may add one line to the inbox card
+  // (presentation.pendingNote). No other route passes it; normalize it away.
   const legacySource = source
+    .replace('{note && <p className="wd-inbox-offer">{note}</p>}', "")
+    .replace(/\s*note=\{presentation\?\.pendingNote\}/, "")
     .replace(/\{!compact && presentation\?\.socialAfterEmail && <div className="wd-form-alternatives"><SocialAuthEntry[^\n]+\/><\/div>\}/, "")
     .replace(/    if \(presentation\) return <>[^\n]+<\/>;\n/, "")
     .replace(/\{!presentation && (<SignupReservationOffer[^\n]+autoFocus \/>)\}/, "$1")
