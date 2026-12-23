@@ -19,8 +19,8 @@ import { loadPrivacyHarness, type PrivacyHarness } from "./helpers/privacyRender
 // changed on purpose, re-take these from the new off render in the same change.
 const OFF_RENDER_SHA256: Record<Locale, string> = {
   en: "ff2b9a7a8a99fe8a5c446dbaf6ac5b2c847cf9f8a4a0a6cbef6a69762361cfd5",
-  // 2026-12-24: section 4 describes the separate Korean advertising consent.
-  ko: "edb39b2981a5c4394b3db43b2cef9d9545d41747931da52bace787680d88a005",
+  // 2026-12-24: sections 3 and 4 describe the separate Korean advertising consent.
+  ko: "9d484f7984f0534786a9c5e6c4598ee5ac426ac2feaf9a4975b7cfaea77eebb2",
   "zh-CN": "bb68786757717f8b9d0bace351429a68ae3fe1ed318b0dd404b7e0964d19a113",
   "zh-TW": "4dd5a81ca27a18c09c90b1e452a0ed68b243d0181e0d1baa86a9c5611c6c9b8c",
   ja: "7d0ce9e3ed2a8df36105c92babf1458a032ac5aa967407b4d250d25fcf3c8f99",

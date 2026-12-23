@@ -520,7 +520,7 @@ const ko: FrozenLandingMessages = {
     back: "← 홈으로 돌아가기",
     h1: "개인정보처리방침 — WatchDive 프리런칭",
     effectiveLabel: "시행일:",
-    effectiveDate: "2026년 10월 18일",
+    effectiveDate: "2026년 12월 24일",
     intro1:
       '본 개인정보처리방침은 DIVEROID LTD("회사", "당사", "DIVEROID")가 WatchDive 프리런칭 페이지에서 예정된 Kickstarter 캠페인 소식을 받기 위해 신청하실 때 정보를 어떻게 처리하는지 설명합니다.',
     intro2:
@@ -544,7 +544,7 @@ const ko: FrozenLandingMessages = {
     s3Intro: "제공하신 정보는 다음 용도로 사용합니다:",
     s3Item1: "이메일 주소의 소유를 확인하는 1회용 링크 전송;",
     s3Item2: "WatchDive가 Kickstarter에 런칭될 때 알림 전송;",
-    s3Item3: "얼리버드 가격과 런칭 관련 소식 공유;",
+    s3Item3: "얼리버드 가격과 런칭 관련 소식 공유, 그리고 따로 동의하신 분께 홍보 이메일 발송;",
     s3Item4: "폼과 이메일 발송 서비스를 악용으로부터 보호;",
     s3Item5: "페이지의 어느 부분이 쓰이는지 보고 개선(허용이 필요한 지역에서는 허용한 경우에만).",
     s3Outro: "선택적 가격 예약을 선택하면 결제 식별자, 결제 상태, 예약 조건을 그 예약을 처리하는 데 사용합니다. 무관한 목적으로 정보를 사용하지 않습니다.",
@@ -580,7 +580,7 @@ const ko: FrozenLandingMessages = {
     back: "← 홈으로 돌아가기",
     h1: "이용약관 — WatchDive 프리런칭",
     effectiveLabel: "시행일:",
-    effectiveDate: "2026년 10월 18일",
+    effectiveDate: "2026년 12월 24일",
     intro:
       'DIVEROID LTD("회사", "당사", "DIVEROID")가 운영하는 WatchDive 프리런칭 페이지에 오신 것을 환영합니다. 이 페이지를 이용하거나 신청하거나, 선택적 가격 예약 수수료를 결제하면 아래 약관에 동의하는 것입니다.',
     s1Title: "1. 이 페이지의 성격",
