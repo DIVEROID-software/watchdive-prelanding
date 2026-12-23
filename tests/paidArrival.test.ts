@@ -172,6 +172,15 @@ test("the page opening takes the published page title and keeps the question sen
   assert.match(view, /copy\.line\[opening === "page" \? "question" : opening\]/);
 });
 
+test("the paid first screen carries the signup sheet's privacy link under its button", () => {
+  const view = readFileSync("src/components/segments/PaidArrivalHero.tsx", "utf8");
+  assert.match(view, /href=\{privacyPath\(locale\)\}>\s*\{ENTRY_COPY\[locale\]\.privacy\}/);
+  const form = readFileSync("src/routes/index.tsx", "utf8");
+  const submit = form.indexOf('type="submit"', form.indexOf("export function EmailForm("));
+  const link = form.indexOf("{presentation?.afterSubmit}");
+  assert.ok(submit > 0 && link > submit && link < form.indexOf("wd-form-alternatives", submit));
+});
+
 test("refuses malformed, duplicated or overlapping approvals", () => {
   assert.deepEqual(usablePaidArrivals([{ ...tw, allocation: "most" as never }]), []);
   assert.deepEqual(usablePaidArrivals([{ ...tw, opening: "" as never }]), []);

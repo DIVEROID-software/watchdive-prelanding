@@ -989,7 +989,7 @@ function CheckInboxCard({
 type FormPlacement = "hero" | "offer";
 const ENTRY_POPUP_DOM_ID = "entry-capture";
 
-export function EmailForm({ id, includePhone = false, presentation, compact = false, domId, compatibility, beforeSubmit, recordFunnel = true }: { id: FormPlacement; includePhone?: boolean; presentation?: { cta: string; note: string; socialAfterEmail?: boolean }; compact?: boolean; domId?: string; compatibility?: CompatibilityRequest; beforeSubmit?: () => boolean; recordFunnel?: boolean }) {
+export function EmailForm({ id, includePhone = false, presentation, compact = false, domId, compatibility, beforeSubmit, recordFunnel = true }: { id: FormPlacement; includePhone?: boolean; presentation?: { cta: string; note: string; socialAfterEmail?: boolean; afterSubmit?: React.ReactNode }; compact?: boolean; domId?: string; compatibility?: CompatibilityRequest; beforeSubmit?: () => boolean; recordFunnel?: boolean }) {
   const inputId = domId ?? id;
   // The entry panel keeps source "offer" and recordFunnel false. Its own
   // block must not become the bottom placement or the four body flags.
@@ -1640,6 +1640,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           )}
         </button>
       </div>
+      {presentation?.afterSubmit}
 
       {!compact && presentation?.socialAfterEmail && <div className="wd-form-alternatives"><SocialAuthEntry locale={locale} source={id} disabled={loading} referredBy={getRef()} /></div>}
 

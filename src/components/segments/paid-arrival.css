@@ -25,6 +25,7 @@
  /* The freediving page is light; the note under the photo follows its text colour. */
  html:root .wd-segment-page .wd-paid-arrival[data-wd-segment=freediving] .wd-segment-confirm-note{color:var(--seg-muted)}
  .wd-paid-arrival .wd-form-alternatives{margin-top:6px}
+ .wd-segment-page .wd-paid-arrival a.wd-paid-arrival-privacy{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:12px;line-height:1.4;color:var(--seg-muted);text-decoration:underline;text-underline-offset:4px}
  .wd-paid-arrival-fit{display:grid;gap:6px;margin:14px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--seg-frame) 35%,transparent)}
  .wd-paid-arrival-fit select{display:block;width:100%;height:44px;appearance:auto;font:inherit;font-size:16px;color:#201748;background:#fafcff;border:2px solid #201748;border-radius:0;padding:0 4px}
  .wd-segment-page .wd-paid-arrival-fit p{margin:0;font-size:13px;line-height:1.45;color:var(--seg-muted)}

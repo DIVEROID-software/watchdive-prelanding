@@ -11,7 +11,7 @@ import { conversionCopy } from "@/lib/conversionCopy";
 import { earlyBirdRace } from "@/lib/earlyBirdRace";
 import { segmentCopy } from "@/lib/segments/copy";
 import { MEASUREMENT_CHOICE_EVENT } from "@/lib/measurementChoice";
-import type { Locale } from "@/lib/i18n/locale";
+import { privacyPath, type Locale } from "@/lib/i18n/locale";
 import {
   PAID_ARRIVAL,
   PAID_ARRIVAL_ATTRIBUTE,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/segments/paidArrival";
 import { INSHEET_FIT_COPY } from "../retargeting/insheet-fit-copy";
 import { RETARGETING_COPY } from "../retargeting/copy";
+import { ENTRY_COPY } from "../retargeting/entry-copy";
 import { PAID_ARRIVAL_COPY } from "./paid-arrival-copy";
 import scubaSmall from "@/assets/live/segment-heroes/scuba-640.webp";
 import scuba from "@/assets/live/segment-heroes/scuba-1280.webp";
@@ -205,7 +206,17 @@ function Scoped({
           <EmailForm
             id="hero"
             domId="paid-arrival"
-            presentation={{ cta, note: copy.note, socialAfterEmail: true }}
+            presentation={{
+              cta,
+              note: copy.note,
+              socialAfterEmail: true,
+              // The signup sheet this screen postpones carries the same link.
+              afterSubmit: (
+                <a className="wd-paid-arrival-privacy" href={privacyPath(locale)}>
+                  {ENTRY_COPY[locale].privacy}
+                </a>
+              ),
+            }}
           />
         </div>
         {/* Optional and outside the form. The chosen model is never stored or sent. */}
