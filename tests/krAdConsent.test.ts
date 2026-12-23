@@ -369,8 +369,16 @@ test("the referral announcement needs a stored consent under the Korean rules on
 test("the wording names the consent, the sender, the content and the medium, and the receipt has no promotion", () => {
   assert.equal(KR_AD_CONSENT_COPY.receive.title, "(선택) WatchDive 광고성 정보 수신동의");
   assert.equal(KR_AD_CONSENT_COPY.privacy.title, "(선택) 홍보 목적 개인정보 수집·이용 동의");
-  assert.match(KR_AD_CONSENT_COPY.receive.body, /DIVEROID.*이메일/);
-  assert.match(KR_AD_CONSENT_COPY.privacy.body, /이메일 주소.*철회 시까지.*동의하지 않아도/);
+  assert.match(KR_AD_CONSENT_COPY.receive.body.join(""), /DIVEROID.*이메일/);
+  assert.equal(
+    KR_AD_CONSENT_COPY.privacy.body.join(""),
+    "이메일 주소를 홍보 이메일을 보내는 데 이용해요. 이용 기간은 WatchDive 런칭 캠페인이 끝나거나 동의를 철회하실 때까지예요. 동의하지 않아도 출시 알림은 보내드려요. 두 칸에 모두 체크해야 광고성 정보를 보내드립니다.",
+  );
+  // The purpose and the period of use stand out from the rest of the text.
+  assert.deepEqual(KR_AD_CONSENT_COPY.privacy.body.filter((_, index) => index % 2), [
+    "홍보 이메일을 보내는 데",
+    "WatchDive 런칭 캠페인이 끝나거나 동의를 철회하실 때까지",
+  ]);
   assert.equal(
     krAdConsentReceipt("2026-12-29"),
     "DIVEROID(WatchDive)의 광고성 정보 수신동의가 2026년 12월 29일 정상적으로 처리되었습니다.",

@@ -11,11 +11,18 @@ export const KR_AD_CONSENT_VERSION = "ko-2026-12-24";
 export const KR_AD_CONSENT_COPY = {
   receive: {
     title: "(선택) WatchDive 광고성 정보 수신동의",
-    body: "DIVEROID가 친구 초대 혜택, $3 예약, 출시·마감 안내를 이메일로 보내드려요.",
+    body: ["DIVEROID가 친구 초대 혜택, $3 예약, 출시·마감 안내를 이메일로 보내드려요."],
   },
   privacy: {
     title: "(선택) 홍보 목적 개인정보 수집·이용 동의",
-    body: "위 이메일을 보내기 위해 이메일 주소를 동의 철회 시까지 이용해요. 동의하지 않아도 출시 알림은 보내드려요. 두 칸에 모두 체크해야 광고성 정보를 보내드립니다.",
+    // Read as one paragraph. Every second part is emphasised on screen.
+    body: [
+      "이메일 주소를 ",
+      "홍보 이메일을 보내는 데",
+      " 이용해요. 이용 기간은 ",
+      "WatchDive 런칭 캠페인이 끝나거나 동의를 철회하실 때까지",
+      "예요. 동의하지 않아도 출시 알림은 보내드려요. 두 칸에 모두 체크해야 광고성 정보를 보내드립니다.",
+    ],
   },
 } as const;
 

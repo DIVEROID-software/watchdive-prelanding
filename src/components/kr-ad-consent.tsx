@@ -47,7 +47,11 @@ export function KrAdConsent({
         />
         <label htmlFor={id}>
           <span id={`${id}-title`}>{copy.title}</span>
-          <small id={`${id}-body`}>{copy.body}</small>
+          <small id={`${id}-body`}>
+            {copy.body.map((part, index) =>
+              index % 2 ? <strong key={part}>{part}</strong> : part,
+            )}
+          </small>
         </label>
       </>
     );
