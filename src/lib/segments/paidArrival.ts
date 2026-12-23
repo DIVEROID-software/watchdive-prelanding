@@ -17,13 +17,16 @@ export type PaidArrivalApproval = PaidInsheetApproval & {
   /** Which page the ad opens. Left out means scuba. `/ko` and `/zh-tw` forward
    * to the scuba page with the ad tags intact, so they count as scuba. */
   segment?: PaidArrivalSegment;
+  /** "earlyBird" puts the page's published $149 line and its terms above the
+   * email field. Left out, the screen names no price. */
+  offer?: "earlyBird";
 };
 export type PaidArrivalSegment = "scuba" | "freediving";
 
 // Turning this on is a release decision: add one entry per market and deploy.
 // Example (IDs and times come from the approval record, not from this file):
 // { accountId, country: "KR", campaignId, adsetId, adIds: [adId], starts, ends,
-//   allocation: "all", opening: "question" }
+//   allocation: "all", opening: "question", offer: "earlyBird" }
 export const PAID_ARRIVAL: readonly PaidArrivalApproval[] = [];
 
 export const PAID_ARRIVAL_MARKETS = {
@@ -43,6 +46,7 @@ function wellFormed(approval: PaidArrivalApproval): boolean {
   return (
     paidInsheetApprovalUsable(approval) &&
     [undefined, "scuba", "freediving"].includes(approval.segment) &&
+    [undefined, "earlyBird"].includes(approval.offer) &&
     (approval.allocation === "all" || approval.allocation === "half") &&
     (approval.opening === "question" || approval.opening === "product")
   );

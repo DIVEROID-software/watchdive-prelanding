@@ -11,6 +11,12 @@
  /* The photo gives way first on a short screen; the field and button never do. */
  html:root .wd-segment-page .wd-paid-arrival-photo{display:block;width:100%;max-width:none;height:clamp(96px,calc(100svh - 392px),280px)!important;object-fit:cover;object-position:38% 62%;border:3px solid var(--seg-frame);box-shadow:5px 5px 0 var(--seg-shadow);box-sizing:border-box}
  html:root .wd-segment-page .wd-paid-arrival[data-wd-segment=freediving] .wd-paid-arrival-photo{object-position:50% 30%}
+ /* With the offer line the photo gives up the room it takes. */
+ html:root .wd-segment-page .wd-paid-arrival[data-wd-offer] .wd-paid-arrival-photo{height:clamp(96px,calc(100svh - 462px),280px)!important}
+ .wd-paid-arrival-offer{display:grid;gap:2px}
+ .wd-segment-page .wd-paid-arrival-offer p{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;margin:0;font-size:14px;line-height:1.4}
+ .wd-paid-arrival-offer strong{font-size:20px;line-height:1.2;letter-spacing:-.02em}
+ .wd-paid-arrival-offer small{font-size:12px;line-height:1.4;color:var(--seg-muted);word-break:keep-all}
  .wd-paid-arrival .wd-segment-form{align-self:stretch;margin-top:2px}
  .wd-paid-arrival .wd-segment-form form{gap:8px}
  .wd-paid-arrival .wd-segment-form form>div.grid{gap:10px}

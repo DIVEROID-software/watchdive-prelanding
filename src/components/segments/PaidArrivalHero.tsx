@@ -7,7 +7,9 @@ import {
   getConversionExperiment,
   markPaidArrivalArm,
 } from "@/lib/conversionExperimentClient";
+import { conversionCopy } from "@/lib/conversionCopy";
 import { MEASUREMENT_CHOICE_EVENT } from "@/lib/measurementChoice";
+import { segmentCopy } from "@/lib/segments/copy";
 import type { Locale } from "@/lib/i18n/locale";
 import {
   PAID_ARRIVAL,
@@ -134,7 +136,7 @@ function Scoped({
   const fit = INSHEET_FIT_COPY[locale];
   const catalog = RETARGETING_COPY[locale];
   // Server HTML and the pre-paint state use the first approval's opening line.
-  const opening = (shown ?? approvals[0]).opening;
+  const { opening, offer } = shown ?? approvals[0];
   const result = findCompatibilityModel(choice)?.result;
   const verdict =
     result === "listed-housing"
@@ -163,6 +165,7 @@ function Scoped({
         className="wd-paid-arrival"
         data-segment-signup=""
         data-wd-segment={segment}
+        data-wd-offer={offer}
         data-wd-placement="arrival"
         aria-labelledby="paid-arrival-title"
       >
@@ -183,6 +186,16 @@ function Scoped({
           height="960"
           alt={copy.photoAlt}
         />
+        {/* The page's own published offer line and terms, word for word. */}
+        {offer === "earlyBird" && (
+          <div className="wd-paid-arrival-offer">
+            <p>
+              <strong>$149</strong>
+              <span>{segmentCopy(locale, segment).priceNote}</span>
+            </p>
+            <small>{conversionCopy[locale].terms}</small>
+          </div>
+        )}
         <div className="wd-segment-form">
           <EmailForm
             id="hero"

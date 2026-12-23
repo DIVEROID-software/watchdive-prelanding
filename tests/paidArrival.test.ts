@@ -16,6 +16,8 @@ import {
   usablePaidArrivals,
   type PaidArrivalApproval,
 } from "../src/lib/segments/paidArrival.ts";
+import { conversionCopy } from "../src/lib/conversionCopy.ts";
+import { segmentCopy } from "../src/lib/segments/copy.ts";
 import { PAID_ARRIVAL_COPY } from "../src/components/segments/paid-arrival-copy.ts";
 
 // Every identifier below is made up.
@@ -126,6 +128,30 @@ test("a freediving approval works on the freediving page only", () => {
   const on = { cookie: "wd_geo=TW" };
   assert.equal(boot([free], { href: `${origin}/zh-tw/freediving${search(free)}`, ...on }), "on");
   assert.equal(boot([free], { href: `${origin}/zh-tw/scuba${search(free)}`, ...on }), null);
+});
+
+test("the early-bird line is a choice per approval and is the page's own wording", () => {
+  const withOffer: PaidArrivalApproval = { ...kr, offer: "earlyBird" };
+  assert.deepEqual(usablePaidArrivals([withOffer]), [withOffer]);
+  assert.deepEqual(usablePaidArrivals([{ ...kr, offer: "lowest" as never }]), []);
+  assert.equal(
+    paidArrivalArm([withOffer], session("0", kr, "ko"), visit(kr))?.approval.offer,
+    "earlyBird",
+  );
+  assert.equal(paidArrivalArm([kr], session("0", kr, "ko"), visit(kr))?.approval.offer, undefined);
+  const view = readFileSync("src/components/segments/PaidArrivalHero.tsx", "utf8");
+  // No offer wording of its own: the price note and the terms come from the page's copy.
+  assert.match(view, /segmentCopy\(locale, segment\)\.priceNote/);
+  assert.match(view, /conversionCopy\[locale\]\.terms/);
+  assert.equal(view.match(/\$149/g)?.length, 1);
+  assert.doesNotMatch(view, /\$200|\$3\b|\$299|%/);
+  for (const locale of ["ko", "zh-TW"] as const) {
+    assert.match(segmentCopy(locale, "scuba").priceNote, /100/);
+    assert.match(segmentCopy(locale, "freediving").priceNote, /100/);
+  }
+  // The terms say outright that signing up does not hold the offer.
+  assert.match(conversionCopy.ko.terms, /알림 신청으로 혜택이 예약되지는 않습니다/);
+  assert.match(conversionCopy["zh-TW"].terms, /報名不代表保留優惠/);
 });
 
 test("refuses malformed, duplicated or overlapping approvals", () => {
