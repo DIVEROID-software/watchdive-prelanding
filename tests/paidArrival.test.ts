@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
@@ -19,7 +19,10 @@ import {
   type PaidArrivalApproval,
 } from "../src/lib/segments/paidArrival.ts";
 import { conversionCopy } from "../src/lib/conversionCopy.ts";
-import { PAID_ARRIVAL_COPY } from "../src/components/segments/paid-arrival-copy.ts";
+import {
+  PAID_ARRIVAL_COPY,
+  VERIFIED_OFFER_COPY,
+} from "../src/components/segments/paid-arrival-copy.ts";
 
 // Every identifier below is made up.
 const START = Date.parse("2027-02-01T00:00:00Z");
@@ -179,6 +182,21 @@ test("the paid first screen carries the signup sheet's privacy link under its bu
   const submit = form.indexOf('type="submit"', form.indexOf("export function EmailForm("));
   const link = form.indexOf("{presentation?.afterSubmit}");
   assert.ok(submit > 0 && link > submit && link < form.indexOf("wd-form-alternatives", submit));
+});
+
+test("the USD 179 option is Korean only and its wording lives in one place", () => {
+  const verified: PaidArrivalApproval = { ...kr, offer: "earlyBirdVerified" };
+  assert.deepEqual(usablePaidArrivals([verified]), [verified]);
+  assert.deepEqual(usablePaidArrivals([{ ...tw, offer: "earlyBirdVerified" }]), []);
+  assert.equal(
+    VERIFIED_OFFER_COPY.line.join(""),
+    "이메일을 인증하면, 선착순이 끝나도 출시 후 48시간은 $179.",
+  );
+  assert.equal(VERIFIED_OFFER_COPY.reserve, "알림 신청으로 $149가 예약되지는 않습니다.");
+  const stated = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.(tsx?|css)$/.test(name))
+    .filter((name) => readFileSync(`src/${name}`, "utf8").includes("$179"));
+  assert.deepEqual(stated, ["components/segments/paid-arrival-copy.ts"]);
 });
 
 test("refuses malformed, duplicated or overlapping approvals", () => {

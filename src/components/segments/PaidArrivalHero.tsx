@@ -26,7 +26,7 @@ import {
 import { INSHEET_FIT_COPY } from "../retargeting/insheet-fit-copy";
 import { RETARGETING_COPY } from "../retargeting/copy";
 import { ENTRY_COPY } from "../retargeting/entry-copy";
-import { PAID_ARRIVAL_COPY } from "./paid-arrival-copy";
+import { PAID_ARRIVAL_COPY, VERIFIED_OFFER_COPY } from "./paid-arrival-copy";
 import scubaSmall from "@/assets/live/segment-heroes/scuba-640.webp";
 import scuba from "@/assets/live/segment-heroes/scuba-1280.webp";
 import freeSmall from "@/assets/live/segment-heroes/freediving-640.webp";
@@ -151,6 +151,7 @@ function Scoped({
           : null;
   const title = opening === "page" ? segmentCopy(locale, segment).title : copy.title[opening];
   const line = copy.line[opening === "page" ? "question" : opening];
+  const verified = offer === "earlyBirdVerified" ? VERIFIED_OFFER_COPY : null;
   const list = useRef<HTMLButtonElement>(null);
 
   function openList() {
@@ -192,14 +193,21 @@ function Scoped({
           alt={copy.photoAlt}
         />
         {/* The approved first-screen race line and the closing sentence of the page's terms. */}
-        {offer === "earlyBird" && (
+        {offer && (
           <div className="wd-paid-arrival-offer">
             <p>
               {earlyBirdRace(locale, "$149")
                 .split(/(\$149)/)
                 .map((part, i) => (part === "$149" ? <strong key={i}>{part}</strong> : part))}
             </p>
-            <small>{reserveNotice(conversionCopy[locale].terms)}</small>
+            {verified && (
+              <p className="wd-paid-arrival-verified">
+                {verified.line[0]}
+                <strong>{verified.line[1]}</strong>
+                {verified.line[2]}
+              </p>
+            )}
+            <small>{verified?.reserve ?? reserveNotice(conversionCopy[locale].terms)}</small>
           </div>
         )}
         <div className="wd-segment-form">
@@ -208,7 +216,8 @@ function Scoped({
             domId="paid-arrival"
             presentation={{
               cta,
-              note: copy.note,
+              note: verified?.note ?? copy.note,
+              pendingNote: verified?.pending,
               socialAfterEmail: true,
               // The signup sheet this screen postpones carries the same link.
               afterSubmit: (
@@ -219,6 +228,12 @@ function Scoped({
             }}
           />
         </div>
+        {verified && (
+          <details className="wd-paid-arrival-terms">
+            <summary>{verified.termsTitle}</summary>
+            <p>{verified.terms}</p>
+          </details>
+        )}
         {/* Optional and outside the form. The chosen model is never stored or sent. */}
         <div className="wd-paid-arrival-fit">
           <select

@@ -17,6 +17,18 @@
  .wd-segment-page .wd-paid-arrival-offer p{margin:0;font-size:14px;line-height:1.4;word-break:keep-all}
  .wd-paid-arrival-offer strong{font-size:20px;line-height:1.2;letter-spacing:-.02em}
  .wd-paid-arrival-offer small{font-size:12px;line-height:1.4;color:var(--seg-muted);word-break:keep-all}
+ /* USD 179 offer: the confirm-and-get line is the loudest text by the field; the photo pays for it. */
+ html:root .wd-segment-page .wd-paid-arrival[data-wd-offer=earlyBirdVerified] .wd-paid-arrival-photo{height:clamp(96px,calc(100svh - 506px),280px)!important}
+ /* The shortest phones also give up some air, so the button stays on the first screen. */
+ @media(max-height:600px){
+  html[data-wd-paid-arrival=on] .wd-paid-arrival[data-wd-offer=earlyBirdVerified]{gap:6px;padding-top:10px}
+  html:root .wd-segment-page .wd-paid-arrival[data-wd-offer=earlyBirdVerified] .wd-paid-arrival-photo{height:72px!important}
+ }
+ .wd-segment-page .wd-paid-arrival-offer p.wd-paid-arrival-verified{margin:2px 0;font-size:16px;font-weight:750;line-height:1.35;color:var(--seg-accent)}
+ .wd-paid-arrival-offer p.wd-paid-arrival-verified strong{font-size:22px}
+ .wd-segment-page .wd-paid-arrival .wd-inbox-offer{margin:8px 0 0;font-size:15px;font-weight:700;line-height:1.4;word-break:keep-all}
+ .wd-paid-arrival-terms summary{display:flex;align-items:center;min-height:44px;font-size:13px;line-height:1.4;color:var(--seg-muted);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+ .wd-segment-page .wd-paid-arrival-terms p{margin:0;font-size:13px;line-height:1.55;color:var(--seg-muted);word-break:keep-all}
  .wd-paid-arrival .wd-segment-form{align-self:stretch;margin-top:2px}
  .wd-paid-arrival .wd-segment-form form{gap:8px}
  .wd-paid-arrival .wd-segment-form form>div.grid{gap:10px}

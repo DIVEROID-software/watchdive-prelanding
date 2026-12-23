@@ -20,15 +20,17 @@ export type PaidArrivalApproval = PaidInsheetApproval & {
   segment?: PaidArrivalSegment;
   /** "earlyBird" puts the approved $149 race line (earlyBirdRace.ts) and the
    * closing sentence of the price terms above the email field. Left out, the
-   * screen names no price. */
-  offer?: "earlyBird";
+   * screen names no price. "earlyBirdVerified" adds the USD 179 line for people
+   * who confirm their email before launch (owner approval 2026-12-23). Its
+   * wording is Korean only, so it is valid on KR approvals only. */
+  offer?: "earlyBird" | "earlyBirdVerified";
 };
 export type PaidArrivalSegment = "scuba" | "freediving";
 
 // Turning this on is a release decision: add one entry per market and deploy.
 // Example (IDs and times come from the approval record, not from this file):
 // { accountId, country: "KR", campaignId, adsetId, adIds: [adId], starts, ends,
-//   allocation: "all", opening: "page", offer: "earlyBird" }
+//   allocation: "all", opening: "page", offer: "earlyBirdVerified" }
 export const PAID_ARRIVAL: readonly PaidArrivalApproval[] = [];
 
 export const PAID_ARRIVAL_MARKETS = {
@@ -48,7 +50,8 @@ function wellFormed(approval: PaidArrivalApproval): boolean {
   return (
     paidInsheetApprovalUsable(approval) &&
     [undefined, "scuba", "freediving"].includes(approval.segment) &&
-    [undefined, "earlyBird"].includes(approval.offer) &&
+    [undefined, "earlyBird", "earlyBirdVerified"].includes(approval.offer) &&
+    (approval.offer !== "earlyBirdVerified" || approval.country === "KR") &&
     (approval.allocation === "all" || approval.allocation === "half") &&
     ["question", "product", "page"].includes(approval.opening)
   );

@@ -867,12 +867,15 @@ function CheckInboxCard({
   onDeclineMeasurement,
   phoneOptIn,
   shareNote,
+  note,
   regionId,
   autoFocus = true,
 }: {
   regionId?: string;
   autoFocus?: boolean;
   phoneOptIn?: React.ReactNode;
+  /** One extra line the screen that took the signup owes under the status. */
+  note?: string;
   /** Set when a typed code could not be matched. Signup already succeeded. */
   shareNote?: string;
   message: string;
@@ -926,6 +929,7 @@ function CheckInboxCard({
       <p role="status" className="mt-3 text-sm leading-relaxed">
         {m.inbox.requirement}
       </p>
+      {note && <p className="wd-inbox-offer">{note}</p>}
       <p className="wd-inbox-address" data-clarity-mask="true">
         <bdi>{email.trim()}</bdi>
       </p>
@@ -989,7 +993,7 @@ function CheckInboxCard({
 type FormPlacement = "hero" | "offer";
 const ENTRY_POPUP_DOM_ID = "entry-capture";
 
-export function EmailForm({ id, includePhone = false, presentation, compact = false, domId, compatibility, beforeSubmit, recordFunnel = true }: { id: FormPlacement; includePhone?: boolean; presentation?: { cta: string; note: string; socialAfterEmail?: boolean; afterSubmit?: React.ReactNode }; compact?: boolean; domId?: string; compatibility?: CompatibilityRequest; beforeSubmit?: () => boolean; recordFunnel?: boolean }) {
+export function EmailForm({ id, includePhone = false, presentation, compact = false, domId, compatibility, beforeSubmit, recordFunnel = true }: { id: FormPlacement; includePhone?: boolean; presentation?: { cta: string; note: string; socialAfterEmail?: boolean; afterSubmit?: React.ReactNode; pendingNote?: string }; compact?: boolean; domId?: string; compatibility?: CompatibilityRequest; beforeSubmit?: () => boolean; recordFunnel?: boolean }) {
   const inputId = domId ?? id;
   // The entry panel keeps source "offer" and recordFunnel false. Its own
   // block must not become the bottom placement or the four body flags.
@@ -1456,6 +1460,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
         regionId={`${inputId}-verify-inbox`}
         autoFocus={Boolean(presentation)}
         message={presentation ? "" : pending}
+        note={presentation?.pendingNote}
         shareNote={shareNote || undefined}
         phoneOptIn={compact || presentation ? undefined : phoneCard("pending")}
         email={email}
