@@ -518,13 +518,13 @@ export async function requestVerificationService(
     compatibilityProof && compatibilityProof.leadId === existing?.leadId,
   );
 
-  // Disposable and headless submits still write a review row and send no
-  // message. A honeypot alone does not: the hidden field was named like an
-  // organization input, so a real browser could fill it. The flag stays, and
-  // it still disqualifies measurement, welcome, and referral credit.
+  // Disposable, headless and honeypot submits still write a review row and
+  // send no message. The honeypot is judged on this request only: our forms
+  // send it empty when the browser's own autofill filled the field, and again
+  // when a person presses "resend", so a false positive has a way through.
   const hardBlocked = verificationSendBlocked(input.flags) || input.networkSendBlocked;
-  const trapReplay = input.flags.includes("honeypot") && !hardBlocked;
-  const quiet = hardBlocked || trapReplay;
+  const trapOnly = input.flags.includes("honeypot") && !hardBlocked;
+  const quiet = hardBlocked || trapOnly;
 
   // A returning subscriber receives a fresh signed email without clearing verification,
   // payment, consent, or the identity referenced by existing links.
@@ -603,8 +603,8 @@ export async function requestVerificationService(
 
   const leadId = mintLeadId();
   const expiresAt = new Date(now.getTime() + VERIFICATION_TTL_MS).toISOString();
-  // A honeypot flag still blocks the conversion, so the mailed link does not
-  // carry a measurement grant. A clean submit is unchanged.
+  // Any abuse flag blocks the conversion, so a flagged submit opens no
+  // measurement. A clean submit is unchanged.
   const measurementOpen =
     consentRequested && !conversionBlocked(input.flags) && !input.networkSendBlocked;
   const handle = signPollHandle(leadId, now.getTime(), measurementOpen, secret, input.email);
@@ -612,11 +612,9 @@ export async function requestVerificationService(
   // A suppressed submit must not touch a row that already exists. Arming a new
   // attempt would replace `Lead ID` and kill a live confirmation link — which
   // would hand anyone who can trip a honeypot a way to cancel somebody else's
-  // pending signup by replaying their address. A honeypot on this request
-  // therefore never rewrites an existing row. It does not scan or mail rows
-  // that are already stored. Only a brand-new address is created here, and a
-  // hard block gets that row purely so the attempt is reviewable.
-  if (hardBlocked || (trapReplay && existing)) {
+  // pending signup by replaying their address. Only a brand-new address gets a
+  // row here, purely so the attempt is reviewable.
+  if (quiet) {
     if (!existing) {
       await store.createPending({
         email: input.email,
@@ -636,8 +634,23 @@ export async function requestVerificationService(
         measurementState: MEASUREMENT_CONSENT_WITHHELD,
         ...newRowIdentity(input),
         ...pressOutboxField(input, now.toISOString(), true, env),
+        // A person caught by the honeypot can ask again. What they chose on
+        // this submit has to be there when they do, a refusal above all.
+        ...(trapOnly && compatibility ? { compatibility } : {}),
+        ...(trapOnly && typeof input.emailMarketingConsent === "boolean"
+          ? { emailMarketingConsent: pendingEmailMarketingConsent(input.emailMarketingConsent) }
+          : {}),
       });
       await recordStageSignup(input, now.toISOString(), MEASUREMENT_CONSENT_WITHHELD, true);
+      // The compatibility resend must prove it owns this attempt, so the handle
+      // names the row. Its consent bit is readable and has to match a normal
+      // answer; the row itself is withheld and flagged, so the bit opens nothing.
+      if (trapOnly)
+        return floor(
+          pendingResponse(
+            signPollHandle(leadId, now.getTime(), consentRequested, secret, input.email),
+          ),
+        );
     }
     return floor(pendingResponse(decoyHandle()));
   }
@@ -756,7 +769,6 @@ export async function requestVerificationService(
     );
     // Durable Lead for this new row only. The public response stays generic.
     // The historical browser-id Lead stopped in this same edit.
-    // A honeypot flag keeps this closed: the confirmation can still be mailed.
     if (measurementOpen) {
       await emitDurableSignupLead(
         record.pageId,

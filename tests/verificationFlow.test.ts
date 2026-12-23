@@ -632,8 +632,7 @@ test("a tampered or aged handle is refused", async () => {
 // ---------------------------------------------------------------------------
 
 test("an abusive claim is recorded for review but mails nobody", async () => {
-  // A honeypot alone is mailed. That regression lives in honeypotAutofill.test.ts.
-  for (const flag of ["disposable", "headless"]) {
+  for (const flag of ["disposable", "headless", "honeypot"]) {
     store = new FakeLeadStore();
     mailer = new FakeMailer();
     nextLeadId = leadIdFactory();
