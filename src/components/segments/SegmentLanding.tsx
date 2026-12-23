@@ -5,10 +5,11 @@ import { LaunchNotice } from '../launch-notice';
 import { CookieSettingsLink } from '../cookie-choice-bar';
 import { SocialSignupResultProvider, SocialAuthResult } from '../social-auth-entry';
 import { AcquisitionTools, EmailForm, HOLD_EARLY_SUBMIT_JS } from '@/routes/index';
-import { useConversionCopy, useCurrentLocale, useFrozenLandingMessages } from '@/lib/i18n/use-current-locale';
+import { useConversionCopy, useCurrentLocale, useFrozenLandingMessages, useLandingPriceClaim } from '@/lib/i18n/use-current-locale';
 import { localizePath, privacyPath, termsPath } from '@/lib/i18n/locale';
 import { getAttribution } from '@/lib/attribution';
 import { segmentCopy, type DiveSegment } from '@/lib/segments/copy';
+import { earlyBirdRace } from '@/lib/earlyBirdRace';
 import { legacyHomeAnchor } from '@/lib/segments/canonical-entry';
 import { useReferralProgramEnabled } from '../referral/LeaderboardSection';
 import { PricePaths, pricePathHeadings } from './PricePaths';
@@ -91,6 +92,8 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
   const c = segmentCopy(locale, segment);
   // Carries the invite-reward exception while that program is on (price-claim.ts).
   const priceTerms = useConversionCopy(locale).terms;
+  // With invites on, the bare "first 100" label is untrue; the approved hero sentence replaces it.
+  const inviteOn = Boolean(useLandingPriceClaim());
   const referralOn = useReferralProgramEnabled();
   const subscription = subscriptionCopy(locale);
   const media = mediaCopy(locale);
@@ -201,7 +204,9 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
             <p className="wd-segment-hero-includes">{c.includeNote}</p>
             <p className="wd-segment-hero-free">{c.noPayment}</p>
             <a className="wd-segment-hero-jump" href="#signup-middle" onClick={jumpToMiddleSignup}>{c.signupCta}<span aria-hidden="true">↓</span></a>
-            <div className="wd-segment-hero-offer"><strong>$149</strong><span>{c.priceNote}</span></div>
+            {inviteOn
+              ? <div className="wd-segment-hero-offer wd-segment-hero-race"><p>{earlyBirdRace(locale, "$149").split(/(\$149)/).map(part => part === '$149' ? <strong key="price">{part}</strong> : part)}</p></div>
+              : <div className="wd-segment-hero-offer"><strong>$149</strong><span>{c.priceNote}</span></div>}
           </div>
           <div className="wd-segment-hero-visual">
             <SegmentHeroMedia key={segment} segment={segment} caption={c.heroCaption} />

@@ -22,11 +22,17 @@ test("control landing, jump and mobile hero preserve production 126bb825 with th
     // 2026-12-23: default-off paid first screen, one import and one element.
     .replace("import { PaidArrivalHero } from './PaidArrivalHero';\n", "")
     .replace("          <PaidArrivalHero locale={locale} segment={segment} cta={c.signupCta} />\n", "")
+    // Removed first, so the import lines below sit together again.
+    .replace("import { earlyBirdRace } from '@/lib/earlyBirdRace';\n", "")
     // 2026-12-23: the price terms carry the invite-reward exception while it is on.
     .replace("import { useConversionCopy, useCurrentLocale,", "import { useCurrentLocale,")
     .replace("import { segmentCopy, type DiveSegment } from '@/lib/segments/copy';\nimport { legacyHomeAnchor } from '@/lib/segments/canonical-entry';\n", "$&import { conversionCopy } from '@/lib/conversionCopy';\n")
     .replace("  // Carries the invite-reward exception while that program is on (price-claim.ts).\n  const priceTerms = useConversionCopy(locale).terms;\n", "")
     .replace("{priceTerms}", "{conversionCopy[locale].terms}")
+    // 2026-12-23: with invites on, the hero price line is the approved race sentence.
+    .replace(", useLandingPriceClaim }", " }")
+    .replace(/  \/\/ With invites on[^\n]*\n  const inviteOn = [^\n]*\n/, "")
+    .replace(/            \{inviteOn\n              \? [^\n]*\n              : (<div className="wd-segment-hero-offer">[^\n]*<\/div>)\}\n/, "            $1\n")
     .replace("from './ControlHeroMedia'", "from './SegmentHeroMedia'")
     .replace("from './ControlHeroJump'", "from './SegmentHeroJump'");
   assert.equal(sha(landing), production126bb825["SegmentLanding.tsx"]);
