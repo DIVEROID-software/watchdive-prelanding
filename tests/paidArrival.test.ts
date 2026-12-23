@@ -18,6 +18,7 @@ import {
   usablePaidArrivals,
   type PaidArrivalApproval,
 } from "../src/lib/segments/paidArrival.ts";
+import { isPaidArrivalUrl } from "../src/lib/httpCache.ts";
 import { conversionCopy } from "../src/lib/conversionCopy.ts";
 import {
   PAID_ARRIVAL_COPY,
@@ -197,6 +198,40 @@ test("the USD 179 option is Korean only and its wording lives in one place", () 
     .filter((name) => /\.(tsx?|css)$/.test(name))
     .filter((name) => readFileSync(`src/${name}`, "utf8").includes("$179"));
   assert.deepEqual(stated, ["components/segments/paid-arrival-copy.ts"]);
+});
+
+test("two Korean approvals in a row each work for their own numbers and time only", () => {
+  const first: PaidArrivalApproval = { ...kr, adIds: [kr.adIds[0]!] };
+  const second: PaidArrivalApproval = {
+    ...first,
+    campaignId: "900000000000000041",
+    adsetId: "900000000000000042",
+    adIds: ["900000000000000043"],
+    starts: first.ends,
+    ends: first.ends + 86_400_000,
+  };
+  const both = [first, second];
+  assert.deepEqual(usablePaidArrivals(both), both);
+  const arm = (a: PaidArrivalApproval, now: number) =>
+    paidArrivalArm(both, { ...session("1", a, "ko"), assignedAt: a.starts }, { ...visit(a), now })
+      ?.approval.campaignId;
+  for (const [a, inside, outside] of [
+    [first, [first.starts, first.ends - 1], [first.starts - 1, first.ends, second.ends - 1]],
+    [second, [second.starts, second.ends - 1], [first.starts, second.starts - 1, second.ends]],
+  ] as const) {
+    for (const now of inside) assert.equal(arm(a, now), a.campaignId, `${a.campaignId} ${now}`);
+    for (const now of outside) assert.equal(arm(a, now), undefined, `${a.campaignId} ${now}`);
+    assert.equal(
+      isPaidArrivalUrl(both, "/ko/scuba", search(a)),
+      true,
+      "first-visit cookie for both campaigns",
+    );
+  }
+  // One millisecond of overlap cancels both.
+  const overlapping = [first, { ...second, starts: first.ends - 1 }];
+  assert.deepEqual(usablePaidArrivals(overlapping), []);
+  assert.equal(paidArrivalBootstrap(overlapping), "");
+  assert.equal(isPaidArrivalUrl(overlapping, "/ko/scuba", search(first)), false);
 });
 
 test("refuses malformed, duplicated or overlapping approvals", () => {
