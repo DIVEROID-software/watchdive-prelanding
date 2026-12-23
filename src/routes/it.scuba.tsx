@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { grantAttemptMeasurement, joinWaitlist } from '@/lib/api/waitlist.functions';
 import { getAttribution } from '@/lib/attribution';
 import { rememberSignupHandle } from '@/lib/signupHandles';
+import { HONEYPOT_FIELD_NAME, honeypotValue } from '@/lib/honeypotField';
 import { privacyPath } from '@/lib/i18n/locale';
 import { IT_FROZEN_LANDING_MESSAGES } from '@/lib/i18n/frozen-landing-it';
 import { segmentHead } from '@/lib/segments/route';
@@ -77,14 +78,15 @@ function ItalianScuba() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     setBusy(true);
     setNotice('');
     try {
       const result = await joinWaitlist({ data: {
         email: String(data.get('email')).trim().toLowerCase(),
         source: 'hero',
-        honeypot: String(data.get('website') || ''),
+        honeypot: honeypotValue(form, String(data.get(HONEYPOT_FIELD_NAME) || '')),
         attribution: getAttribution(),
         measurementConsent: measurementPermitted(),
         googleClientId: googleClientId(),
@@ -94,6 +96,9 @@ function ItalianScuba() {
       if (result.status === 'pending') {
         rememberSignupHandle(result.handle);
         setHandle(result.handle);
+        // Pressing the button again is this page's resend: it goes out clean.
+        const trap = form.elements.namedItem(HONEYPOT_FIELD_NAME);
+        if (trap instanceof HTMLInputElement) trap.value = '';
       }
       setNotice(result.status === 'closed' ? 'Le iscrizioni sono chiuse.' :
         result.status === 'already_verified' ? 'Il tuo indirizzo è già verificato.' :
@@ -114,7 +119,7 @@ function ItalianScuba() {
         <form onSubmit={submit} className="grid gap-3">
           <label htmlFor="wd-email">Indirizzo email</label>
           <input id="wd-email" type="email" autoComplete="email" name="email" required maxLength={320} className="rounded bg-white px-4 py-3 text-black" />
-          <input hidden aria-hidden="true" tabIndex={-1} name="website" autoComplete="off" />
+          <input hidden aria-hidden="true" tabIndex={-1} name={HONEYPOT_FIELD_NAME} autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" />
           <button disabled={busy} className="rounded bg-cyan-300 px-4 py-3 font-bold text-slate-950">{busy ? 'Invio in corso…' : 'Iscriviti alla lista'}</button>
           <p className="text-sm"><a className="underline" href={privacyPath('it')}>Informativa sulla privacy</a></p>
           <p role="status">{notice}</p>
