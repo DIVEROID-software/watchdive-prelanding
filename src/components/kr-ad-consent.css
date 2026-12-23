@@ -3,9 +3,16 @@
 .wd-ad-consent{order:4;grid-column:1/-1;position:relative;min-width:0;text-align:start;word-break:keep-all;overflow-wrap:break-word}
 .wd-ad-consent-more{position:relative;display:none}
 .wd-ad-consent>input:checked~.wd-ad-consent-more{display:block}
-.wd-ad-consent input{position:absolute;left:0;top:11px;width:22px;height:22px;margin:0;accent-color:#3d2683;cursor:pointer}
-.wd-ad-consent label{display:block;min-height:44px;padding:11px 0 4px 32px;cursor:pointer}
+div.wd-ad-consent input{position:absolute;left:0;top:11px;width:22px;height:22px;margin:0;accent-color:#3d2683;cursor:pointer}
+div.wd-ad-consent label{display:block;margin:0;font-weight:400;min-height:44px;padding:11px 0 4px 32px;cursor:pointer}
 .wd-ad-consent label>span{display:block;font-size:14px;line-height:22px;font-weight:600}
 .wd-ad-consent label>small{display:block;margin-top:2px;font-size:12px;line-height:1.5}
 .wd-ad-consent input:focus-visible{outline:3px solid #36a9e1;outline-offset:2px}
 .wd-ad-consent input:disabled,.wd-ad-consent input:disabled+label{cursor:progress}
+/* The two-column signup section centres its form, so any added height would move
+   the button. There the boxes hang below the form's last line instead, and the
+   section makes room below when the second box appears. */
+@media(min-width:960px){
+ .wd-segment-page:not(.wd-segment-airy) .wd-segment-signup:not(.wd-segment-signup-line)>.wd-segment-form .wd-ad-consent{position:absolute;top:calc(100% + 6px);left:0;right:0}
+ .wd-segment-page:not(.wd-segment-airy) .wd-segment-signup:not(.wd-segment-signup-line):has([name=wd_ad_receive]:checked){padding-bottom:112px}
+}
