@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { grantAttemptMeasurement, joinWaitlist } from '@/lib/api/waitlist.functions';
 import { getAttribution } from '@/lib/attribution';
 import { rememberSignupHandle } from '@/lib/signupHandles';
@@ -13,6 +13,7 @@ import {
   MEASUREMENT_CHOICE_EVENT,
   type MeasurementChoiceDetail,
 } from '@/components/measurement-ask';
+import { HOLD_EARLY_SUBMIT_JS } from '@/routes/index';
 import { withdrawEverySignup } from '@/lib/signupHandleWithdrawal';
 import { getMetaCookies, initMetaPixel, measurementPermitted } from '@/lib/metaPixel';
 import { googleClientId, initGoogleTag } from '@/lib/googleTag';
@@ -30,6 +31,27 @@ function ItalianScuba() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [handle, setHandle] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  const [ready, setReady] = useState(false);
+  const [queued, setQueued] = useState(false);
+
+  // Same hand-over as EmailForm in routes/index.tsx: HOLD_EARLY_SUBMIT_JS holds
+  // a submit made before this script runs, and it is sent once from here. The
+  // fields are uncontrolled, so what was typed is still in them.
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    setReady(true);
+    if (form.hasAttribute('data-wd-queued')) {
+      form.removeAttribute('data-wd-queued');
+      setQueued(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (!queued) return;
+    setQueued(false);
+    formRef.current?.requestSubmit();
+  }, [queued]);
 
   useEffect(() => {
     if (!handle) return;
@@ -110,18 +132,20 @@ function ItalianScuba() {
     }
   }
   return <main lang="it" className="min-h-screen bg-slate-950 text-white">
+    <script dangerouslySetInnerHTML={{ __html: HOLD_EARLY_SUBMIT_JS }} />
     <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-12 md:grid-cols-2 md:py-24">
       <section>
         <img alt="WatchDive" src="/brand/mail/watchdive-primary.png" className="mb-8 w-40 rounded bg-white p-2" />
         <h1 className="text-4xl font-bold leading-tight">Il tuo smartwatch, anche sott’acqua.</h1>
         <p className="my-6 text-lg">Trasforma il tuo smartwatch compatibile in un computer subacqueo con la custodia con sensore DIVEROID e l’app WatchDive. Iscriviti per ricevere le novità sul lancio.</p>
         <LaunchNotice className="mb-6" />
-        <form onSubmit={submit} className="grid gap-3">
+        <form ref={formRef} data-wd-signup="" data-wd-ready={ready ? '' : undefined} onSubmit={submit} className="grid gap-3">
           <label htmlFor="wd-email">Indirizzo email</label>
           <input id="wd-email" type="email" autoComplete="email" name="email" required maxLength={320} className="rounded bg-white px-4 py-3 text-black" />
           <input hidden aria-hidden="true" tabIndex={-1} name={HONEYPOT_FIELD_NAME} autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" />
           <button disabled={busy} className="rounded bg-cyan-300 px-4 py-3 font-bold text-slate-950">{busy ? 'Invio in corso…' : 'Iscriviti alla lista'}</button>
           <p className="text-sm"><a className="underline" href={privacyPath('it')}>Informativa sulla privacy</a></p>
+          <p role="status" className="wd-queued-note">{IT_FROZEN_LANDING_MESSAGES.form.queued}</p>
           <p role="status">{notice}</p>
         </form>
       </section>
