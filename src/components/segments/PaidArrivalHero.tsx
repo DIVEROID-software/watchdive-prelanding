@@ -17,12 +17,15 @@ import {
   paidArrivalFor,
   type PaidArrivalApproval,
   type PaidArrivalLocale,
+  type PaidArrivalSegment,
 } from "@/lib/segments/paidArrival";
 import { INSHEET_FIT_COPY } from "../retargeting/insheet-fit-copy";
 import { RETARGETING_COPY } from "../retargeting/copy";
 import { PAID_ARRIVAL_COPY } from "./paid-arrival-copy";
-import photoSmall from "@/assets/live/segment-heroes/scuba-640.webp";
-import photo from "@/assets/live/segment-heroes/scuba-1280.webp";
+import scubaSmall from "@/assets/live/segment-heroes/scuba-640.webp";
+import scuba from "@/assets/live/segment-heroes/scuba-1280.webp";
+import freeSmall from "@/assets/live/segment-heroes/freediving-640.webp";
+import free from "@/assets/live/segment-heroes/freediving-1280.webp";
 import "./paid-arrival.css";
 
 /**
@@ -41,9 +44,16 @@ export function PaidArrivalHero({
   segment: string;
   cta: string;
 }) {
-  const approvals = segment === "scuba" ? paidArrivalFor(PAID_ARRIVAL, locale) : [];
+  const approvals = paidArrivalFor(PAID_ARRIVAL, locale, segment);
   if (approvals.length === 0) return null;
-  return <Scoped approvals={approvals} locale={locale as PaidArrivalLocale} cta={cta} />;
+  return (
+    <Scoped
+      approvals={approvals}
+      locale={locale as PaidArrivalLocale}
+      segment={segment as PaidArrivalSegment}
+      cta={cta}
+    />
+  );
 }
 
 function resolve(approvals: readonly PaidArrivalApproval[]) {
@@ -65,10 +75,12 @@ function resolve(approvals: readonly PaidArrivalApproval[]) {
 function Scoped({
   approvals,
   locale,
+  segment,
   cta,
 }: {
   approvals: readonly PaidArrivalApproval[];
   locale: PaidArrivalLocale;
+  segment: PaidArrivalSegment;
   cta: string;
 }) {
   const [shown, setShown] = useState<PaidArrivalApproval | null>(null);
@@ -117,7 +129,8 @@ function Scoped({
     return () => window.removeEventListener("scroll", check);
   }, [shown]);
 
-  const copy = PAID_ARRIVAL_COPY[locale];
+  const copy = PAID_ARRIVAL_COPY[locale][segment];
+  const [photoSmall, photo] = segment === "freediving" ? [freeSmall, free] : [scubaSmall, scuba];
   const fit = INSHEET_FIT_COPY[locale];
   const catalog = RETARGETING_COPY[locale];
   // Server HTML and the pre-paint state use the first approval's opening line.
@@ -149,7 +162,7 @@ function Scoped({
       <section
         className="wd-paid-arrival"
         data-segment-signup=""
-        data-wd-segment="scuba"
+        data-wd-segment={segment}
         data-wd-placement="arrival"
         aria-labelledby="paid-arrival-title"
       >

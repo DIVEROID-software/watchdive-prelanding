@@ -14,7 +14,11 @@ export type PaidArrivalApproval = PaidInsheetApproval & {
   allocation: "all" | "half";
   /** Which opening line the approved ad uses, so the page title continues it. */
   opening: "question" | "product";
+  /** Which page the ad opens. Left out means scuba. `/ko` and `/zh-tw` forward
+   * to the scuba page with the ad tags intact, so they count as scuba. */
+  segment?: PaidArrivalSegment;
 };
+export type PaidArrivalSegment = "scuba" | "freediving";
 
 // Turning this on is a release decision: add one entry per market and deploy.
 // Example (IDs and times come from the approval record, not from this file):
@@ -23,9 +27,13 @@ export type PaidArrivalApproval = PaidInsheetApproval & {
 export const PAID_ARRIVAL: readonly PaidArrivalApproval[] = [];
 
 export const PAID_ARRIVAL_MARKETS = {
-  KR: { locale: "ko", pathname: "/ko/scuba" },
-  TW: { locale: "zh-TW", pathname: "/zh-tw/scuba" },
+  KR: { locale: "ko", prefix: "/ko" },
+  TW: { locale: "zh-TW", prefix: "/zh-tw" },
 } as const;
+const segmentOf = (approval: PaidArrivalApproval): PaidArrivalSegment =>
+  approval.segment ?? "scuba";
+export const paidArrivalPath = (approval: PaidArrivalApproval) =>
+  `${PAID_ARRIVAL_MARKETS[approval.country].prefix}/${segmentOf(approval)}`;
 export type PaidArrivalLocale =
   (typeof PAID_ARRIVAL_MARKETS)[keyof typeof PAID_ARRIVAL_MARKETS]["locale"];
 
@@ -34,13 +42,14 @@ export const PAID_ARRIVAL_ATTRIBUTE = "data-wd-paid-arrival";
 function wellFormed(approval: PaidArrivalApproval): boolean {
   return (
     paidInsheetApprovalUsable(approval) &&
+    [undefined, "scuba", "freediving"].includes(approval.segment) &&
     (approval.allocation === "all" || approval.allocation === "half") &&
     (approval.opening === "question" || approval.opening === "product")
   );
 }
 
-/** Usable approvals only. Two entries that share an ad object or overlap in one
- * market cancel each other, so a copy-paste slip shows the current page. */
+/** Usable approvals only. Two entries that share an ad object or overlap on one
+ * market's page cancel each other, so a copy-paste slip shows the current page. */
 export function usablePaidArrivals(
   approvals: readonly PaidArrivalApproval[],
 ): readonly PaidArrivalApproval[] {
@@ -50,7 +59,12 @@ export function usablePaidArrivals(
       if (other === one) return true;
       const ids = new Set([one.campaignId, one.adsetId, ...one.adIds]);
       if ([other.campaignId, other.adsetId, ...other.adIds].some((id) => ids.has(id))) return false;
-      return other.country !== one.country || other.ends <= one.starts || one.ends <= other.starts;
+      return (
+        other.country !== one.country ||
+        segmentOf(other) !== segmentOf(one) ||
+        other.ends <= one.starts ||
+        one.ends <= other.starts
+      );
     }),
   );
 }
@@ -58,9 +72,11 @@ export function usablePaidArrivals(
 export function paidArrivalFor(
   approvals: readonly PaidArrivalApproval[],
   locale: string,
+  segment: string = "scuba",
 ): readonly PaidArrivalApproval[] {
   return usablePaidArrivals(approvals).filter(
-    (approval) => PAID_ARRIVAL_MARKETS[approval.country].locale === locale,
+    (approval) =>
+      PAID_ARRIVAL_MARKETS[approval.country].locale === locale && segmentOf(approval) === segment,
   );
 }
 
@@ -73,7 +89,7 @@ export function paidArrivalArm(
   visit: PaidArrivalVisit,
 ): { arm: "A" | "B"; approval: PaidArrivalApproval } | null {
   for (const approval of usablePaidArrivals(approvals)) {
-    const arm = paidInsheetArm(approval, context, visit);
+    const arm = paidInsheetArm(approval, context, visit, segmentOf(approval));
     if (arm) return { arm: approval.allocation === "all" ? "B" : arm, approval };
   }
   return null;
@@ -88,7 +104,7 @@ export function paidArrivalArm(
 export function paidArrivalBootstrap(approvals: readonly PaidArrivalApproval[]): string {
   const list = usablePaidArrivals(approvals).map((approval) => ({
     c: approval.country,
-    p: PAID_ARRIVAL_MARKETS[approval.country].pathname,
+    p: paidArrivalPath(approval),
     k: approval.campaignId,
     s: approval.adsetId,
     a: approval.adIds,

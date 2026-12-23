@@ -1,4 +1,8 @@
-import type { PaidArrivalApproval, PaidArrivalLocale } from "../../lib/segments/paidArrival";
+import type {
+  PaidArrivalApproval,
+  PaidArrivalLocale,
+  PaidArrivalSegment,
+} from "../../lib/segments/paidArrival";
 
 // Statements already on the site only: product type (housing + app), watch sold
 // separately, free launch alert, email confirmation. No price, depth, feature,
@@ -11,7 +15,7 @@ type Copy = {
   photoAlt: string;
 };
 
-export const PAID_ARRIVAL_COPY: Record<PaidArrivalLocale, Copy> = {
+const SCUBA: Record<PaidArrivalLocale, Copy> = {
   ko: {
     title: {
       question: "매일 쓰는 워치,\n다음 다이빙에도.",
@@ -35,5 +39,20 @@ export const PAID_ARRIVAL_COPY: Record<PaidArrivalLocale, Copy> = {
     },
     note: "免費，無須付款。驗證電子郵件後寄送上線通知。",
     photoAlt: "水下戴在手腕上的 WatchDive",
+  },
+};
+
+// The freediving page differs only in the activity named.
+const freediving = (copy: Copy, from: string, to: string): Copy => ({
+  ...copy,
+  title: { question: copy.title.question, product: copy.title.product.replace(from, to) },
+  line: { question: copy.line.question.replace(from, to), product: copy.line.product },
+});
+
+export const PAID_ARRIVAL_COPY: Record<PaidArrivalLocale, Record<PaidArrivalSegment, Copy>> = {
+  ko: { scuba: SCUBA.ko, freediving: freediving(SCUBA.ko, "스쿠버다이빙", "프리다이빙") },
+  "zh-TW": {
+    scuba: SCUBA["zh-TW"],
+    freediving: freediving(SCUBA["zh-TW"], "水肺潛水", "自由潛水"),
   },
 };

@@ -12,6 +12,7 @@ import {
   paidArrivalArm,
   paidArrivalBootstrap,
   paidArrivalFor,
+  paidArrivalPath,
   usablePaidArrivals,
   type PaidArrivalApproval,
 } from "../src/lib/segments/paidArrival.ts";
@@ -47,7 +48,7 @@ const session = (first: string, approval = tw, locale = "zh-TW") =>
     sessionId: `${first}0000000-0000-4000-8000-000000000001`,
     assignedAt: START + 1000,
     qa: false,
-    entrySegment: "scuba",
+    entrySegment: approval.segment ?? "scuba",
     layoutRevision: "segments-v1",
     locale,
     device: "phone",
@@ -61,7 +62,7 @@ const search = (a: PaidArrivalApproval, ad = a.adIds[0]) =>
   `?utm_source=ig&utm_medium=paid&utm_campaign=${a.campaignId}&utm_term=${a.adsetId}&utm_content=${ad}&fbclid=x`;
 const visit = (a = tw) => ({
   now: START + 2000,
-  pathname: a.country === "TW" ? "/zh-tw/scuba" : "/ko/scuba",
+  pathname: paidArrivalPath(a),
   search: search(a),
   hash: "",
   country: a.country,
@@ -102,6 +103,29 @@ test("anything short of the full approval keeps the current page", () => {
   none({}, { ...session("1"), qa: true });
   none({}, { ...session("1"), device: "desktop" });
   assert.equal(paidArrivalArm([tw], undefined, visit()), null);
+});
+
+test("a freediving approval works on the freediving page only", () => {
+  const free: PaidArrivalApproval = { ...tw, segment: "freediving", allocation: "all" };
+  assert.equal(paidArrivalPath(free), "/zh-tw/freediving");
+  assert.equal(paidArrivalArm([free], session("2", free), visit(free))?.arm, "B");
+  // The scuba page, or a session that entered on scuba, keeps the current page.
+  assert.equal(paidArrivalArm([free], session("2", free), visit(tw)), null);
+  assert.equal(paidArrivalArm([free], session("2", tw), visit(free)), null);
+  assert.equal(paidArrivalArm([tw], session("1", free), visit(free)), null);
+  assert.deepEqual(paidArrivalFor([free], "zh-TW"), []);
+  assert.deepEqual(paidArrivalFor([free], "zh-TW", "freediving"), [free]);
+  assert.deepEqual(paidArrivalFor([tw], "zh-TW", "freediving"), []);
+  assert.deepEqual(usablePaidArrivals([{ ...tw, segment: "pool" as never }]), []);
+  // A different page of the same market may run at the same time; the same page may not.
+  const ids = { campaignId: "900000000000000021", adsetId: "900000000000000022" };
+  const freeOwn = { ...free, ...ids, adIds: ["900000000000000023"] };
+  assert.deepEqual(usablePaidArrivals([tw, freeOwn]), [tw, freeOwn]);
+  assert.deepEqual(usablePaidArrivals([free, freeOwn]), []);
+  const origin = "https://watchdive.diveroid.com";
+  const on = { cookie: "wd_geo=TW" };
+  assert.equal(boot([free], { href: `${origin}/zh-tw/freediving${search(free)}`, ...on }), "on");
+  assert.equal(boot([free], { href: `${origin}/zh-tw/scuba${search(free)}`, ...on }), null);
 });
 
 test("refuses malformed, duplicated or overlapping approvals", () => {
@@ -205,10 +229,14 @@ test("copy stays within what the site already states", () => {
     /\$|₩|원\b|할인|사은품|증정|특가|최저|수심|방수|인증 ?완료|보장|다이브 ?컴퓨터|Ultra|折|優惠|贈|最實惠|深度|認證|保證|潛水電腦|\d+ ?m\b/,
   );
   for (const locale of ["ko", "zh-TW"] as const)
-    for (const opening of ["question", "product"] as const) {
-      assert.equal(PAID_ARRIVAL_COPY[locale].title[opening].split("\n").length, 2);
-      assert.ok(PAID_ARRIVAL_COPY[locale].line[opening].length <= 60);
-    }
+    for (const segment of ["scuba", "freediving"] as const)
+      for (const opening of ["question", "product"] as const) {
+        assert.equal(PAID_ARRIVAL_COPY[locale][segment].title[opening].split("\n").length, 2);
+        assert.ok(PAID_ARRIVAL_COPY[locale][segment].line[opening].length <= 60);
+      }
+  assert.match(PAID_ARRIVAL_COPY["zh-TW"].freediving.title.product, /自由潛水/);
+  assert.doesNotMatch(JSON.stringify(PAID_ARRIVAL_COPY.ko.freediving), /스쿠버/);
+  assert.doesNotMatch(JSON.stringify(PAID_ARRIVAL_COPY["zh-TW"].freediving), /水肺/);
 });
 
 test("the first screen adds no consent box and hides nothing but the current hero", () => {

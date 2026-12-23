@@ -75,6 +75,7 @@ export function paidInsheetArm(
     measurement: boolean;
     mobile: boolean;
   },
+  segment: "scuba" | "freediving" = "scuba",
 ): "A" | "B" | null {
   if (!approval || !paidInsheetApprovalUsable(approval)) return null;
   const market = MARKETS[approval.country];
@@ -84,12 +85,12 @@ export function paidInsheetArm(
     context.qa ||
     context.locale !== market.locale ||
     context.device !== "phone" ||
-    context.entrySegment !== "scuba" ||
+    context.entrySegment !== segment ||
     context.layoutRevision !== "segments-v1" ||
     !visit.measurement ||
     !visit.mobile ||
     visit.country !== approval.country ||
-    visit.pathname !== market.pathname ||
+    visit.pathname !== market.pathname.replace(/scuba$/, segment) ||
     visit.hash ||
     visit.now < approval.starts ||
     visit.now >= approval.ends ||
