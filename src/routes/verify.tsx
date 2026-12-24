@@ -36,6 +36,7 @@ import {
   trackMetaPhoneLead,
 } from "@/lib/metaPixel";
 import type { BrowserLead } from "@/lib/verification/contracts";
+import { krAdConsentReceipt } from "@/lib/krAdConsentCopy";
 import { verificationTokenFromFragment } from "@/lib/verification/tokenShape";
 import { EN_FROZEN_LANDING_MESSAGES } from "@/lib/i18n/frozen-landing-en";
 import { homePath, privacyPath, referralPath, termsPath } from "@/lib/i18n/locale";
@@ -125,6 +126,8 @@ export function VerifyPage() {
   const [refCode, setRefCode] = useState("");
   const [freshConfirmationAt, setFreshConfirmationAt] = useState(0);
   const [buddyToken, setBuddyToken] = useState("");
+  // Day of the Korean advertising consent; set only when the server confirms one.
+  const [adConsentOn, setAdConsentOn] = useState<string>();
   const [phoneAdded, setPhoneAdded] = useState(false);
   // Built from the origin actually serving this page, so no external URL is
   // written into a route that must not reference one.
@@ -251,6 +254,7 @@ export function VerifyPage() {
         setFreshConfirmationAt(result.status === "verified" && !refused ? Date.now() : 0);
         setBuddyToken(result.statusToken ?? "");
         setRefCode(result.refCode ?? "");
+        setAdConsentOn(result.adConsentOn);
         setPhoneAdded(result.phoneAdded === true);
         setState("verified");
         if (result.completionHandle && !refused && measurementPermitted()) {
@@ -392,6 +396,11 @@ export function VerifyPage() {
           <Card>
             <h1 className="text-heading">{copy.verifiedTitle}</h1>
             <p className="mt-3 text-body leading-relaxed text-white/75">{copy.verifiedBody}</p>
+            {adConsentOn && (
+              <p data-wd-ad-receipt="" className="mt-3 break-keep text-sm leading-relaxed text-white/75">
+                {krAdConsentReceipt(adConsentOn)}
+              </p>
+            )}
 
             {/* Promotions come before the optional phone.
                 The confirm action and conversion calls above stay in place.

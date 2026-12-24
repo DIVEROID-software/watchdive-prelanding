@@ -65,6 +65,8 @@ import {
   type MeasurementChoiceDetail,
 } from "@/components/measurement-ask";
 import { rememberSignupHandle } from "@/lib/signupHandles";
+import { honeypotValue } from "@/lib/honeypotField";
+import { KrAdConsent, NO_KR_AD_CONSENT, readKrAdConsent } from "@/components/kr-ad-consent";
 import { getPressRef } from "@/lib/pressRef";
 import { withdrawEverySignup } from "@/lib/signupHandleWithdrawal";
 import { initGoogleTag } from "@/lib/googleTag";
@@ -1018,6 +1020,10 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
   const [phoneRetry, setPhoneRetry] = useState(false);
   const [hp, setHp] = useState(""); // honeypot — real users never fill this
   const [loading, setLoading] = useState(false);
+  // Optional, Korean form only. Kept here so a resend and "Wrong address?"
+  // still carry what was ticked.
+  const [adConsent, setAdConsent] = useState(NO_KR_AD_CONSENT);
+  const asksAdConsent = locale === "ko";
   // A link ref (?ref / wd_ref) wins over a typed code. Hidden until that read,
   // so the disclosure never flashes for someone who already has a link.
   const programOn = useReferralProgramEnabled();
@@ -1102,6 +1108,8 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
     if (typedEmail) setEmail(typedEmail);
     const typedPhone = form.querySelector<HTMLInputElement>('input[type="tel"]')?.value ?? "";
     if (typedPhone) setPhone(typedPhone);
+    const ticked = readKrAdConsent(form);
+    if (ticked.receive) setAdConsent(ticked);
     setReady(true);
     if (form.hasAttribute("data-wd-queued")) {
       form.removeAttribute("data-wd-queued");
@@ -1265,7 +1273,9 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
   // `submitEventId` is passed only by the first submit, never by a resend: the
   // server mirrors the browser's optimisation event under that id, and one
   // person asking for their mail again is not a second application.
-  const submit = async (submitEventId?: string) => {
+  // `honeypot` likewise: a resend is a person pressing a button, so it goes out
+  // clean and is the way through for someone the hidden field caught.
+  const submit = async (submitEventId?: string, honeypot = "") => {
     let responded = false;
     try {
       const res = await joinWaitlist({
@@ -1285,8 +1295,13 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           attribution: getAttribution(),
           // Opaque press link reference; kept on the row, reported only once the signup completes.
           pressRef: getPressRef(),
-          honeypot: hp,
+          honeypot,
           measurementConsent: measurementPermitted(),
+          // Sent only as a yes to both. An empty box is not a refusal: `false`
+          // would also stop the launch notice this signup asks for.
+          ...(asksAdConsent && adConsent.receive && adConsent.privacy
+            ? { emailMarketingConsent: true }
+            : {}),
           googleClientId: googleClientId(),
           experiment: popupMeasurement
             ? withPopupAcquisition(getConversionExperiment())
@@ -1486,6 +1501,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           // A typo is otherwise unrecoverable without a page reload.
           setPending(null);
           setHandle("");
+          setHp("");
           setPhoneAdded(false);
           setPhoneStatus(null);
           setPhoneRetry(false);
@@ -1513,6 +1529,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           toast.error(phoneOptInCopy[locale].invalid);
           return;
         }
+        const trapped = honeypotValue(e.currentTarget, hp);
         closeExperimentEnrollmentOnSubmit();
         if (popupMeasurement) markPopupMilestone("submitAttempted");
         else if (recordFunnel) markConversionMilestone("submitAttempted", id);
@@ -1522,7 +1539,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           // signed from now on: the browser that opens the confirmation link
           // must not be able to widen it.
           const submitEventId = newMetaEventId();
-          const res = await submit(submitEventId);
+          const res = await submit(submitEventId, trapped);
           setShareNote(
             res && "shareCodeNote" in res && res.shareCodeNote === "ignored"
               ? referralCopy(locale).shareCode.signupUnknown
@@ -1530,7 +1547,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           );
           setAskMeasurement(
             res.status === "pending" &&
-              !hp.trim() &&
+              !trapped &&
               (measurementAskEligible() || withdrawalNeedsRetry()),
           );
           if (res.status !== "pending") return;
@@ -1543,7 +1560,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           // the verification poll sends one generate_lead and one sign_up.
           // /verify does not send sign_up. The durable Meta Lead stays
           // server-only. Clarity keeps its historical sign_up name.
-          if (res.status === "pending" && !hp.trim() && measurementPermitted()) {
+          if (res.status === "pending" && !trapped && measurementPermitted()) {
             trackGoogleSubmit(submitEventId, id);
             trackClarity("sign_up", id);
           }
@@ -1644,6 +1661,9 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
             </>
           )}
         </button>
+        {asksAdConsent && (
+          <KrAdConsent idPrefix={inputId} value={adConsent} onChange={setAdConsent} disabled={loading} />
+        )}
       </div>
       {presentation?.afterSubmit}
 

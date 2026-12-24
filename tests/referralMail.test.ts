@@ -146,6 +146,8 @@ function confirmable(env: Record<string, string>, signupLocale?: Locale, email =
     false,
     TEST_SECRET,
     signupLocale,
+    // A Korean reader gets the guide only with the advertising consent.
+    signupLocale === "ko" ? true : undefined,
   );
   return {
     mailer,

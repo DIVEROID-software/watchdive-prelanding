@@ -109,9 +109,12 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   const mails = SUPPORTED_LOCALES.flatMap((l) =>
     WAVES.map((w) => maskTime(renderLaunchMail(mailInput(l, w)), l)),
   );
+  // 2026-12-24: the Korean privacy sections 3 and 4 and terms section 3 describe
+  // the separate advertising consent, and both Korean effective dates move to
+  // that day. Every other string is unchanged.
   assert.equal(
     sha256(FROZEN_LANDING_MESSAGES),
-    "a772cab784df256c4398ad30fdca0b914a335bcbcad7d9f23958bd56cca4425b",
+    "4ea6f70f13147dceed361fc11add53844558e0a9bfe411867b5fa8889c5a4638",
   );
   assert.equal(
     sha256(conversionCopy),

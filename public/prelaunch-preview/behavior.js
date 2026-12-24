@@ -243,6 +243,9 @@
             return;
           }
           showStatus(anchor, data.message || ui().verified);
+          // Submitting again is this page's resend: it goes out clean.
+          var trap = anchor.querySelector("[data-wd-hp]");
+          if (trap) trap.value = "";
           if (data.status === "pending" && data.handle) watchConfirmation(data.handle, anchor);
           return;
         }
@@ -262,7 +265,19 @@
 
   function honeypotValue(form) {
     var field = form.querySelector("[data-wd-hp]");
-    return field ? field.value : "";
+    // A field the browser's own autofill completed counts as empty. Same rule
+    // as src/lib/honeypotField.ts, which this standalone script cannot import.
+    return field && !browserAutofilled(field) ? field.value : "";
+  }
+
+  function browserAutofilled(field) {
+    return [":autofill", ":-webkit-autofill"].some(function (selector) {
+      try {
+        return field.matches(selector);
+      } catch {
+        return false;
+      }
+    });
   }
 
   function ensureHoneypot(form) {
@@ -273,6 +288,9 @@
     input.tabIndex = -1;
     input.autocomplete = "off";
     input.setAttribute("aria-hidden", "true");
+    ["data-1p-ignore", "data-lpignore", "data-bwignore"].forEach(function (name) {
+      input.setAttribute(name, "true");
+    });
     input.style.cssText = "position:absolute;left:-9999px;top:-9999px;height:0;width:0;opacity:0";
     form.appendChild(input);
   }

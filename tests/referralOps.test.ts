@@ -315,7 +315,8 @@ const LEAD = "11111111-1111-4111-8111-111111111111";
 function arow(over: Partial<AnnounceRow> = {}): AnnounceRow {
   return {
     pageId: "p1", leadId: LEAD, email: "diver@example.com", status: "verified", emailVerified: true,
-    suspect: false, duplicate: false, verifiedAt: "2026-10-20T00:00:00Z", refCode: "abcd1234", signupLocale: "ko", ...over,
+    suspect: false, duplicate: false, verifiedAt: "2026-10-20T00:00:00Z", refCode: "abcd1234", signupLocale: "ko",
+    emailMarketingConsent: "WD-EMAIL-MARKETING-CONSENT-V1:granted", ...over,
   };
 }
 

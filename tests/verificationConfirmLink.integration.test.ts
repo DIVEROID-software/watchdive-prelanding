@@ -109,7 +109,7 @@ test("fresh links for the paid and historical markets confirm in the mailed loca
     mailer = new FakeMailer();
     dispatched = [];
     nextLeadId = leadIdFactory();
-    await requestVerificationService(submit({ locale }), deps());
+    await requestVerificationService(submit({ locale, ...(locale === "ko" ? { emailMarketingConsent: true } : {}) }), deps());
     const sent = mailer.sent[0];
     const url = new URL(sent && mailer.lastUrl ? mailer.lastUrl : "https://invalid.example/");
     assert.equal(url.search, "", locale);
@@ -127,7 +127,7 @@ test("fresh links for the paid and historical markets confirm in the mailed loca
 });
 
 test("the token locale wins over a different stored signup locale", async () => {
-  await requestVerificationService(submit({ locale: "ja" }), deps());
+  await requestVerificationService(submit({ locale: "ja", emailMarketingConsent: true }), deps());
   const row = await store.findByEmail(CANONICAL, EMAIL);
   assert.ok(row);
   const token = createVerificationToken(
@@ -136,6 +136,7 @@ test("the token locale wins over a different stored signup locale", async () => 
     false,
     TEST_SECRET,
     "ko",
+    true,
   );
   const confirmed = await confirmVerificationService(token, deps());
   assert.equal(confirmed.status, "verified");
@@ -200,10 +201,10 @@ test("a bad signature and a shapeless fragment do not read the CRM", async () =>
 });
 
 test("a reissued attempt invalidates the previous link and the new link verifies once", async () => {
-  await requestVerificationService(submit({ locale: "ko" }), deps());
+  await requestVerificationService(submit({ locale: "ko", emailMarketingConsent: true }), deps());
   const first = mailer.sent[0]?.token ?? "";
   clock = new Date(clock.getTime() + VERIFICATION_RESEND_COOLDOWN_MS + 1_000);
-  await requestVerificationService(submit({ locale: "ko" }), deps());
+  await requestVerificationService(submit({ locale: "ko", emailMarketingConsent: true }), deps());
   assert.equal(mailer.sent.length, 2);
   assert.notEqual(mailer.sent[1]?.leadId, mailer.sent[0]?.leadId);
   assert.equal((await confirmVerificationService(first, deps())).status, "invalid");
@@ -279,7 +280,7 @@ test("a verify write that lands and then times out is not written again", async 
 });
 
 test("two overlapping confirms share one Meta event id and one welcome lead id", async () => {
-  await requestVerificationService(submit({ locale: "ko" }), deps());
+  await requestVerificationService(submit({ locale: "ko", emailMarketingConsent: true }), deps());
   const token = mailer.sent[0]?.token ?? "";
   const leadId = mailer.sent[0]?.leadId ?? "";
   const [first, second] = await Promise.all([

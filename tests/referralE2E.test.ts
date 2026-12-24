@@ -223,6 +223,8 @@ function createScenario(on: boolean) {
         suspect: flags.length > 0,
         measurementConsent: false,
         locale: options.locale ?? "en",
+        // The Korean form offers the advertising consent; these readers tick it.
+        ...(options.locale === "ko" ? { emailMarketingConsent: true } : {}),
         networkSendBlocked: false,
       },
       verificationDeps(options.at, {

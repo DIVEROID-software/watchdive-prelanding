@@ -134,6 +134,17 @@ test("compatibility resend needs matching live credential, preserves cooldown an
   assert.equal(f.mailer.sent[1].locale, "ja");
   assert.equal(f.mailer.sent[1].compatibility?.requestLocale, "ko");
 });
+test("a compatibility request caught by the honeypot is mailed when the same browser asks again", async () => {
+  const f = fixture();
+  let clock = new Date("2026-12-23T00:00:00.000Z");
+  const deps = { ...f.deps, now: () => clock };
+  const first = await requestVerificationService(
+    { ...f.input, flags: ["honeypot"], suspect: true }, deps);
+  assert.equal(f.mailer.sent.length, 0);
+  clock = new Date(clock.getTime() + 60_000);
+  await requestVerificationService({ ...f.input, compatibilityCredential: first.handle }, deps);
+  assert.equal(f.mailer.sent.length, 1);
+});
 test("existing verified, legacy, unsubscribed and abusive requests produce no compatibility mail or profile mutation", async () => {
   for (const status of ["verified", "legacy", "unsubscribed", "abusive"] as const) {
     const f = fixture();

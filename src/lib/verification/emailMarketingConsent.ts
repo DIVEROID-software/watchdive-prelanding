@@ -6,7 +6,19 @@
 // backfills those rows.
 //
 // Preview signup always states a choice. Omission there is a refusal.
-// Other signup routes omit the field and do not write this cell.
+// The Korean signup form sends `true` only when both optional consent boxes
+// are ticked, and otherwise omits the field: an unticked box is not a refusal,
+// so the person stays on the launch notice list. Other signup routes omit the
+// field and do not write this cell.
+//
+// Mail under the Korean advertising rules (`koreanAdConsentRequired` in
+// resend.ts) needs a committed grant for the welcome and the referral
+// announcement: there an empty cell does not authorize the send. Everywhere
+// else an empty cell keeps its historic meaning. `adSendAllowed` is that rule.
+//
+// On a Korean attempt a grant belongs to the submit that carried it. A later
+// Korean submit without the boxes, or a confirmation that does not carry the
+// grant (a social signup), clears a pending grant instead of keeping it.
 //
 // A refusal is stored as a pending value on the unverified attempt, then
 // promoted to a durable value only when that attempt is confirmed. An
@@ -77,6 +89,19 @@ export function explicitMarketingRefusal(cell: string | undefined | null): boole
 export function marketingSendAllowed(cell: string | undefined | null): boolean {
   const kind = parseEmailMarketingConsent(cell);
   return kind === "absent" || kind === "granted";
+}
+
+/**
+ * Whether one advertising mail may go to this row. `consentRequired` is the
+ * Korean rule: only a committed grant counts. Otherwise `marketingSendAllowed`.
+ */
+export function adSendAllowed(
+  cell: string | undefined | null,
+  consentRequired: boolean,
+): boolean {
+  return consentRequired
+    ? parseEmailMarketingConsent(cell) === "granted"
+    : marketingSendAllowed(cell);
 }
 
 /** True when the row has asked for marketing and the owner has not confirmed it. */

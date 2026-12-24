@@ -334,7 +334,7 @@ test("sent marker is written only after an accepted send and the response and lo
     const parsed = init?.body ? JSON.parse(String(init.body)) as { properties?: { "Referral announce"?: { rich_text?: { text?: { content?: string } }[] } } } : undefined;
     if (url.endsWith("/query")) {
       assert.deepEqual(parsed, { page_size: 100, sorts: CREATED_SORT });
-      return jsonResponse({ results: [notionPage("p1", "one@example.com", LEAD_A, { "Signup locale": { rich_text: [{ plain_text: "ko" }] } })], has_more: false, request_status: { type: "complete" } });
+      return jsonResponse({ results: [notionPage("p1", "one@example.com", LEAD_A, { "Signup locale": { rich_text: [{ plain_text: "ko" }] }, "Email marketing consent": { rich_text: [{ plain_text: "WD-EMAIL-MARKETING-CONSENT-V1:granted" }] } })], has_more: false, request_status: { type: "complete" } });
     }
     if (url.includes("api.resend.com")) {
       const key = new Headers(init?.headers).get("Idempotency-Key");

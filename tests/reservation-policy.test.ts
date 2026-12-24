@@ -22,7 +22,7 @@ const MONEY = ["USD $3", "USD $149", "USD $152", "Stripe hosted Checkout"] as co
 
 const EFFECTIVE: Record<FrozenLandingLocale, string> = {
   en: "October 18, 2026",
-  ko: "2026년 10월 18일",
+  ko: "2026년 12월 24일",
   "zh-CN": "2026 年 10 月 18 日",
   "zh-TW": "2026 年 10 月 18 日",
   ja: "2026 年 10 月 18 日",
@@ -405,7 +405,9 @@ test("invented exclusions, blanket payment denials, and waivers are absent", () 
       assert.doesNotMatch(text, waiver, `${locale} ${waiver}`);
     }
     assert.doesNotMatch(text, /while supplies last|재고가 있는 한|售完为止|售完為止/);
-    assert.doesNotMatch(text, /December\s+\d|12월\s*\d{1,2}일|12 月 \d{1,2} 日/);
+    // The effective date itself may fall in December; no other date may.
+    const undated = text.split(EFFECTIVE[locale]).join("");
+    assert.doesNotMatch(undated, /December\s+\d|12월\s*\d{1,2}일|12 月 \d{1,2} 日/);
     assert.doesNotMatch(text, /\b7 years\b|seven years|7년|七年|7 Jahre|7 ans|7 años|7 anos/);
     assert.equal(text.includes("all-in"), false, locale);
   }
