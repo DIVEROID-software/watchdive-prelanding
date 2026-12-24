@@ -783,6 +783,7 @@ function readSocialIdentity(
   | "authVerificationProvenance"
   | "signupLocale"
   | "signedUpAt"
+  | "experimentCell"
   | "duplicate"
 > {
   const methodName = (properties[FIELD_SIGNUP_METHOD] as { select?: { name?: string } } | undefined)?.select
@@ -794,6 +795,7 @@ function readSocialIdentity(
   const provenance = readText(properties[FIELD_AUTH_VERIFICATION_PROVENANCE]);
   const signupLocale = readText(properties[FIELD_SIGNUP_LOCALE]);
   const signedUpAt = readDate(properties[FIELD_SIGNED_UP]);
+  const experimentCell = readText(properties[FIELD_CONVERSION_EXPERIMENT]);
   const duplicate = Boolean(
     (properties[FIELD_DUPLICATE] as { checkbox?: boolean } | undefined)?.checkbox,
   );
@@ -804,6 +806,7 @@ function readSocialIdentity(
     ...(provenance ? { authVerificationProvenance: provenance } : {}),
     ...(signupLocale ? { signupLocale } : {}),
     ...(signedUpAt ? { signedUpAt } : {}),
+    ...(experimentCell ? { experimentCell } : {}),
     ...(duplicate ? { duplicate: true } : {}),
   };
 }

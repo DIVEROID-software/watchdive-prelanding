@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef } from "react";
 import type { Locale } from "../../lib/i18n/locale";
+import { VERIFIED_OFFER_COPY } from "../segments/paid-arrival-copy";
 import { ONSITE_OFFER_COPY } from "./onsite-copy";
 import "./onsite-offer.css";
 
 /** Shared by the real signup flow and the network-free local preview. */
-export function ReservationOfferView({ locale, verified = false, busy = false, error = "", autoFocus = false, onContinue }: {
+export function ReservationOfferView({ locale, verified = false, busy = false, error = "", autoFocus = false, shown179 = false, onContinue }: {
+  shown179?: boolean;
   locale: Locale; verified?: boolean; busy?: boolean; error?: string; autoFocus?: boolean; onContinue: () => void;
 }) {
   const copy = ONSITE_OFFER_COPY[locale];
@@ -21,7 +23,7 @@ export function ReservationOfferView({ locale, verified = false, busy = false, e
       <p className="wd-onsite-eyebrow">{copy.eyebrow}</p>
       <h2 id={titleId}>{copy.title}</h2>
       <p className="wd-onsite-body">{copy.body}</p>
-      <p className="wd-onsite-next">{copy.nextPrice}</p>
+      <p className="wd-onsite-next">{shown179 && locale === "ko" ? VERIFIED_OFFER_COPY.nextPrice : copy.nextPrice}</p>
       <div className="wd-onsite-price">
         <div><span>{copy.feeLabel}</span><strong>$3</strong></div>
         <p><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z" stroke="currentColor" strokeWidth="1.5"/><path d="m8 12 3 3 5-6" stroke="currentColor" strokeWidth="1.5"/></svg>{copy.guarantee}</p>

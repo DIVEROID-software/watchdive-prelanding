@@ -1020,6 +1020,8 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
   const [phoneRetry, setPhoneRetry] = useState(false);
   const [hp, setHp] = useState(""); // honeypot — real users never fill this
   const [loading, setLoading] = useState(false);
+  // Set by the server when this signup was shown the USD 179 line.
+  const [shown179, setShown179] = useState(false);
   // Optional, Korean form only. Kept here so a resend and "Wrong address?"
   // still carry what was ticked.
   const [adConsent, setAdConsent] = useState(NO_KR_AD_CONSENT);
@@ -1166,6 +1168,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
         if (!alive) return;
         if (res.status === "verified") {
           setRefCode(res.refCode ?? "");
+          setShown179(res.earlyBirdVerified === true);
           setVerified(true);
           markDeviceSignupStatus("verified");
           track("waitlist_verified", { source: id });
@@ -1263,8 +1266,8 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
 
   if (verified) {
     if (compact) return <div role="status" aria-live="polite"><strong>{socialAuthResultCopy(locale).confirmed}</strong><p>{m.referral.successBody}</p></div>;
-    if (presentation) return <><ReferralSuccess refCode={refCode} /><SignupReservationOffer locale={locale} verified credential={{ kind: "attempt", value: handle }} />{phoneCard("verified")}</>;
-    return <><SignupReservationOffer locale={locale} verified credential={{ kind: "attempt", value: handle }} /><ReferralSuccess refCode={refCode} />{phoneCard("verified")}</>;
+    if (presentation) return <><ReferralSuccess refCode={refCode} /><SignupReservationOffer locale={locale} verified shown179={shown179} credential={{ kind: "attempt", value: handle }} />{phoneCard("verified")}</>;
+    return <><SignupReservationOffer locale={locale} verified shown179={shown179} credential={{ kind: "attempt", value: handle }} /><ReferralSuccess refCode={refCode} />{phoneCard("verified")}</>;
   }
 
   // The server treats a repeat submit of the same address as a resend, under
@@ -1441,7 +1444,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
       />
     ) : null;
     const offer = credential ? (
-      <SignupReservationOffer locale={locale} verified credential={credential} />
+      <SignupReservationOffer locale={locale} verified shown179={socialContinuation.shown179} credential={credential} />
     ) : null;
     const message = (
       <div role="status" aria-live="polite" className="rounded-2xl bg-white/10 p-5 text-white">

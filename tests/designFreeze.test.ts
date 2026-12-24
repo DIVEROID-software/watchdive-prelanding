@@ -204,7 +204,10 @@ test("production landing DOM and Tailwind skeleton remain frozen", () => {
     // 2026-12-24: the Korean form offers an optional advertising consent under
     // the button. Other locales render nothing there; normalize it away.
     .replace(/\{asksAdConsent && \(\s*<KrAdConsent [^\n]+\/>\s*\)\}/, "");
-  const digest = sha256(jsxStructure(legacySource));
+  // 2026-12-24: the reservation panel takes one server flag that swaps a
+  // Korean price sentence; no element changes.
+  const pinned = legacySource.replace(/ shown179=\{[\w.]+\}/g, "");
+  const digest = sha256(jsxStructure(pinned));
   assert.equal(digest, "1125bb20c2340246c2c0dd54e1709abbd5cc1947e7e1692757f39ebe01370dc1");
 
   const expectedOrder = [

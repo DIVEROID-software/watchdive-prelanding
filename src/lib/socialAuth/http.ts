@@ -391,7 +391,7 @@ export async function handleSocialContinuation(
     now,
     store: service.store,
   });
-  if (result.status === "ready") return json({ status: "ready", credential: result.credential }, 200);
+  if (result.status === "ready") return json(result, 200);
   dependencies.log?.(`social_continuation_${result.reason}`);
   return json({ status: "unavailable", reason: result.reason }, 200);
 }

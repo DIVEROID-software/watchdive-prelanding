@@ -162,12 +162,14 @@ test("a consent cell that was never collected is not a refusal", () => {
   assert.equal(parseEmailMarketingConsent("WD-EMAIL-MARKETING-CONSENT-V1:declined"), "declined");
 });
 
-test("the general signup form sends no marketing consent and adds no checkbox", async () => {
+test("the general signup form sends marketing consent only as the Korean yes to both boxes", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
   const page = await source("src/routes/index.tsx");
   const call = page.slice(page.indexOf("const res = await joinWaitlist("));
-  assert.doesNotMatch(call.slice(0, call.indexOf("responded = true")), /emailMarketingConsent/);
+  const body = call.slice(0, call.indexOf("responded = true"));
+  assert.match(body, /asksAdConsent && adConsent\.receive && adConsent\.privacy\s*\? \{ emailMarketingConsent: true \}/);
+  assert.equal(body.match(/emailMarketingConsent/g)?.length, 1);
   assert.doesNotMatch(
     await source("src/components/retargeting/InsheetFitPrompt.tsx"),
     /checkbox|defaultChecked|emailMarketingConsent|joinWaitlist/,

@@ -46,7 +46,7 @@ export type PaidArrivalLocale =
 
 export const PAID_ARRIVAL_ATTRIBUTE = "data-wd-paid-arrival";
 
-function wellFormed(approval: PaidArrivalApproval): boolean {
+export function paidArrivalWellFormed(approval: PaidArrivalApproval): boolean {
   return (
     paidInsheetApprovalUsable(approval) &&
     [undefined, "scuba", "freediving"].includes(approval.segment) &&
@@ -62,7 +62,7 @@ function wellFormed(approval: PaidArrivalApproval): boolean {
 export function usablePaidArrivals(
   approvals: readonly PaidArrivalApproval[],
 ): readonly PaidArrivalApproval[] {
-  const good = approvals.filter(wellFormed);
+  const good = approvals.filter(paidArrivalWellFormed);
   return good.filter((one) =>
     good.every((other) => {
       if (other === one) return true;

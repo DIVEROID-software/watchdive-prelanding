@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import type { PaidArrivalApproval } from "../segments/paidArrival.ts";
+import { shownVerifiedOffer } from "../segments/paidArrivalPromise.ts";
 import {
   prepareCompatibilityRequest,
   type CompatibilityRequest,
@@ -227,6 +229,8 @@ export type RequestVerificationInput = {
 export type ServiceDependencies = {
   /** Server schema/readiness gate; false by default. */
   compatibilityEnabled?: boolean;
+  /** Tests only. Left out, the shipped PAID_ARRIVAL list is used. */
+  paidApprovals?: readonly PaidArrivalApproval[];
   store: LeadStore;
   mailer: VerificationMailer;
   env?: TokenEnvironment;
@@ -1491,6 +1495,9 @@ export async function confirmVerificationService(
     status: alreadyVerified ? "already_verified" : "verified",
     refCode: record.refCode,
     ...adConsentReceipt(confirmed, parsed),
+    ...(shownVerifiedOffer(record, dependencies.paidApprovals)
+      ? { earlyBirdVerified: true as const }
+      : {}),
     ...(referralProgramEnabled(env as Record<string, string | undefined>) && record.refCode
       ? { statusToken: signStatusToken(record.refCode, referralSecret(env)) }
       : {}),
@@ -1542,6 +1549,9 @@ export async function pollVerificationService(
       ok: true,
       status: "verified",
       refCode: record.refCode,
+      ...(shownVerifiedOffer(record, dependencies.paidApprovals)
+        ? { earlyBirdVerified: true as const }
+        : {}),
       ...(!dependencies.gpc &&
       record.metaEventId &&
       measurementAllows(record, parsed.measurementConsent)

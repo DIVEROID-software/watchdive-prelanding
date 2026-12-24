@@ -239,7 +239,7 @@ test("the inline share uses the canonical /r path and the verify phone card stay
   const verifiedReturn = index.slice(index.indexOf("if (verified)"));
   assert.match(
     verifiedReturn,
-    /if \(presentation\) return <><ReferralSuccess refCode=\{refCode\} \/><SignupReservationOffer locale=\{locale\} verified credential=\{\{ kind: "attempt", value: handle \}\} \/>\{phoneCard\("verified"\)\}<\/>;/,
+    /if \(presentation\) return <><ReferralSuccess refCode=\{refCode\} \/><SignupReservationOffer locale=\{locale\} verified shown179=\{shown179\} credential=\{\{ kind: "attempt", value: handle \}\} \/>\{phoneCard\("verified"\)\}<\/>;/,
   );
   assert.match(index, /if \(presentation\) return <>\{message\}\{offer\}\{phone\}<\/>;/);
   assert.match(index, /phoneOptIn=\{compact \|\| presentation \? undefined : phoneCard\("pending"\)\}/);

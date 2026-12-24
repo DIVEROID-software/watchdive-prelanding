@@ -6,7 +6,8 @@ import { ONSITE_OFFER_COPY } from "./onsite-copy";
 import { ReservationDetailsDialog } from "./ReservationDetailsDialog";
 import { ReservationOfferView } from "./ReservationOfferView";
 
-export function SignupReservationOffer({ locale, verified = false, credential, inboxId, autoFocus = false }: {
+export function SignupReservationOffer({ locale, verified = false, credential, inboxId, autoFocus = false, shown179 = false }: {
+  shown179?: boolean;
   locale: Locale; verified?: boolean; credential?: OnsiteCredential; inboxId?: string; autoFocus?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
@@ -15,7 +16,7 @@ export function SignupReservationOffer({ locale, verified = false, credential, i
   const lock = useRef(false);
   const copy = ONSITE_OFFER_COPY[locale];
   return <>
-    <ReservationOfferView locale={locale} verified={verified} busy={busy} error={error} autoFocus={autoFocus}
+    <ReservationOfferView locale={locale} verified={verified} busy={busy} error={error} autoFocus={autoFocus} shown179={shown179}
       onContinue={async () => {
         if (!verified) {
           setDetailsOpen(true);
