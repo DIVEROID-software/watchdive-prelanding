@@ -66,6 +66,7 @@ import {
 } from "@/components/measurement-ask";
 import { rememberSignupHandle } from "@/lib/signupHandles";
 import { honeypotValue } from "@/lib/honeypotField";
+import { KrAdConsent, NO_KR_AD_CONSENT, readKrAdConsent } from "@/components/kr-ad-consent";
 import { getPressRef } from "@/lib/pressRef";
 import { withdrawEverySignup } from "@/lib/signupHandleWithdrawal";
 import { initGoogleTag } from "@/lib/googleTag";
@@ -1015,6 +1016,10 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
   const [phoneRetry, setPhoneRetry] = useState(false);
   const [hp, setHp] = useState(""); // honeypot — real users never fill this
   const [loading, setLoading] = useState(false);
+  // Optional, Korean form only. Kept here so a resend and "Wrong address?"
+  // still carry what was ticked.
+  const [adConsent, setAdConsent] = useState(NO_KR_AD_CONSENT);
+  const asksAdConsent = locale === "ko";
   // A link ref (?ref / wd_ref) wins over a typed code. Hidden until that read,
   // so the disclosure never flashes for someone who already has a link.
   const programOn = useReferralProgramEnabled();
@@ -1099,6 +1104,8 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
     if (typedEmail) setEmail(typedEmail);
     const typedPhone = form.querySelector<HTMLInputElement>('input[type="tel"]')?.value ?? "";
     if (typedPhone) setPhone(typedPhone);
+    const ticked = readKrAdConsent(form);
+    if (ticked.receive) setAdConsent(ticked);
     setReady(true);
     if (form.hasAttribute("data-wd-queued")) {
       form.removeAttribute("data-wd-queued");
@@ -1286,6 +1293,11 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           pressRef: getPressRef(),
           honeypot,
           measurementConsent: measurementPermitted(),
+          // Sent only as a yes to both. An empty box is not a refusal: `false`
+          // would also stop the launch notice this signup asks for.
+          ...(asksAdConsent && adConsent.receive && adConsent.privacy
+            ? { emailMarketingConsent: true }
+            : {}),
           googleClientId: googleClientId(),
           experiment: popupMeasurement
             ? withPopupAcquisition(getConversionExperiment())
@@ -1644,6 +1656,9 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
             </>
           )}
         </button>
+        {asksAdConsent && (
+          <KrAdConsent idPrefix={inputId} value={adConsent} onChange={setAdConsent} disabled={loading} />
+        )}
       </div>
 
       {!compact && presentation?.socialAfterEmail && <div className="wd-form-alternatives"><SocialAuthEntry locale={locale} source={id} disabled={loading} referredBy={getRef()} /></div>}

@@ -889,6 +889,25 @@ export function koreanAdRulesApply(locale: Locale, signupCountry?: string): bool
   return locale === "ko" || (signupCountry ?? "").trim().toUpperCase() === "KR";
 }
 
+/**
+ * Whether an advertising mail to this row needs a committed consent: it is
+ * written in Korean, the person signed up in Korean, or the signup came from
+ * KR. The landing path stands in only for a row without a stored language.
+ */
+export function koreanAdConsentRequired(
+  row: {
+    signupCountry?: string;
+    signupLocale?: string;
+    verificationAttemptLocale?: string;
+    landingPath?: string;
+  },
+  mailLocale: Locale,
+): boolean {
+  if (koreanAdRulesApply(mailLocale, row.signupCountry)) return true;
+  if (row.signupLocale === "ko" || row.verificationAttemptLocale === "ko") return true;
+  return !row.signupLocale && /^\/ko(?:[/?#]|$)/i.test(row.landingPath ?? "");
+}
+
 /** A plausible phone number from env, or undefined. Never invented. */
 export function readSenderPhone(env: Record<string, string | undefined>): string | undefined {
   const value = (env[SENDER_PHONE_ENV] ?? "").trim();

@@ -74,6 +74,7 @@ await build({
       import { SIGNUP_CLARITY_COPY } from "./src/lib/signupClarityCopy.ts";
       import { ONSITE_OFFER_COPY } from "./src/components/reservation/onsite-copy.ts";
       import { spamFolderHintFor } from "./src/lib/spamFolderHint.ts";
+      import { KrAdConsent, NO_KR_AD_CONSENT } from "./src/components/kr-ad-consent.tsx";
       import { phoneRetryDraft } from "./src/components/initial-phone-consent.ts";
       import { socialAuthResultCopy } from "./src/lib/socialAuthResultCopy.ts";
       import { RETARGETING_COPY } from "./src/components/retargeting/copy.ts";
