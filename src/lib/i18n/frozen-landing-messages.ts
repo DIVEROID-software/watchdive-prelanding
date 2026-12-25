@@ -461,12 +461,6 @@ const ko: FrozenLandingMessages = {
   countdown: {
     launched: "Kickstarter 캠페인이 지금 열리고 있습니다.",
     opens: `${koLaunchDate}에 킥스타터 런칭`,
-    ariaPending: "Kickstarter 오픈까지 남은 시간",
-    ariaLive: "Kickstarter 오픈까지 {days}일 {hours}시간 {minutes}분 {seconds}초",
-    days: "일",
-    hrs: "시간",
-    min: "분",
-    sec: "초",
   },
   progress: {
     countLine: "{total} / {cap} 다이버",
@@ -922,12 +916,6 @@ const zhCN: FrozenLandingMessages = {
   countdown: {
     launched: "Kickstarter 众筹正在开启。",
     opens: `${zhCNLaunchDate}在 Kickstarter 上线`,
-    ariaPending: "距 Kickstarter 开启还有",
-    ariaLive: "距 Kickstarter 开启还有 {days} 天 {hours} 小时 {minutes} 分 {seconds} 秒",
-    days: "天",
-    hrs: "时",
-    min: "分",
-    sec: "秒",
   },
   progress: {
     countLine: "{total} / {cap} 位潜水员",
@@ -1375,12 +1363,6 @@ const zhTW: FrozenLandingMessages = {
   countdown: {
     launched: "Kickstarter 募資正在開跑。",
     opens: `${zhTWLaunchDate}在 Kickstarter 上線`,
-    ariaPending: "距 Kickstarter 開賣還有",
-    ariaLive: "距 Kickstarter 開賣還有 {days} 天 {hours} 小時 {minutes} 分 {seconds} 秒",
-    days: "天",
-    hrs: "時",
-    min: "分",
-    sec: "秒",
   },
   progress: {
     countLine: "{total} / {cap} 位潛水員",
@@ -1840,12 +1822,6 @@ const ja: FrozenLandingMessages = {
   countdown: {
     launched: "Kickstarter キャンペーンがいま始まります。",
     opens: `${jaLaunchDate}に Kickstarter でローンチ`,
-    ariaPending: "Kickstarter 開始までの時間",
-    ariaLive: "Kickstarter 開始まで {days} 日 {hours} 時間 {minutes} 分 {seconds} 秒",
-    days: "日",
-    hrs: "時間",
-    min: "分",
-    sec: "秒",
   },
   progress: {
     countLine: "{total} / {cap} 人",
@@ -2069,7 +2045,7 @@ const es: FrozenLandingMessages = {
     pending:
       "Si esta dirección puede recibir correo, el enlace de confirmación llegará enseguida. Ábrelo para terminar.",
     closed:
-      `La lista de prelanzamiento está llena. WatchDive se lanza en Kickstarter el ${esLaunchDate}.`,
+      `La lista de prelanzamiento está llena. WatchDive se lanza en Kickstarter en ${esLaunchDate}.`,
   },
   toasts: {
     resent: "Reenvío solicitado. Revisa tu correo.",
@@ -2097,7 +2073,7 @@ const es: FrozenLandingMessages = {
     compatBody: "Apple Watch, salvo Ultra (más adelante) · Galaxy Watch4–9",
     compatLink: "Comprueba tu modelo",
     priceTitle: "{price} para los 100 primeros",
-    priceBody: `Precio público: {was}. En Kickstarter el ${esLaunchDate}.`,
+    priceBody: `Precio público: {was}. En Kickstarter en ${esLaunchDate}.`,
     wristTitle: "Profundidad, tiempo y temperatura en la muñeca",
     wristBody:
       "Prueba de resistencia al agua de la carcasa a 60 m completada. Buceo y apnea. Tus inmersiones, en la app DIVEROID.",
@@ -2111,7 +2087,7 @@ const es: FrozenLandingMessages = {
     h1Highlight: "ordenador de buceo",
     sub: "Mete el Apple Watch o Galaxy Watch que ya llevas en la carcasa: su sensor DIVEROID mide la profundidad y la temperatura del agua. Sin un segundo ordenador de buceo que comprar ni aprender.",
     priceLine:
-      `Early bird por unos 140 € para los 100 primeros en Kickstarter. Lanzamiento el ${esLaunchDate}.`,
+      `Early bird por unos 140 € para los 100 primeros en Kickstarter. Lanzamiento en ${esLaunchDate}.`,
     backgroundAlt: "Buceador explorando un arrecife de coral lleno de vida",
     sideImageAlt:
       "WatchDive en la muñeca de un buceador sobre un arrecife de coral, con la profundidad y el tiempo de inmersión en pantalla",
@@ -2301,7 +2277,7 @@ const es: FrozenLandingMessages = {
     q4: "¿Sirve para apnea?",
     a4: "Sí. Buceo con botella y apnea.",
     q5: "¿Cuándo abre Kickstarter?",
-    a5: `Lanzamiento en Kickstarter el ${esLaunchDate}. Déjanos tu correo y te enviamos el enlace en cuanto esté en marcha.`,
+    a5: `Lanzamiento en Kickstarter en ${esLaunchDate}. Déjanos tu correo y te enviamos el enlace en cuanto esté en marcha.`,
     q6: "¿Funcionará con mi smartwatch?",
     a6: "En este lanzamiento: Carcasa + App admite todos los demás modelos de Apple Watch y estos smartwatches Samsung: Galaxy Watch4, Galaxy Watch4 Classic, Galaxy Watch5, Galaxy Watch5 Pro, Galaxy Watch6, Galaxy Watch6 Classic, Galaxy Watch FE, Galaxy Watch7, Galaxy Watch Ultra, Galaxy Watch8, Galaxy Watch8 Classic y Galaxy Watch9. La carcasa WatchDive usa con la app su sensor DIVEROID de presión y temperatura del agua. Más adelante, y no entra en este lanzamiento: Solo App está previsto para Apple Watch Ultra, Apple Watch Ultra 2, Apple Watch Ultra 3 y Galaxy Watch Ultra2, que llevan sensores propios de profundidad (presión) y de temperatura del agua.",
     q7: "¿Cómo funciona?",
@@ -2320,14 +2296,7 @@ const es: FrozenLandingMessages = {
   },
   countdown: {
     launched: "La campaña de Kickstarter está abriendo ahora.",
-    opens: `Lanzamiento en Kickstarter el ${esLaunchDate}`,
-    ariaPending: "Tiempo hasta el lanzamiento en Kickstarter",
-    ariaLive:
-      "{days} días, {hours} horas, {minutes} minutos y {seconds} segundos para el lanzamiento en Kickstarter",
-    days: "Días",
-    hrs: "Hrs",
-    min: "Min",
-    sec: "Seg",
+    opens: `Lanzamiento en Kickstarter en ${esLaunchDate}`,
   },
   progress: {
     countLine: "{total} / {cap} buceadores",
@@ -2347,7 +2316,7 @@ const es: FrozenLandingMessages = {
     confirmButton: "Confirmar mi correo",
     verifiedTitle: "Tu correo está confirmado",
     verifiedBody:
-      `Si has elegido recibir novedades de WatchDive por correo, te enviaremos el enlace de Kickstarter cuando comience la campaña el ${esLaunchDate}.`,
+      `Si has elegido recibir novedades de WatchDive por correo, te enviaremos el enlace de Kickstarter cuando comience la campaña en ${esLaunchDate}.`,
     buddyTitle: "Trae a tu compañero",
     buddyBody: "Pasa tu enlace a los buceadores con los que te metes al agua.",
     backHome: "Volver a WatchDive",
@@ -2554,7 +2523,7 @@ const fr: FrozenLandingMessages = {
     pending:
       "Si cette adresse peut recevoir des e-mails, le lien de confirmation arrive sous peu. Ouvrez-le pour terminer.",
     closed:
-      `La liste de prélancement est complète. WatchDive sera lancé sur Kickstarter le ${frLaunchDate}.`,
+      `La liste de prélancement est complète. WatchDive sera lancé sur Kickstarter en ${frLaunchDate}.`,
   },
   toasts: {
     resent: "Renvoi demandé. Vérifiez vos e-mails.",
@@ -2582,7 +2551,7 @@ const fr: FrozenLandingMessages = {
     compatBody: "Apple Watch, sauf Ultra (plus tard) · Galaxy Watch4–9",
     compatLink: "Vérifier mon modèle",
     priceTitle: "{price} pour les 100 premiers",
-    priceBody: `Tarif public : {was}. Sur Kickstarter le ${frLaunchDate}.`,
+    priceBody: `Tarif public : {was}. Sur Kickstarter en ${frLaunchDate}.`,
     wristTitle: "Profondeur, temps et température au poignet",
     wristBody:
       "Test d’étanchéité du caisson à 60 m terminé. Plongée bouteille et apnée. Vos plongées rejoignent l’appli DIVEROID.",
@@ -2596,7 +2565,7 @@ const fr: FrozenLandingMessages = {
     h1Highlight: "ordinateur de plongée",
     sub: "Glissez l’Apple Watch ou la Galaxy Watch que vous portez déjà dans le caisson : son capteur DIVEROID mesure la profondeur et la température de l’eau. Pas de second ordinateur de plongée à acheter ni à apprivoiser.",
     priceLine:
-      `Early bird à environ 140 € pour les 100 premiers sur Kickstarter. Lancement le ${frLaunchDate}.`,
+      `Early bird à environ 140 € pour les 100 premiers sur Kickstarter. Lancement en ${frLaunchDate}.`,
     backgroundAlt: "Plongeur explorant un récif corallien éclatant",
     sideImageAlt:
       "WatchDive au poignet d’un plongeur au-dessus d’un récif corallien, profondeur et temps de plongée à l’écran",
@@ -2787,7 +2756,7 @@ const fr: FrozenLandingMessages = {
     q4: "Fonctionne-t-il en apnée ?",
     a4: "Oui. Plongée bouteille et apnée.",
     q5: "Quand Kickstarter ouvre-t-il ?",
-    a5: `Lancement sur Kickstarter le ${frLaunchDate}. Laissez votre e-mail : nous envoyons le lien dès la mise en ligne.`,
+    a5: `Lancement sur Kickstarter en ${frLaunchDate}. Laissez votre e-mail : nous envoyons le lien dès la mise en ligne.`,
     q6: "Ma montre connectée est-elle compatible ?",
     a6: "Dans ce lancement : Caisson + Appli prend en charge tous les autres modèles d’Apple Watch et les montres connectées Samsung suivantes : Galaxy Watch4, Galaxy Watch4 Classic, Galaxy Watch5, Galaxy Watch5 Pro, Galaxy Watch6, Galaxy Watch6 Classic, Galaxy Watch FE, Galaxy Watch7, Galaxy Watch Ultra, Galaxy Watch8, Galaxy Watch8 Classic et Galaxy Watch9. Le caisson WatchDive utilise avec l’appli son capteur DIVEROID intégré de pression et de température de l’eau. Plus tard, et pas dans ce lancement : Appli seule est prévue pour Apple Watch Ultra, Apple Watch Ultra 2, Apple Watch Ultra 3 et Galaxy Watch Ultra2, qui embarquent leurs propres capteurs de profondeur (pression) et de température de l’eau.",
     q7: "Comment ça marche ?",
@@ -2806,14 +2775,7 @@ const fr: FrozenLandingMessages = {
   },
   countdown: {
     launched: "La campagne Kickstarter ouvre en ce moment même.",
-    opens: `Lancement sur Kickstarter le ${frLaunchDate}`,
-    ariaPending: "Temps restant avant le lancement Kickstarter",
-    ariaLive:
-      "{days} jours, {hours} heures, {minutes} minutes et {seconds} secondes avant le lancement Kickstarter",
-    days: "Jours",
-    hrs: "Heures",
-    min: "Min",
-    sec: "Sec",
+    opens: `Lancement sur Kickstarter en ${frLaunchDate}`,
   },
   progress: {
     countLine: "{total} / {cap} plongeurs",
@@ -2833,7 +2795,7 @@ const fr: FrozenLandingMessages = {
     confirmButton: "Confirmer mon e-mail",
     verifiedTitle: "L’e-mail de votre liste est confirmé",
     verifiedBody:
-      `Si vous avez choisi de recevoir les actualités de WatchDive par e-mail, nous vous enverrons le lien Kickstarter à l’ouverture de la campagne le ${frLaunchDate}.`,
+      `Si vous avez choisi de recevoir les actualités de WatchDive par e-mail, nous vous enverrons le lien Kickstarter à l’ouverture de la campagne en ${frLaunchDate}.`,
     buddyTitle: "Invitez votre binôme",
     buddyBody: "Transmettez votre lien aux plongeurs avec qui vous descendez.",
     backHome: "Retour à WatchDive",
@@ -3040,7 +3002,7 @@ const de: FrozenLandingMessages = {
   server: {
     pending:
       "Wenn diese Adresse E-Mails empfangen kann, kommt der Bestätigungslink gleich an. Öffne ihn, um fertig zu werden.",
-    closed: `Die Vorstart-Liste ist voll. WatchDive startet am ${deLaunchDate} auf Kickstarter.`,
+    closed: `Die Vorstart-Liste ist voll. WatchDive startet im ${deLaunchDate} auf Kickstarter.`,
   },
   toasts: {
     resent: "Erneuter Versand angefragt. Prüfe dein Postfach.",
@@ -3068,7 +3030,7 @@ const de: FrozenLandingMessages = {
     compatBody: "Apple Watch außer Ultra (später) · Galaxy Watch4–9",
     compatLink: "Modell prüfen",
     priceTitle: "{price} für die ersten 100",
-    priceBody: `Öffentlicher Preis: {was}. Start auf Kickstarter am ${deLaunchDate}.`,
+    priceBody: `Öffentlicher Preis: {was}. Start auf Kickstarter im ${deLaunchDate}.`,
     wristTitle: "Tiefe, Zeit und Temperatur am Handgelenk",
     wristBody:
       "Dichtigkeitstest des Gehäuses bei 60 m abgeschlossen. Gerätetauchen und Apnoe. Deine Tauchgänge landen in der DIVEROID App.",
@@ -3081,7 +3043,7 @@ const de: FrozenLandingMessages = {
     h1: "WatchDive macht deine Smartwatch zum Tauchcomputer.",
     h1Highlight: "Tauchcomputer",
     sub: "Die Apple Watch oder Galaxy Watch, die du schon trägst, kommt ins Gehäuse. Sein DIVEROID-Sensor misst Tiefe und Wassertemperatur. Kein zweiter Tauchcomputer, den du kaufen und lernen musst.",
-    priceLine: `Early Bird für die ersten 100 auf Kickstarter: rund 140 €. Start am ${deLaunchDate}.`,
+    priceLine: `Early Bird für die ersten 100 auf Kickstarter: rund 140 €. Start im ${deLaunchDate}.`,
     backgroundAlt: "Taucher erkundet ein farbenprächtiges Korallenriff",
     sideImageAlt:
       "WatchDive am Handgelenk eines Tauchers über einem Korallenriff, mit Tiefe und Tauchzeit auf dem Display",
@@ -3271,7 +3233,7 @@ const de: FrozenLandingMessages = {
     q4: "Funktioniert es beim Apnoetauchen?",
     a4: "Ja. Gerätetauchen und Apnoe.",
     q5: "Wann öffnet Kickstarter?",
-    a5: `Start auf Kickstarter am ${deLaunchDate}. Lass deine E-Mail da, dann schicken wir den Link, sobald es losgeht.`,
+    a5: `Start auf Kickstarter im ${deLaunchDate}. Lass deine E-Mail da, dann schicken wir den Link, sobald es losgeht.`,
     q6: "Passt meine Smartwatch?",
     a6: "In diesem Launch: Gehäuse + App unterstützt alle anderen Apple Watch-Modelle sowie diese Samsung-Smartwatches: Galaxy Watch4, Galaxy Watch4 Classic, Galaxy Watch5, Galaxy Watch5 Pro, Galaxy Watch6, Galaxy Watch6 Classic, Galaxy Watch FE, Galaxy Watch7, Galaxy Watch Ultra, Galaxy Watch8, Galaxy Watch8 Classic und Galaxy Watch9. Das WatchDive-Gehäuse nutzt dafür seinen eingebauten DIVEROID-Druck- und Wassertemperatursensor zusammen mit der App. Später, und nicht in diesem Launch: Nur App ist für Apple Watch Ultra, Apple Watch Ultra 2, Apple Watch Ultra 3 und Galaxy Watch Ultra2 vorgesehen, die Tiefen- beziehungsweise Drucksensoren und Wassertemperatursensoren schon eingebaut haben.",
     q7: "Wie funktioniert das?",
@@ -3290,14 +3252,7 @@ const de: FrozenLandingMessages = {
   },
   countdown: {
     launched: "Die Kickstarter-Kampagne öffnet gerade.",
-    opens: `Start auf Kickstarter am ${deLaunchDate}`,
-    ariaPending: "Zeit bis zum Kickstarter-Start",
-    ariaLive:
-      "{days} Tage, {hours} Stunden, {minutes} Minuten und {seconds} Sekunden bis zum Kickstarter-Start",
-    days: "Tage",
-    hrs: "Std",
-    min: "Min",
-    sec: "Sek",
+    opens: `Start auf Kickstarter im ${deLaunchDate}`,
   },
   progress: {
     countLine: "{total} / {cap} Taucher",
@@ -3317,7 +3272,7 @@ const de: FrozenLandingMessages = {
     confirmButton: "Meine E-Mail bestätigen",
     verifiedTitle: "Deine E-Mail ist bestätigt",
     verifiedBody:
-      `Du stehst auf der Liste. Wir mailen dir den Kickstarter-Link, sobald die Kampagne am ${deLaunchDate} öffnet.`,
+      `Du stehst auf der Liste. Wir mailen dir den Kickstarter-Link, sobald die Kampagne im ${deLaunchDate} öffnet.`,
     buddyTitle: "Nimm deinen Buddy mit",
     buddyBody: "Gib deinen Link an die Taucher weiter, mit denen du ins Wasser gehst.",
     backHome: "Zurück zu WatchDive",
@@ -3772,13 +3727,6 @@ const ptBR: FrozenLandingMessages = {
   countdown: {
     launched: "A campanha no Kickstarter está abrindo agora.",
     opens: `Lançamento no Kickstarter em ${ptBRLaunchDate}`,
-    ariaPending: "Tempo até o lançamento no Kickstarter",
-    ariaLive:
-      "{days} dias, {hours} horas, {minutes} minutos e {seconds} segundos até o lançamento no Kickstarter",
-    days: "Dias",
-    hrs: "Hrs",
-    min: "Min",
-    sec: "Seg",
   },
   progress: {
     countLine: "{total} / {cap} mergulhadores",

@@ -65,7 +65,7 @@ test("values come from the referral program and public launch schedule", () => {
     ageKr: 19,
     ageOther: 18,
     longStop: "31 January 2027, 23:59 Korea Standard Time",
-    launchDate: "January 12, 2027",
+    launchDate: "February 2027",
     deliveryBy: "March 2027",
     taxFree: "KRW 50,000",
     taxRate: 22,
