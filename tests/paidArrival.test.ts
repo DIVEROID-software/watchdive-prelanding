@@ -77,11 +77,10 @@ const visit = (a = tw) => ({
   mobile: true,
 });
 
-test("ships off", () => {
-  assert.deepEqual(PAID_ARRIVAL, []);
-  assert.equal(paidArrivalBootstrap(PAID_ARRIVAL), "");
-  assert.equal(paidArrivalArm(PAID_ARRIVAL, session("1"), visit()), null);
-  assert.deepEqual(paidArrivalFor(PAID_ARRIVAL, "ko"), []);
+test("an empty list is off", () => {
+  assert.equal(paidArrivalBootstrap([]), "");
+  assert.equal(paidArrivalArm([], session("1"), visit()), null);
+  assert.deepEqual(paidArrivalFor([], "ko"), []);
 });
 
 test("half splits by session, all gives every approved click the new screen", () => {

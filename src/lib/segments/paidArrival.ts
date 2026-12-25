@@ -28,10 +28,22 @@ export type PaidArrivalApproval = PaidInsheetApproval & {
 export type PaidArrivalSegment = "scuba" | "freediving";
 
 // Turning this on is a release decision: add one entry per market and deploy.
-// Example (IDs and times come from the approval record, not from this file):
-// { accountId, country: "KR", campaignId, adsetId, adIds: [adId], starts, ends,
-//   allocation: "all", opening: "page", offer: "earlyBirdVerified" }
-export const PAID_ARRIVAL: readonly PaidArrivalApproval[] = [];
+// IDs and times come from the approval record. Past entries stay in this list:
+// it also decides, at email confirmation, who was shown the offer.
+export const PAID_ARRIVAL: readonly PaidArrivalApproval[] = [
+  {
+    accountId: "2608787352763284",
+    country: "KR",
+    campaignId: "120252647072990215",
+    adsetId: "120252647073400215",
+    adIds: ["120252647073680215"],
+    starts: Date.parse("2026-12-28T20:05:00Z"),
+    ends: Date.parse("2027-01-02T02:00:00Z"),
+    allocation: "all",
+    opening: "page",
+    offer: "earlyBirdVerified",
+  },
+];
 
 export const PAID_ARRIVAL_MARKETS = {
   KR: { locale: "ko", prefix: "/ko" },
