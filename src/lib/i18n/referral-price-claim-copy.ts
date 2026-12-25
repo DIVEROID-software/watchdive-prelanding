@@ -45,7 +45,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Notify me · $149 early bird" },
       referral: {
         shareText:
-          `WatchDive turns the Apple Watch or Galaxy Watch I already wear into a dive computer. It launches on Kickstarter on ${formatKickstarterLaunchDate("en")}. Join the waitlist with my link.`,
+          `WatchDive turns the Apple Watch or Galaxy Watch I already wear into a dive computer. It launches on Kickstarter in ${formatKickstarterLaunchDate("en")}. Join the waitlist with my link.`,
       },
       usp: { priceTitle: "{price} early bird" },
       hero: { offNote: "Kickstarter early-bird price" },
@@ -190,7 +190,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Avísame · early bird a unos 140 €" },
       referral: {
         shareText:
-          `WatchDive convierte el Apple Watch o Galaxy Watch que ya llevo en un ordenador de buceo. Llega a Kickstarter el ${formatKickstarterLaunchDate("es")}. Únete a la lista con mi enlace.`,
+          `WatchDive convierte el Apple Watch o Galaxy Watch que ya llevo en un ordenador de buceo. Llega a Kickstarter en ${formatKickstarterLaunchDate("es")}. Únete a la lista con mi enlace.`,
       },
       usp: { priceTitle: "Early bird: {price}" },
       hero: { offNote: "precio early bird en Kickstarter" },
@@ -219,7 +219,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Me prévenir · early bird env. 140 €" },
       referral: {
         shareText:
-          `WatchDive transforme l’Apple Watch ou la Galaxy Watch que je porte déjà en ordinateur de plongée. Lancement sur Kickstarter le ${formatKickstarterLaunchDate("fr")}. Rejoignez la liste avec mon lien.`,
+          `WatchDive transforme l’Apple Watch ou la Galaxy Watch que je porte déjà en ordinateur de plongée. Lancement sur Kickstarter en ${formatKickstarterLaunchDate("fr")}. Rejoignez la liste avec mon lien.`,
       },
       usp: { priceTitle: "Early bird à {price}" },
       hero: { offNote: "tarif early bird sur Kickstarter" },
@@ -248,7 +248,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Erinnere mich · Early Bird rund 140 €" },
       referral: {
         shareText:
-          `WatchDive macht die Apple Watch oder Galaxy Watch, die ich ohnehin trage, zum Tauchcomputer. Start auf Kickstarter am ${formatKickstarterLaunchDate("de")}. Komm über meinen Link auf die Liste.`,
+          `WatchDive macht die Apple Watch oder Galaxy Watch, die ich ohnehin trage, zum Tauchcomputer. Start auf Kickstarter im ${formatKickstarterLaunchDate("de")}. Komm über meinen Link auf die Liste.`,
       },
       usp: { priceTitle: "Early Bird: {price}" },
       hero: { offNote: "Early-Bird-Preis auf Kickstarter" },
@@ -306,7 +306,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Meld je · $149 early bird" },
       referral: {
         shareText:
-          `WatchDive maakt van de Apple Watch of Galaxy Watch die ik al draag een duikcomputer. De lancering op Kickstarter is op ${formatKickstarterLaunchDate("nl")}. Schrijf je via mijn link in op de wachtlijst.`,
+          `WatchDive maakt van de Apple Watch of Galaxy Watch die ik al draag een duikcomputer. De lancering op Kickstarter is in ${formatKickstarterLaunchDate("nl")}. Schrijf je via mijn link in op de wachtlijst.`,
       },
       usp: { priceTitle: "Early bird: {price}" },
       hero: { offNote: "early bird-prijs op Kickstarter" },
@@ -335,7 +335,7 @@ export const REFERRAL_PRICE_CLAIM_COPY: Record<Locale, PriceClaim> = {
       cta: { label: "Avvisami · $149 early bird" },
       referral: {
         shareText:
-          `WatchDive trasforma l’Apple Watch o il Galaxy Watch che porto già in un computer subacqueo. Il lancio su Kickstarter è il ${formatKickstarterLaunchDate("it")}. Iscriviti alla lista con il mio link.`,
+          `WatchDive trasforma l’Apple Watch o il Galaxy Watch che porto già in un computer subacqueo. Il lancio su Kickstarter è a ${formatKickstarterLaunchDate("it")}. Iscriviti alla lista con il mio link.`,
       },
       usp: { priceTitle: "Early bird {price}" },
       hero: { offNote: "Prezzo early bird su Kickstarter" },

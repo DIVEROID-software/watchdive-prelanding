@@ -118,19 +118,19 @@ test("the design-frozen catalog is complete and preserves runtime interpolation 
   }
 });
 
-test("every locale publishes the January 12 Kickstarter date", () => {
+test("every locale publishes the February 2027 Kickstarter month", () => {
   const expectedByLocale = {
-    en: "January 12, 2027",
-    ko: "2027년 1월 12일",
-    "zh-CN": "2027年1月12日",
-    "zh-TW": "2027年1月12日",
-    ja: "2027年1月12日",
-    es: "12 de enero de 2027",
-    fr: "12 janvier 2027",
-    de: "12. Januar 2027",
-    "pt-BR": "12 de janeiro de 2027",
-    nl: "12 januari 2027",
-    it: "12 gennaio 2027",
+    en: "February 2027",
+    ko: "2027년 2월",
+    "zh-CN": "2027年2月",
+    "zh-TW": "2027年2月",
+    ja: "2027年2月",
+    es: "febrero de 2027",
+    fr: "février 2027",
+    de: "Februar 2027",
+    "pt-BR": "fevereiro de 2027",
+    nl: "februari 2027",
+    it: "febbraio 2027",
   } satisfies Record<Locale, string>;
 
   for (const locale of SUPPORTED_LOCALES) {
@@ -158,7 +158,17 @@ test("every locale publishes the January 12 Kickstarter date", () => {
   }
 
   const allCopy = flattenedText(FROZEN_LANDING_MESSAGES);
+  // A month is all that is announced: no earlier date, and no day in February.
   for (const staleDate of [
+    "January 12",
+    "1월 12일",
+    "1月12日",
+    "12 de enero",
+    "12 janvier",
+    "12. Januar",
+    "12 de janeiro",
+    "12 januari",
+    "12 gennaio",
     "November 18",
     "11월 18일",
     "11 月 18 日",

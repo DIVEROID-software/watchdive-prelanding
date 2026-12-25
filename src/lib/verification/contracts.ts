@@ -576,7 +576,7 @@ export type ClosedResponse = {
 };
 
 export const WAITLIST_CLOSED_MESSAGE =
-  `The pre-launch list is full. WatchDive launches on Kickstarter on ${formatKickstarterLaunchDate("en")}.`;
+  `The pre-launch list is full. WatchDive launches on Kickstarter in ${formatKickstarterLaunchDate("en")}.`;
 
 export type ConfirmStatus = "verified" | "expired" | "already_verified" | "invalid";
 
