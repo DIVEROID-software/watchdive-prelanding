@@ -5,16 +5,17 @@ import { LaunchNotice } from '../launch-notice';
 import { CookieSettingsLink } from '../cookie-choice-bar';
 import { SocialSignupResultProvider, SocialAuthResult } from '../social-auth-entry';
 import { AcquisitionTools, EmailForm, HOLD_EARLY_SUBMIT_JS } from '@/routes/index';
-import { useCurrentLocale, useFrozenLandingMessages } from '@/lib/i18n/use-current-locale';
+import { useConversionCopy, useCurrentLocale, useFrozenLandingMessages, useLandingPriceClaim } from '@/lib/i18n/use-current-locale';
 import { localizePath, privacyPath, termsPath } from '@/lib/i18n/locale';
 import { getAttribution } from '@/lib/attribution';
 import { segmentCopy, type DiveSegment } from '@/lib/segments/copy';
+import { earlyBirdRace } from '@/lib/earlyBirdRace';
 import { legacyHomeAnchor } from '@/lib/segments/canonical-entry';
-import { conversionCopy } from '@/lib/conversionCopy';
 import { useReferralProgramEnabled } from '../referral/LeaderboardSection';
 import { PricePaths, pricePathHeadings } from './PricePaths';
 import { SegmentHeroMedia } from './ControlHeroMedia';
 import { SegmentHeroJump, commitMiddleSignup, focusMiddleSignup } from './ControlHeroJump';
+import { PaidArrivalHero } from './PaidArrivalHero';
 import { SegmentHowInsert } from './SegmentHowInsert';
 import { SegmentHowCompat } from './SegmentHowCompat';
 import { WatchDiveLogo } from './WatchDiveLogo';
@@ -89,6 +90,10 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
   const locale = useCurrentLocale();
   const m = useFrozenLandingMessages();
   const c = segmentCopy(locale, segment);
+  // Carries the invite-reward exception while that program is on (price-claim.ts).
+  const priceTerms = useConversionCopy(locale).terms;
+  // With invites on, the bare "first 100" label is untrue; the approved hero sentence replaces it.
+  const inviteOn = Boolean(useLandingPriceClaim());
   const referralOn = useReferralProgramEnabled();
   const subscription = subscriptionCopy(locale);
   const media = mediaCopy(locale);
@@ -166,7 +171,7 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
           <p className="wd-segment-subscription-note">{subscription.uspShort}</p>
           <div className="wd-segment-launch-offer">
             <p className="wd-segment-launch-price"><strong>$149</strong><span>{c.priceNote}</span></p>
-            <p className="wd-segment-price-terms">{conversionCopy[locale].terms}</p>
+            <p className="wd-segment-price-terms">{priceTerms}</p>
             <a className="wd-segment-price-link" href="#segment-price-paths">{priceHeadings.title}</a>
           </div>
         </>}
@@ -192,13 +197,16 @@ export function SegmentLanding({ segment }: { segment: DiveSegment }) {
       </header>
       <main>
         <section id="segment-hero" className="wd-segment-hero" aria-labelledby="segment-title">
+          <PaidArrivalHero locale={locale} segment={segment} cta={c.signupCta} />
           <div className="wd-segment-hero-copy">
             <h1 id="segment-title">{c.title.split('\n').map((line, i) => <span key={line} className={i ? 'wd-segment-title-accent' : ''}>{line}</span>)}</h1>
             <p className="wd-segment-intro">{c.intro}</p>
             <p className="wd-segment-hero-includes">{c.includeNote}</p>
             <p className="wd-segment-hero-free">{c.noPayment}</p>
             <a className="wd-segment-hero-jump" href="#signup-middle" onClick={jumpToMiddleSignup}>{c.signupCta}<span aria-hidden="true">↓</span></a>
-            <div className="wd-segment-hero-offer"><strong>$149</strong><span>{c.priceNote}</span></div>
+            {inviteOn
+              ? <div className="wd-segment-hero-offer wd-segment-hero-race"><p>{earlyBirdRace(locale, "$149").split(/(\$149)/).map(part => part === '$149' ? <strong key="price">{part}</strong> : part)}</p></div>
+              : <div className="wd-segment-hero-offer"><strong>$149</strong><span>{c.priceNote}</span></div>}
           </div>
           <div className="wd-segment-hero-visual">
             <SegmentHeroMedia key={segment} segment={segment} caption={c.heroCaption} />

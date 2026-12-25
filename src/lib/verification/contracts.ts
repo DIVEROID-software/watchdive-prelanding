@@ -308,6 +308,8 @@ export type LeadRecord = {
   appleSubject?: string;
   authVerificationProvenance?: string;
   signupLocale?: string;
+  /** Raw `Conversion experiment` cell as written at signup; empty when unmeasured. */
+  experimentCell?: string;
   /** `Signed up` instant, used only to pick the earliest of two raced pages. */
   signedUpAt?: string;
   duplicate?: boolean;
@@ -616,6 +618,8 @@ export type ConfirmResponse = {
    * given. Present only while that consent is stored.
    */
   adConsentOn?: string;
+  /** This signup was shown the USD 179 line. Absent for everyone else. */
+  earlyBirdVerified?: true;
   /** Operational preference only; returned to the email-link holder, never a number. */
   phoneAdded?: true;
   /** Present only when measurement is permitted for this lead. */
@@ -676,6 +680,8 @@ export type PollResponse = {
   ok: true;
   status: "pending" | "verified" | "expired";
   refCode?: string;
+  /** Same mark as on the confirmation answer. */
+  earlyBirdVerified?: true;
   browserLead?: BrowserLead;
   /**
    * Browser half only. The poll does not send. Present when the verified row

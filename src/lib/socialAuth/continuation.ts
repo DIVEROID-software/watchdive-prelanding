@@ -9,6 +9,8 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { DEFAULT_LOCALE, isLocale } from "../i18n/locale.ts";
 import { conversionBlocked, type LeadRecord, type LeadStore } from "../verification/contracts.ts";
 import { createVerificationToken, isLeadId } from "../verification/token.ts";
+import type { PaidArrivalApproval } from "../segments/paidArrival.ts";
+import { shownVerifiedOffer } from "../segments/paidArrivalPromise.ts";
 import type { SocialProvider } from "./config.ts";
 import { readRequestCookie } from "./state.ts";
 
@@ -37,7 +39,7 @@ export type ContinuationFailure =
   | "retry";
 
 export type ContinuationExchange =
-  | { status: "ready"; credential: ContinuationCredential }
+  | { status: "ready"; credential: ContinuationCredential; earlyBirdVerified?: true }
   | { status: "unavailable"; reason: ContinuationFailure };
 
 type ContinuationClaims = ContinuationGrant & { exp: number; jti: string };
@@ -156,6 +158,7 @@ export async function exchangeSocialContinuation(input: {
   verificationSecret: string;
   now: Date;
   store: Pick<LeadStore, "findByLeadId">;
+  paidApprovals?: readonly PaidArrivalApproval[];
 }): Promise<ContinuationExchange> {
   const token = readRequestCookie(input.cookieHeader, SOCIAL_CONTINUATION_COOKIE);
   const read = readSocialContinuation(token, input.socialSecret, input.now.getTime());
@@ -183,5 +186,9 @@ export async function exchangeSocialContinuation(input: {
     input.verificationSecret,
     locale,
   );
-  return { status: "ready", credential: { kind: "confirmation", value } };
+  return {
+    status: "ready",
+    credential: { kind: "confirmation", value },
+    ...(shownVerifiedOffer(row, input.paidApprovals) ? { earlyBirdVerified: true as const } : {}),
+  };
 }

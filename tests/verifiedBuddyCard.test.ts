@@ -131,7 +131,7 @@ async function renderVerify(on = false) {
               "react-hooks": `export * from "react"; let strings=0; export const useState=(v)=>[v==="reading"?"verified":v===""?(++strings===1?"abcd1234":${JSON.stringify(on ? "private-status-credential" : "")}):v,()=>{}]; export const useEffect=()=>{}; export const useRef=(v)=>({current:v===undefined?"private-confirmation-token":v});`,
               router:
                 'import {createElement} from "react"; export const createFileRoute=()=>x=>x; export const Link=({to,children,...p})=>createElement("a",{...p,href:to},children);',
-              locale: `import {EN_FROZEN_LANDING_MESSAGES as m} from "${join(root, "src/lib/i18n/frozen-landing-en.ts")}"; export const useCurrentLocale=()=>"en"; export const useFrozenLandingMessages=()=>m; export const useLandingPriceClaim=()=>${on ? "({})" : "undefined"};`,
+              locale: `import {EN_FROZEN_LANDING_MESSAGES as m} from "${join(root, "src/lib/i18n/frozen-landing-en.ts")}"; export const useCurrentLocale=()=>"en"; export const useFrozenLandingMessages=()=>m; export const useLandingPriceClaim=()=>${on ? "({})" : "undefined"}; export const useConversionCopy=()=>({terms:""});`,
               api: "export const withdrawAttemptMeasurement=()=>{}; export const pollVerification = async () => ({ok:true,status:'pending'}); export const confirmVerification=()=>{}; export const grantConfirmationMeasurement=()=>{}; export const withdrawConfirmationMeasurement=()=>{};",
               card: 'import {createElement} from "react"; export const VerifiedBuddyCard=()=>createElement("section",null,"Buddy Invite enabled");',
               phone: 'import {createElement} from "react"; export const PhoneOptInCard=()=>createElement("div",null,"Existing SMS consent card");',

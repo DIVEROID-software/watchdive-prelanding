@@ -63,6 +63,21 @@ function mergePlacement(into: SegmentPlacementFunnel, from?: SegmentPlacementFun
       into[place][flag] ||= from[place][flag];
   into.crossedSegment ||= from.crossedSegment;
 }
+function selectName(p: unknown): string {
+  return (p as { select?: { name?: string } } | undefined)?.select?.name ?? "";
+}
+/** Primary: new verified signup within 48h per eligible assigned session, any method. */
+function emptyArm() {
+  return {
+    sessions: 0,
+    matureSessions: 0,
+    matureVerifiedSessions: 0,
+    matureVerifiedByMethod: { email: 0, google: 0, apple: 0 },
+    // Secondary only. Never a decision metric.
+    matureEmailFocusedSessions: 0,
+    matureModelSelectorSessions: 0,
+  };
+}
 function empty() {
   return {
     sessions: 0,
@@ -127,6 +142,10 @@ export function buildSegmentMeasurementReport(
     invalid: boolean;
     signup: boolean;
     verified: boolean;
+    arm?: "A" | "B";
+    method?: "email" | "google" | "apple";
+    selectorTapped: boolean;
+    armConflict: boolean;
   };
   const sessions = new Map<string, Session>();
   const malformedSessions = new Set<string>();
@@ -150,8 +169,15 @@ export function buildSegmentMeasurementReport(
         continue;
       }
       const previous = sessions.get(key);
+      const selectorTapped = text(p.Clicks).includes("wd-fit-select");
       if (previous) {
-        if (JSON.stringify(previous.context) !== JSON.stringify(ctx)) previous.invalid = true;
+        // A later row of the same visit may carry the arm the first one predates.
+        if (experimentContextIdentity(previous.context) !== experimentContextIdentity(ctx))
+          previous.invalid = true;
+        if (ctx.insheetFit && previous.arm && previous.arm !== ctx.insheetFit)
+          previous.invalid = previous.armConflict = true;
+        previous.arm ??= ctx.insheetFit;
+        previous.selectorTapped ||= selectorTapped;
         if (parsed.funnel) previous.rows.push(parsed.funnel);
         previous.hasPlacements ||= Boolean(parsed.funnel?.placements);
         mergePlacement(previous.placements, parsed.funnel?.placements);
@@ -166,9 +192,14 @@ export function buildSegmentMeasurementReport(
           invalid: false,
           signup: false,
           verified: false,
+          arm: ctx.insheetFit,
+          selectorTapped,
+          armConflict: false,
         });
       }
     }
+  const signupsWithoutVisitLog = { A: 0, B: 0 };
+  const signupsWithoutArmLog = { A: 0, B: 0 };
   // Canonical groups are internal only, including contextless rows so a withdrawal
   // or prior signup cannot be bypassed by a later duplicate with fresh context.
   const groups = new Map<string, Record<string, unknown>[]>();
@@ -219,17 +250,32 @@ export function buildSegmentMeasurementReport(
       continue;
     }
     const session = sessions.get(ctx.sessionId.toLowerCase());
+    // In-sheet arm disagreements between the signup row and the visit log are
+    // reported on their own, never silently folded into an arm's rate.
+    if (
+      ctx.insheetFit &&
+      ctx.assignedAt >= input.exposureFrom &&
+      ctx.assignedAt < input.exposureTo &&
+      (!input.device || input.device === ctx.device)
+    ) {
+      if (!session) signupsWithoutVisitLog[ctx.insheetFit]++;
+      else if (!session.arm) signupsWithoutArmLog[ctx.insheetFit]++;
+      else if (session.arm !== ctx.insheetFit) session.armConflict = true;
+    }
     if (
       !session ||
       session.invalid ||
       malformedSessions.has(ctx.sessionId.toLowerCase()) ||
-      !unionFunnels(session.rows).exposed
+      (!session.arm && !unionFunnels(session.rows).exposed)
     ) {
       quality.unmatchedLeads++;
       continue;
     }
     // acquisitionPlacement is the popup submit snapshot, not part of the session row.
-    if (experimentContextIdentity(session.context) !== experimentContextIdentity(ctx)) {
+    if (
+      experimentContextIdentity(session.context) !== experimentContextIdentity(ctx) ||
+      (ctx.insheetFit && session.arm !== ctx.insheetFit)
+    ) {
       quality.mismatchedLeads++;
       continue;
     }
@@ -259,9 +305,53 @@ export function buildSegmentMeasurementReport(
         continue;
       }
       session.verified = true;
+      const method = text(row["Signup method"]) || selectName(row["Signup method"]);
+      session.method = method === "google" || method === "apple" ? method : "email";
     }
   }
   const counts = { freediving: empty(), scuba: empty() };
+  const arms = { A: emptyArm(), B: emptyArm() };
+  let armConflictSessions = 0,
+    otherInconsistentArmSessions = 0,
+    exposureFlagMissingSessions = 0;
+  // Every eligible assigned session stays in the arm denominator, whether or
+  // not it signed up, verified in time, or was already on the list.
+  for (const session of sessions.values()) {
+    const ctx = session.context;
+    if (
+      !session.arm ||
+      ctx.qa ||
+      ctx.assignedAt < input.exposureFrom ||
+      ctx.assignedAt >= input.exposureTo ||
+      (input.device && input.device !== ctx.device)
+    )
+      continue;
+    if (session.armConflict) {
+      armConflictSessions++;
+      continue;
+    }
+    if (session.invalid || malformedSessions.has(ctx.sessionId.toLowerCase())) {
+      otherInconsistentArmSessions++;
+      continue;
+    }
+    const union = unionFunnels(session.rows);
+    if (!union.exposed) exposureFlagMissingSessions++;
+    const arm = arms[session.arm];
+    arm.sessions++;
+    if (input.now - ctx.assignedAt < EXPERIMENT_MATURITY_MS) continue;
+    arm.matureSessions++;
+    if (session.verified) {
+      arm.matureVerifiedSessions++;
+      arm.matureVerifiedByMethod[session.method ?? "email"]++;
+    }
+    if (
+      union.formFocused ||
+      union.popup?.focused ||
+      SEGMENT_PLACEMENTS.some((place) => session.placements[place].formFocused)
+    )
+      arm.matureEmailFocusedSessions++;
+    if (session.selectorTapped) arm.matureModelSelectorSessions++;
+  }
   for (const session of sessions.values()) {
     const ctx = session.context;
     if (session.invalid || malformedSessions.has(ctx.sessionId.toLowerCase())) {
@@ -306,6 +396,21 @@ export function buildSegmentMeasurementReport(
     }
     countPopupSession(unionFunnels(session.rows), b.popup);
   }
+  const byInsheetFit = Object.fromEntries(
+    (["A", "B"] as const).map((key) => {
+      const a = arms[key];
+      return [
+        key,
+        {
+          ...a,
+          matureVerifiedSessions: leadsOk ? a.matureVerifiedSessions : null,
+          matureVerifiedByMethod: leadsOk ? a.matureVerifiedByMethod : null,
+          matureVerifiedRate:
+            leadsOk && a.matureSessions > 0 ? a.matureVerifiedSessions / a.matureSessions : null,
+        },
+      ];
+    }),
+  );
   const bySegment = Object.fromEntries(
     SEGMENT_NAMES.map((segment) => {
       const b = counts[segment];
@@ -358,5 +463,15 @@ export function buildSegmentMeasurementReport(
     ],
     quality,
     bySegment,
+    byInsheetFit: behaviorOk ? byInsheetFit : null,
+    insheetFitDataIssues: behaviorOk
+      ? {
+          armConflictSessions,
+          otherInconsistentArmSessions,
+          signupsWithoutVisitLog: leadsOk ? signupsWithoutVisitLog : null,
+          signupsWithoutArmLog: leadsOk ? signupsWithoutArmLog : null,
+          exposureFlagMissingSessions,
+        }
+      : null,
   };
 }

@@ -19,6 +19,20 @@ test("control landing, jump and mobile hero preserve production 126bb825 with th
   const landing = updatedLanding
     .replace("import { LaunchNotice } from '../launch-notice';\n", "")
     .replace('          <LaunchNotice className="my-4" />\n', "")
+    // 2026-12-23: default-off paid first screen, one import and one element.
+    .replace("import { PaidArrivalHero } from './PaidArrivalHero';\n", "")
+    .replace("          <PaidArrivalHero locale={locale} segment={segment} cta={c.signupCta} />\n", "")
+    // Removed first, so the import lines below sit together again.
+    .replace("import { earlyBirdRace } from '@/lib/earlyBirdRace';\n", "")
+    // 2026-12-23: the price terms carry the invite-reward exception while it is on.
+    .replace("import { useConversionCopy, useCurrentLocale,", "import { useCurrentLocale,")
+    .replace("import { segmentCopy, type DiveSegment } from '@/lib/segments/copy';\nimport { legacyHomeAnchor } from '@/lib/segments/canonical-entry';\n", "$&import { conversionCopy } from '@/lib/conversionCopy';\n")
+    .replace("  // Carries the invite-reward exception while that program is on (price-claim.ts).\n  const priceTerms = useConversionCopy(locale).terms;\n", "")
+    .replace("{priceTerms}", "{conversionCopy[locale].terms}")
+    // 2026-12-23: with invites on, the hero price line is the approved race sentence.
+    .replace(", useLandingPriceClaim }", " }")
+    .replace(/  \/\/ With invites on[^\n]*\n  const inviteOn = [^\n]*\n/, "")
+    .replace(/            \{inviteOn\n              \? [^\n]*\n              : (<div className="wd-segment-hero-offer">[^\n]*<\/div>)\}\n/, "            $1\n")
     .replace("from './ControlHeroMedia'", "from './SegmentHeroMedia'")
     .replace("from './ControlHeroJump'", "from './SegmentHeroJump'");
   assert.equal(sha(landing), production126bb825["SegmentLanding.tsx"]);
@@ -32,6 +46,10 @@ test("control landing, jump and mobile hero preserve production 126bb825 with th
 test("launch design remains approved 5470cbc except its exported name and variant mode links", () => {
   const airy = read("AirySegmentLanding.tsx")
     .replace("export function AirySegmentLanding(", "export function SegmentLanding(")
+    // 2026-12-23: the price terms carry the invite-reward exception while it is on.
+    .replace("import { useConversionCopy, useCurrentLocale,", "import { useCurrentLocale,")
+    .replace("from '@/lib/segments/canonical-entry';\n", "$&import { conversionCopy } from '@/lib/conversionCopy';\n")
+    .replace("const conversion = useConversionCopy(locale);", "const conversion = conversionCopy[locale];")
     .replace("localizePath(`/launch/${mode}`, locale)", "localizePath(`/${mode}`, locale)")
     .replace("localizePath(`/launch/${alternate}`, locale)", "localizePath(`/${alternate}`, locale)");
   assert.equal(sha(airy), "f1d70e250df54393eb2e376b612db4e70f3a1e7e5f9292e94b7674128580dc17");

@@ -1,5 +1,11 @@
 import { canonicalScubaHref } from "./segments/canonical-entry.ts";
 import { LOCALE_PATH_SEGMENTS, SUPPORTED_LOCALES } from "./i18n/locale.ts";
+import {
+  PAID_ARRIVAL,
+  paidArrivalPath,
+  usablePaidArrivals,
+  type PaidArrivalApproval,
+} from "./segments/paidArrival.ts";
 
 /**
  * Shared-cache policy for public segment HTML.
@@ -170,6 +176,25 @@ export function trackingSearchMayBeCached(search: string): boolean {
   return names.every((name) => CACHEABLE_QUERY_NAMES.has(name));
 }
 
+/**
+ * An approved ad URL needs the `wd_geo` cookie in the same response as the HTML:
+ * the first-paint script picks the ad's first screen from it. A shared response
+ * cannot set a cookie, so a first-time visitor saw the current screen until the
+ * scripts and `/api/geo` had answered. Path and campaign are matched the way
+ * that script matches them (exact path, exactly one `utm_campaign`).
+ */
+export function isPaidArrivalUrl(
+  approvals: readonly PaidArrivalApproval[],
+  pathname: string,
+  search: string,
+): boolean {
+  const campaigns = new URLSearchParams(search).getAll("utm_campaign");
+  if (campaigns.length !== 1) return false;
+  return usablePaidArrivals(approvals).some(
+    (approval) => paidArrivalPath(approval) === pathname && approval.campaignId === campaigns[0],
+  );
+}
+
 function varyBlocksSharing(vary: string | null): boolean {
   if (!vary) return false;
   return vary.split(",").some((part) => {
@@ -191,6 +216,9 @@ function varyBlocksSharing(vary: string | null): boolean {
  * auth cookie the loader never reads. A response that already sets a cookie,
  * or that varies on Cookie, stays private.
  *
+ * The one exception is an approved ad URL (`isPaidArrivalUrl`): it stays
+ * `no-store` so the country cookie arrives with the HTML.
+ *
  * A tracking query is cacheable only as that exact URL. The function does not
  * strip or rewrite it. `?fbclid=A` and `?fbclid=B` are different keys, so a
  * unique click id misses. Referral, price, auth, and experiment names stay
@@ -203,6 +231,7 @@ export function decideSharedDocumentCache(input: {
   setCookie: boolean;
   vary: string | null;
   deploymentEnvironment: string | undefined;
+  paidApprovals?: readonly PaidArrivalApproval[];
 }): DocumentCacheDecision {
   const nostore = (reason: string): DocumentCacheDecision => ({
     shared: false,
@@ -228,6 +257,7 @@ export function decideSharedDocumentCache(input: {
   if (isSensitivePath(pathname)) return nostore("sensitive-path");
   if (!isPublicSegmentPath(pathname)) return nostore("not-public-segment");
   if (!trackingSearchMayBeCached(search)) return nostore("query");
+  if (isPaidArrivalUrl(input.paidApprovals ?? PAID_ARRIVAL, pathname, search)) return nostore("paid-arrival");
   if (!deploymentAllowsSharedCache(input.deploymentEnvironment)) return nostore("deployment");
   if (input.status !== 200) return nostore("status");
   if (!(input.contentType ?? "").toLowerCase().includes("text/html")) return nostore("content-type");

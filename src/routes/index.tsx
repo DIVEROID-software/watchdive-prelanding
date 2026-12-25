@@ -869,12 +869,15 @@ function CheckInboxCard({
   onDeclineMeasurement,
   phoneOptIn,
   shareNote,
+  note,
   regionId,
   autoFocus = true,
 }: {
   regionId?: string;
   autoFocus?: boolean;
   phoneOptIn?: React.ReactNode;
+  /** One extra line the screen that took the signup owes under the status. */
+  note?: string;
   /** Set when a typed code could not be matched. Signup already succeeded. */
   shareNote?: string;
   message: string;
@@ -928,6 +931,7 @@ function CheckInboxCard({
       <p role="status" className="mt-3 text-sm leading-relaxed">
         {m.inbox.requirement}
       </p>
+      {note && <p className="wd-inbox-offer">{note}</p>}
       <p className="wd-inbox-address" data-clarity-mask="true">
         <bdi>{email.trim()}</bdi>
       </p>
@@ -991,7 +995,7 @@ function CheckInboxCard({
 type FormPlacement = "hero" | "offer";
 const ENTRY_POPUP_DOM_ID = "entry-capture";
 
-export function EmailForm({ id, includePhone = false, presentation, compact = false, domId, compatibility, beforeSubmit, recordFunnel = true }: { id: FormPlacement; includePhone?: boolean; presentation?: { cta: string; note: string; socialAfterEmail?: boolean }; compact?: boolean; domId?: string; compatibility?: CompatibilityRequest; beforeSubmit?: () => boolean; recordFunnel?: boolean }) {
+export function EmailForm({ id, includePhone = false, presentation, compact = false, domId, compatibility, beforeSubmit, recordFunnel = true }: { id: FormPlacement; includePhone?: boolean; presentation?: { cta: string; note: string; socialAfterEmail?: boolean; afterSubmit?: React.ReactNode; pendingNote?: string }; compact?: boolean; domId?: string; compatibility?: CompatibilityRequest; beforeSubmit?: () => boolean; recordFunnel?: boolean }) {
   const inputId = domId ?? id;
   // The entry panel keeps source "offer" and recordFunnel false. Its own
   // block must not become the bottom placement or the four body flags.
@@ -1016,6 +1020,8 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
   const [phoneRetry, setPhoneRetry] = useState(false);
   const [hp, setHp] = useState(""); // honeypot — real users never fill this
   const [loading, setLoading] = useState(false);
+  // Set by the server when this signup was shown the USD 179 line.
+  const [shown179, setShown179] = useState(false);
   // Optional, Korean form only. Kept here so a resend and "Wrong address?"
   // still carry what was ticked.
   const [adConsent, setAdConsent] = useState(NO_KR_AD_CONSENT);
@@ -1162,6 +1168,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
         if (!alive) return;
         if (res.status === "verified") {
           setRefCode(res.refCode ?? "");
+          setShown179(res.earlyBirdVerified === true);
           setVerified(true);
           markDeviceSignupStatus("verified");
           track("waitlist_verified", { source: id });
@@ -1259,8 +1266,8 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
 
   if (verified) {
     if (compact) return <div role="status" aria-live="polite"><strong>{socialAuthResultCopy(locale).confirmed}</strong><p>{m.referral.successBody}</p></div>;
-    if (presentation) return <><ReferralSuccess refCode={refCode} /><SignupReservationOffer locale={locale} verified credential={{ kind: "attempt", value: handle }} />{phoneCard("verified")}</>;
-    return <><SignupReservationOffer locale={locale} verified credential={{ kind: "attempt", value: handle }} /><ReferralSuccess refCode={refCode} />{phoneCard("verified")}</>;
+    if (presentation) return <><ReferralSuccess refCode={refCode} /><SignupReservationOffer locale={locale} verified shown179={shown179} credential={{ kind: "attempt", value: handle }} />{phoneCard("verified")}</>;
+    return <><SignupReservationOffer locale={locale} verified shown179={shown179} credential={{ kind: "attempt", value: handle }} /><ReferralSuccess refCode={refCode} />{phoneCard("verified")}</>;
   }
 
   // The server treats a repeat submit of the same address as a resend, under
@@ -1437,7 +1444,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
       />
     ) : null;
     const offer = credential ? (
-      <SignupReservationOffer locale={locale} verified credential={credential} />
+      <SignupReservationOffer locale={locale} verified shown179={socialContinuation.shown179} credential={credential} />
     ) : null;
     const message = (
       <div role="status" aria-live="polite" className="rounded-2xl bg-white/10 p-5 text-white">
@@ -1471,6 +1478,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
         regionId={`${inputId}-verify-inbox`}
         autoFocus={Boolean(presentation)}
         message={presentation ? "" : pending}
+        note={presentation?.pendingNote}
         shareNote={shareNote || undefined}
         phoneOptIn={compact || presentation ? undefined : phoneCard("pending")}
         email={email}
@@ -1660,6 +1668,7 @@ export function EmailForm({ id, includePhone = false, presentation, compact = fa
           <KrAdConsent idPrefix={inputId} value={adConsent} onChange={setAdConsent} disabled={loading} />
         )}
       </div>
+      {presentation?.afterSubmit}
 
       {!compact && presentation?.socialAfterEmail && <div className="wd-form-alternatives"><SocialAuthEntry locale={locale} source={id} disabled={loading} referredBy={getRef()} /></div>}
 

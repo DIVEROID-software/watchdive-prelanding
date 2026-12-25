@@ -31,6 +31,8 @@
 .wd-segment-hero-offer{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin-top:12px;max-width:450px}
 .wd-segment-hero-offer>strong{font-size:22px;line-height:1.2;letter-spacing:-.02em}
 .wd-segment-hero-offer>span{flex:1 1 200px;font-size:14px;line-height:1.5;color:var(--seg-muted)}
+.wd-segment-hero-race>p{flex:1 1 100%;min-width:0;margin:0;font-size:14px;line-height:1.5;color:var(--seg-muted);word-break:keep-all;overflow-wrap:anywhere}
+.wd-segment-hero-race>p>strong{font-size:22px;line-height:1.2;letter-spacing:-.02em;color:var(--seg-ink)}
 .wd-segment-page .wd-segment-hero-includes{max-width:450px;margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--seg-muted)}
 .wd-segment-page .wd-segment-hero-free{max-width:450px;margin:16px 0 0;font-size:16px;line-height:1.5;font-weight:750;color:var(--seg-ink)}
 .wd-segment-hero-media{position:relative;width:100%;min-width:0;min-height:0;aspect-ratio:4/3;align-self:center;overflow:hidden;background:#096f9a}
