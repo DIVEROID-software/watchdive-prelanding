@@ -91,6 +91,8 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   // 2026-11-06: Terms s5Body1 drops the backup dive computer clause in all locales.
   // 2026-12-01: each digest includes it. USD amounts stay in USD, as for nl.
   // The landing catalog includes the January 12 Kickstarter date in each locale.
+  // 2026-12-25: the launch moved to February 2027 (month only) and the unused
+  // countdown strings were removed. Only the catalog digest changes.
   const race = SUPPORTED_LOCALES.map((l) =>
     earlyBirdRace(l, FROZEN_LANDING_MESSAGES[l].hero.nowPrice),
   );
@@ -114,7 +116,7 @@ test("off: rendered copy stays frozen with owner-approved hero, brand and footer
   // that day. Every other string is unchanged.
   assert.equal(
     sha256(FROZEN_LANDING_MESSAGES),
-    "4ea6f70f13147dceed361fc11add53844558e0a9bfe411867b5fa8889c5a4638",
+    "e7ec132815c1f6b6a11a3c3b9975a7d523bf78d1719cc976678476dd3364babb",
   );
   assert.equal(
     sha256(conversionCopy),

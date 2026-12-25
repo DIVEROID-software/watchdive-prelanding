@@ -85,7 +85,7 @@ export const IT_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
   server: {
     pending:
       "Se questo indirizzo può ricevere email, un link di conferma è in arrivo. Aprilo per finire.",
-    closed: `La lista di pre-lancio è piena. Lancio di WatchDive su Kickstarter il ${launchDate}.`,
+    closed: `La lista di pre-lancio è piena. Lancio di WatchDive su Kickstarter a ${launchDate}.`,
   },
   toasts: {
     resent: "Nuovo invio richiesto: controlla la posta.",
@@ -112,7 +112,7 @@ export const IT_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     compatBody: "Apple Watch, tranne Ultra (più avanti) · Galaxy Watch4–9",
     compatLink: "Controlla il tuo modello",
     priceTitle: "{price} per i primi 100 sostenitori",
-    priceBody: `Prezzo pubblico {was}. Su Kickstarter il ${launchDate}.`,
+    priceBody: `Prezzo pubblico {was}. Su Kickstarter a ${launchDate}.`,
     wristTitle: "Profondità, tempo e temperatura al polso",
     wristBody:
       "Test di resistenza all’acqua della custodia fino a 60 m completato. Scuba e apnea. Le immersioni si sincronizzano con l’app DIVEROID.",
@@ -125,7 +125,7 @@ export const IT_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     h1: "WatchDive trasforma il tuo smartwatch in un computer subacqueo.",
     h1Highlight: "un computer subacqueo",
     sub: "L’Apple Watch o il Galaxy Watch entra nella custodia, e il sensore DIVEROID legge profondità e temperatura dell’acqua. Non compri né impari un secondo computer subacqueo.",
-    priceLine: `Early bird $149 per i primi 100 sostenitori su Kickstarter. Lancio il ${launchDate}.`,
+    priceLine: `Early bird $149 per i primi 100 sostenitori su Kickstarter. Lancio a ${launchDate}.`,
     backgroundAlt: "Subacqueo che esplora una barriera corallina",
     sideImageAlt: "WatchDive al polso di un subacqueo sopra una barriera, con profondità e tempo di immersione",
     stat1Label: "Custodia · 60 m",
@@ -311,7 +311,7 @@ export const IT_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     q4: "Funziona per l’apnea?",
     a4: "Sì. Scuba e apnea.",
     q5: "Quando apre Kickstarter?",
-    a5: `Lancio su Kickstarter il ${launchDate}. Lascia la tua email e ti inviamo il link quando è online.`,
+    a5: `Lancio su Kickstarter a ${launchDate}. Lascia la tua email e ti inviamo il link quando è online.`,
     q6: "Il mio smartwatch funzionerà?",
     a6: "Questo lancio: Custodia + App supporta tutti gli altri modelli di Apple Watch e questi smartwatch Samsung: Galaxy Watch4, Galaxy Watch4 Classic, Galaxy Watch5, Galaxy Watch5 Pro, Galaxy Watch6, Galaxy Watch6 Classic, Galaxy Watch FE, Galaxy Watch7, Galaxy Watch Ultra, Galaxy Watch8, Galaxy Watch8 Classic e Galaxy Watch9. La custodia WatchDive usa il sensore DIVEROID integrato di pressione e temperatura dell’acqua con l’app. Più avanti, e non in questo lancio: Solo App è previsto per Apple Watch Ultra, Apple Watch Ultra 2, Apple Watch Ultra 3 e Galaxy Watch Ultra2, che hanno sensori integrati di profondità (pressione) e temperatura dell’acqua.",
     q7: "Come funziona?",
@@ -330,14 +330,7 @@ export const IT_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
   },
   countdown: {
     launched: "La campagna Kickstarter sta aprendo ora.",
-    opens: `Lancio su Kickstarter il ${launchDate}`,
-    ariaPending: "Tempo fino al lancio su Kickstarter",
-    ariaLive:
-      "{days} giorni, {hours} ore, {minutes} minuti e {seconds} secondi fino al lancio su Kickstarter",
-    days: "Giorni",
-    hrs: "Ore",
-    min: "Min",
-    sec: "Sec",
+    opens: `Lancio su Kickstarter a ${launchDate}`,
   },
   progress: {
     countLine: "{total} / {cap} subacquei",
@@ -357,7 +350,7 @@ export const IT_FROZEN_LANDING_MESSAGES: FrozenLandingMessages = {
     confirmButton: "Conferma il mio indirizzo",
     verifiedTitle: "L’email della lista d’attesa è confermata",
     verifiedBody:
-      `Se hai scelto di ricevere le email sul lancio di WatchDive, ti invieremo il link a Kickstarter quando la campagna inizierà il ${launchDate}.`,
+      `Se hai scelto di ricevere le email sul lancio di WatchDive, ti invieremo il link a Kickstarter quando la campagna inizierà a ${launchDate}.`,
     buddyTitle: "Porta un compagno",
     buddyBody: "Invia il tuo link ai subacquei a cui può interessare.",
     backHome: "Torna a WatchDive",
