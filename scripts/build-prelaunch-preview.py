@@ -9,10 +9,8 @@ CSS, and fonts.
 from __future__ import annotations
 
 import hashlib
-import html
 import json
 import re
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +18,7 @@ SOURCE = ROOT / "src/lib/prelaunchPreview/source"
 PAGES = ROOT / "src/lib/prelaunchPreview/pages"
 PUBLIC = ROOT / "public/prelaunch-preview"
 CSS_DIR = PUBLIC / "css"
-FONT_DIR = PUBLIC / "media"
+MEDIA_DIR = PUBLIC / "media"
 CSS_ORIGIN = Path("/tmp/wdcss")
 
 PROJECT = "/projects/watchdive-watchdive-turn-your-smartwatch-into-a-dive-computer"
@@ -77,8 +75,7 @@ def strip_scripts(page: str) -> str:
     return re.sub(r"<script\b[^>]*>[\s\S]*?</script>", keep, page, flags=re.IGNORECASE)
 
 
-def strip_element_by_id(page: str, element_id: str) -> str:
-    needle = f'id="{element_id}"'
+def strip_enclosing_div(page: str, needle: str) -> str:
     start = page.find(needle)
     if start < 0:
         return page
@@ -105,8 +102,7 @@ OFFICIAL_TOUCH = "/apple-touch-icon.png"
 def replace_prelaunch_logo(page: str) -> str:
     """Swap the captured Prelaunch wordmark and tab icon only.
 
-    Product photos, the hero GIF, and every other image stay on their
-    original URLs. The header is white, so this uses the color wordmark.
+    The header is white, so this uses the color wordmark.
     """
 
     def logo_img(match: re.Match[str]) -> str:
@@ -133,6 +129,26 @@ def replace_prelaunch_logo(page: str) -> str:
     return page
 
 
+def local_preview_images(page: str) -> str:
+    """Use the same published WebP variants (1080px gallery, 384px logo)."""
+    proxy = "https://www.prelaunch.com/_next/image?"
+    # This captured preload is for the old offer, replaced by watchdive-black.webp.
+    page = re.sub(r'<link\b[^>]*imagesrcset="' + re.escape(proxy) + r'[^>]*>', "", page, flags=re.I)
+
+    def local_image(match: re.Match[str]) -> str:
+        tag = match[0]
+        if proxy not in tag:
+            return tag
+        # The gallery also uses each thumbnail's src for the full-size slide.
+        tag = re.sub(r'\s+srcset="[^"]*"', "", tag, flags=re.I)
+        asset = re.search(r'\bsrc="[^"]*?([a-f0-9]{12})\.png&amp;w=\d+[^"]*"', tag)
+        if not asset or not (MEDIA_DIR / f"{asset[1]}.webp").is_file():
+            raise ValueError("Missing local WatchDive gallery asset")
+        return tag.replace(asset[0], f'src="{PREVIEW}/media/{asset[1]}.webp"')
+
+    return re.sub(r"<img\b[^>]*>", local_image, page, flags=re.I)
+
+
 def rewrite_assets(page: str) -> str:
     page = page.replace("https://www.prelaunch.com/_next/static/css/", "/prelaunch-preview/css/")
     page = page.replace("/_next/static/css/", "/prelaunch-preview/css/")
@@ -154,15 +170,6 @@ def rewrite_assets(page: str) -> str:
 def rewrite_links(page: str) -> str:
     page = page.replace(f'href="{PROJECT}/discussions"', f'href="{PREVIEW}/discussions"')
     page = page.replace(f'href="{PROJECT}"', f'href="{PREVIEW}"')
-    def externalize(match: re.Match[str]) -> str:
-        href = match.group(1)
-        if href.startswith(PREVIEW):
-            return match.group(0)
-        if href.startswith(("/projects", "/blog", "/dashboard", "/auth")):
-            return f'href="https://www.prelaunch.com{html.escape(href, quote=True)}"'
-        return match.group(0)
-
-    page = re.sub(r'href="(/[^"]*)"', externalize, page)
     page = page.replace('href="/"', f'href="{PREVIEW}"')
     board_url = f"{PREVIEW}/discussions"
     def account_action(match: re.Match[str]) -> str:
@@ -207,7 +214,7 @@ def inject_project_faq(page: str) -> str:
 
 def install_assets() -> None:
     CSS_DIR.mkdir(parents=True, exist_ok=True)
-    FONT_DIR.mkdir(parents=True, exist_ok=True)
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
     if not CSS_ORIGIN.is_dir():
         raise SystemExit(f"missing captured CSS in {CSS_ORIGIN}")
     font_urls: set[str] = set()
@@ -226,10 +233,10 @@ def install_assets() -> None:
         (CSS_DIR / target_name).write_text(css, encoding="utf-8")
     for url in sorted(font_urls):
         name = url.rsplit("/", 1)[-1]
-        destination = FONT_DIR / name
+        destination = MEDIA_DIR / name
         if destination.exists() and destination.stat().st_size > 0:
             continue
-        urllib.request.urlretrieve("https://www.prelaunch.com" + url, destination)
+        raise ValueError(f"Missing checked-in preview font: {name}")
 
 
 def strip_typeform_shell(page: str) -> str:
@@ -244,7 +251,9 @@ def strip_typeform_shell(page: str) -> str:
 
 
 def finish_document(page: str, *, project_faq: bool, reservation_offer: bool, discussions: bool = False) -> str:
-    page = strip_element_by_id(page, "CybotCookiebotDialog")
+    page = strip_enclosing_div(page, 'id="CybotCookiebotDialog"')
+    # Drop the entire third-party recommendation grid, including its thumbnails.
+    page = strip_enclosing_div(page, 'You May Also Like:</h2>')
     page = strip_scripts(page)
     # The imported fallback pixels fire on visits, including Lead on the offer
     # and Purchase on the thank-you page. Only WatchDive's consent-aware tags
@@ -314,6 +323,9 @@ def finish_document(page: str, *, project_faq: bool, reservation_offer: bool, di
     script = '<script src="/prelaunch-preview/behavior.js" defer></script>'
     if script not in page:
         page = page.replace("</body>", script + "</body>", 1)
+    page = local_preview_images(page)
+    if re.search(r'prelaunch\.com|href="/(?:projects|blog|dashboard|auth)/', page, re.I):
+        raise ValueError("Unexpected marketplace destination in generated WatchDive HTML")
     return page
 
 

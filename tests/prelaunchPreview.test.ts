@@ -41,7 +41,7 @@ test("captured pages keep the project wording and do not call live checkout", ()
   assert.match(thanks, /Thanks for your interest in WatchDive: Turn Your Smartwatch Into a Dive Computer/);
   assert.doesNotMatch(thanks, /We.ll be in touch soon/);
   assert.match(thanks, /Jignesh Bathiya/);
-  assert.match(thanks, /Real Farms/);
+  assert.doesNotMatch(thanks, /You May Also Like|Real Farms|href="\/projects\//);
   assert.match(behavior, /This page does not save your answer/);
   assert.match(behavior, /https:\/\/form\.typeform\.com\/to\/e3bObCO3/);
   assert.match(behavior, /\/api\/prelaunch-preview\/signup/);
