@@ -907,6 +907,21 @@ function CheckInboxCard({
     if (!autoFocus) return;
     cardRef.current?.focus({ preventScroll: true });
     cardRef.current?.scrollIntoView({ block: "nearest" });
+    // A tall card can leave its email requirement above the viewport.
+    // Only correct the initial middle-form reveal, never a resend or resize.
+    const card = cardRef.current;
+    if (regionId !== "hero-verify-inbox" || !card?.closest("#signup-middle") ||
+        !["/scuba", "/ja/scuba", "/zh-tw/scuba"].includes(window.location.pathname)) return;
+    const heading = card.querySelector("h2")?.getBoundingClientRect();
+    const notice = card.querySelector('[role="status"]')?.getBoundingClientRect();
+    if (!heading || !notice) return;
+    const viewport = window.visualViewport;
+    const start = viewport?.offsetTop ?? 0;
+    const height = viewport?.height ?? window.innerHeight;
+    if (notice.top >= start && notice.bottom <= start + height) return;
+    const top = notice.bottom - heading.top <= height ? heading.top : notice.top;
+    const gap = Math.min(12, Math.max(0, height - (notice.bottom - top)));
+    window.scrollBy({ top: Math.floor(top - start - gap), behavior: "instant" });
   }, []);
 
   const webmail = webmailFor(email);
