@@ -30,6 +30,8 @@ export const Route = createFileRoute('/it/scuba')({
 function ItalianScuba() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const [pending, setPending] = useState(false);
   const [handle, setHandle] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const [ready, setReady] = useState(false);
@@ -97,12 +99,28 @@ function ItalianScuba() {
     return () => window.removeEventListener(MEASUREMENT_CHOICE_EVENT, onChoice);
   }, [handle]);
 
+  // Keep the existing live region and focus. Reveal the email instructions
+  // only if clipped by the visual viewport or covered by the cookie bar.
+  useLayoutEffect(() => {
+    const node = noticeRef.current;
+    if (!pending || !node) return;
+    const { top, bottom } = node.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const start = viewport?.offsetTop ?? 0;
+    const end = start + (viewport?.height ?? window.innerHeight);
+    const banner = document.querySelector('[aria-labelledby="wd-privacy-title"]:not([aria-hidden="true"])');
+    const limit = Math.min(end, banner?.parentElement?.getBoundingClientRect().top ?? end);
+    if (top >= start && bottom <= limit) return;
+    window.scrollBy({ top: (top + bottom - start - limit) / 2, behavior: 'instant' });
+  }, [pending]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     setBusy(true);
+    setPending(false);
     setNotice('');
     try {
       const result = await joinWaitlist({ data: {
@@ -116,6 +134,7 @@ function ItalianScuba() {
         ...getMetaCookies(),
       } });
       if (result.status === 'pending') {
+        setPending(true);
         rememberSignupHandle(result.handle);
         setHandle(result.handle);
         // Pressing the button again is this page's resend: it goes out clean.
@@ -131,7 +150,8 @@ function ItalianScuba() {
       setBusy(false);
     }
   }
-  return <main lang="it" className="min-h-screen bg-slate-950 text-white">
+  return <main lang="it" className="min-h-screen bg-slate-950 text-white"
+    style={handle ? { paddingBottom: 'var(--wd-cookie-space, 0px)' } : undefined}>
     <script dangerouslySetInnerHTML={{ __html: HOLD_EARLY_SUBMIT_JS }} />
     <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-12 md:grid-cols-2 md:py-24">
       <section>
@@ -146,7 +166,7 @@ function ItalianScuba() {
           <button disabled={busy} className="rounded bg-cyan-300 px-4 py-3 font-bold text-slate-950">{busy ? 'Invio in corso…' : 'Iscriviti alla lista'}</button>
           <p className="text-sm"><a className="underline" href={privacyPath('it')}>Informativa sulla privacy</a></p>
           <p role="status" className="wd-queued-note">{IT_FROZEN_LANDING_MESSAGES.form.queued}</p>
-          <p role="status">{notice}</p>
+          <p ref={noticeRef} role="status">{notice}</p>
         </form>
       </section>
       <img src={hero} alt="Immersione subacquea con WatchDive" className="w-full rounded-xl" />
