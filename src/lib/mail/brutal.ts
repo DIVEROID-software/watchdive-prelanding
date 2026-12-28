@@ -24,10 +24,17 @@ export const MAIL_MUTED = "#534e63";
 export const MAIL_FONT =
   "Arial,'Helvetica Neue','Apple SD Gothic Neo','Malgun Gothic','Hiragino Sans','Microsoft YaHei','PingFang SC','PingFang TC',sans-serif";
 
-export function watchdiveLogoImg(src: string = WATCHDIVE_MAIL_LOGO_URL): string {
+export function watchdiveLogoImg(
+  src: string = WATCHDIVE_MAIL_LOGO_URL,
+  options: { limitPlaceholderHeight?: boolean } = {},
+): string {
+  // WebKit can reserve a square for a blocked image despite the height attribute.
+  const heightLimit = options.limitPlaceholderHeight
+    ? `max-height:${WATCHDIVE_MAIL_LOGO_HEIGHT}px;`
+    : "";
   const safe = src.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   return (
     `<img src="${safe}" width="${WATCHDIVE_MAIL_LOGO_WIDTH}" height="${WATCHDIVE_MAIL_LOGO_HEIGHT}" ` +
-    `alt="${WATCHDIVE_MAIL_LOGO_ALT}" style="display:block;width:${WATCHDIVE_MAIL_LOGO_WIDTH}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">`
+    `alt="${WATCHDIVE_MAIL_LOGO_ALT}" style="display:block;width:${WATCHDIVE_MAIL_LOGO_WIDTH}px;max-width:100%;height:auto;${heightLimit}border:0;outline:none;text-decoration:none;">`
   );
 }

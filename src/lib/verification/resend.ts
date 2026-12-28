@@ -607,10 +607,11 @@ export function verificationEmailUiCopy(locale: Locale): {
 function body(url: string, locale: Locale, compatibility?: CompatibilityContext): { subject: string; text: string; html: string } {
   const safeUrl = escapeHtml(url);
   const result = compatibility ? compatibilityEmailFragment(compatibility, locale) : null;
+  const compact = !compatibility && ["it", "zh-TW", "en", "ja"].includes(locale);
   const copy = EMAIL_COPY[locale].verification;
   // Official WatchDive primary PNG. The signed page origin is not used, so a
   // verification token never becomes part of the image address.
-  const wordmark = watchdiveLogoImg();
+  const wordmark = watchdiveLogoImg(undefined, { limitPlaceholderHeight: compact });
   const font = "Arial,'Helvetica Neue','Apple SD Gothic Neo','Malgun Gothic','Hiragino Sans','Microsoft YaHei','PingFang SC','PingFang TC',sans-serif";
   const wrap = locale === "ko" ? "word-break:keep-all;overflow-wrap:break-word;" : "overflow-wrap:break-word;";
   // Kept separate from buddyDocument: this is transactional and must never
@@ -647,10 +648,10 @@ function body(url: string, locale: Locale, compatibility?: CompatibilityContext)
       // Table-cell shadows survive Outlook's Word renderer without box-shadow.
       '<tr><td class="verify-shadow" bgcolor="#111111" style="padding:0 6px 6px 0;background-color:#111111;">',
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="verify-frame" style="width:100%;table-layout:fixed;border:3px solid #111111;border-collapse:separate;">',
-      '<tr><td class="verify-brand verify-frame" bgcolor="#ffffff" style="padding:34px!important;background-color:#ffffff;border-bottom:3px solid #111111;">',
+      `<tr><td class="verify-brand verify-frame" bgcolor="#ffffff" style="padding:${compact ? "12px 34px" : "34px"}!important;background-color:#ffffff;border-bottom:3px solid #111111;">`,
       wordmark,
       '</td></tr><tr><td class="verify-yellow verify-frame" bgcolor="#ffe55c" height="8" style="height:8px;font-size:0;line-height:8px;background-color:#ffe55c;background-image:linear-gradient(#ffe55c,#ffe55c);border-bottom:3px solid #111111;">&nbsp;</td></tr>',
-      '<tr><td class="verify-blue verify-frame" bgcolor="#36A9E1" style="padding:26px 22px;background-color:#36A9E1;background-image:linear-gradient(#36A9E1,#36A9E1);border-bottom:3px solid #111111;">',
+      `<tr><td class="verify-blue verify-frame" bgcolor="#36A9E1" style="padding:${compact ? 12 : 26}px 22px;background-color:#36A9E1;background-image:linear-gradient(#36A9E1,#36A9E1);border-bottom:3px solid #111111;">`,
       `<p style="margin:0 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spacing:1px;color:#1a1238;">WatchDive</p>`,
       `<h1 style="margin:0;font-family:${font};font-size:30px;line-height:1.25;font-weight:700;letter-spacing:-0.5px;color:#1a1238;${wrap}">${escapeHtml(copy.heading)}</h1>`,
       `</td></tr><tr><td class="verify-card" bgcolor="#ffffff" style="padding:24px 22px;background-color:#ffffff;font-family:${font};${wrap}">`,

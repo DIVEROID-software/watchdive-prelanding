@@ -213,6 +213,12 @@ function headlineHtml(headline: string): string {
 export function buildReminderEmail(url: string, locale: Locale): ReminderEmail {
   if (!isLocale(locale)) throw new Error("Invalid reminder locale");
   const copy = REMINDER_EMAIL_COPY[locale];
+  const compact = ["it", "zh-TW", "en", "ja"].includes(locale);
+  const photo = [
+    `<tr><td bgcolor="${PAPER}" style="padding:0;background-color:${PAPER};font-size:0;line-height:0;border-bottom:3px solid ${MAIL_INK};">`,
+    `<img class="wd-photo" src="${REMINDER_PHOTO_URL}" width="600" alt="${escapeHtml(copy.imageAlt)}" style="display:block;width:100%;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">`,
+    "</td></tr>",
+  ];
   const safeUrl = escapeHtml(url);
   const wordBreak = locale === "ko" ? "keep-all" : "normal";
   const headlineTracking = locale === "ko" ? "-0.02em" : "-0.01em";
@@ -245,13 +251,11 @@ export function buildReminderEmail(url: string, locale: Locale): ReminderEmail {
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:separate;">',
     `<tr><td bgcolor="${MAIL_INK}" style="padding:0 6px 6px 0;background-color:${MAIL_INK};">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border:3px solid ${MAIL_INK};border-collapse:separate;background-color:${PAPER};">`,
-    `<tr><td class="wd-pad" align="left" bgcolor="${PAPER}" style="padding:34px!important;background-color:${PAPER};border-bottom:3px solid ${MAIL_INK};">`,
-    watchdiveLogoImg(REMINDER_WORDMARK_URL),
+    `<tr><td class="wd-pad" align="left" bgcolor="${PAPER}" style="padding:${compact ? "12px 16px" : "34px"}!important;background-color:${PAPER};border-bottom:3px solid ${MAIL_INK};">`,
+    watchdiveLogoImg(REMINDER_WORDMARK_URL, { limitPlaceholderHeight: compact }),
     "</td></tr>",
     `<tr><td bgcolor="${MAIL_YELLOW}" height="8" style="height:8px;font-size:0;line-height:8px;background-color:${MAIL_YELLOW};border-bottom:3px solid ${MAIL_INK};">&nbsp;</td></tr>`,
-    `<tr><td bgcolor="${PAPER}" style="padding:0;background-color:${PAPER};font-size:0;line-height:0;border-bottom:3px solid ${MAIL_INK};">`,
-    `<img class="wd-photo" src="${REMINDER_PHOTO_URL}" width="600" alt="${escapeHtml(copy.imageAlt)}" style="display:block;width:100%;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">`,
-    "</td></tr>",
+    ...(!compact ? photo : []),
     `<tr><td class="wd-pad" bgcolor="${SURFACE}" style="padding:22px 22px 8px;background-color:${SURFACE};border-bottom:3px solid ${MAIL_INK};">`,
     `<h1 class="wd-title" style="margin:0;color:${INK};font-family:${FONT};font-size:28px;font-weight:700;line-height:1.3;letter-spacing:${headlineTracking};word-break:${wordBreak};overflow-wrap:anywhere;">${headlineHtml(copy.headline)}</h1>`,
     "</td></tr>",
@@ -259,7 +263,7 @@ export function buildReminderEmail(url: string, locale: Locale): ReminderEmail {
     `<p style="margin:0 0 8px;color:${INK};font-family:${FONT};font-size:15px;font-weight:400;line-height:1.6;${bodyTracking}word-break:${wordBreak};overflow-wrap:anywhere;">${escapeHtml(copy.received)}</p>`,
     `<p style="margin:0;color:${INK};font-family:${FONT};font-size:15px;font-weight:400;line-height:1.6;${bodyTracking}word-break:${wordBreak};overflow-wrap:anywhere;">${escapeHtml(copy.instruction)}</p>`,
     "</td></tr>",
-    `<tr><td class="wd-pad" bgcolor="${PAPER}" style="padding:22px 22px 0;background-color:${PAPER};">`,
+    `<tr><td class="wd-pad" bgcolor="${PAPER}" style="padding:22px ${compact ? "9px 0!important" : "22px 0"};background-color:${PAPER};">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;"><tr>`,
     `<td align="center" bgcolor="${SURFACE}" style="background-color:${SURFACE};border:3px solid ${MAIL_INK};mso-padding-alt:14px 28px;">`,
     `<a href="${safeUrl}" rel="noreferrer noopener" style="display:block;padding:14px 28px;color:${INK};font-family:${FONT};font-size:16px;font-weight:600;line-height:22px;text-align:center;text-decoration:none;">${escapeHtml(copy.button)}</a>`,
@@ -275,6 +279,7 @@ export function buildReminderEmail(url: string, locale: Locale): ReminderEmail {
     `<p style="margin:0 0 4px;color:${DEEP};font-family:${FONT};font-size:13px;font-weight:400;line-height:1.6;${bodyTracking}word-break:${wordBreak};overflow-wrap:anywhere;">${escapeHtml(copy.once)}</p>`,
     `<p style="margin:0;color:${DEEP};font-family:${FONT};font-size:13px;font-weight:400;line-height:1.6;${bodyTracking}word-break:${wordBreak};overflow-wrap:anywhere;">${escapeHtml(copy.ignore)}</p>`,
     "</td></tr>",
+    ...(compact ? photo : []),
     "</table>",
     "</td></tr></table>",
     "<!--[if mso]></td></tr></table><![endif]-->",
