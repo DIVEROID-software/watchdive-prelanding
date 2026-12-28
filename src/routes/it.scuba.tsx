@@ -104,14 +104,32 @@ function ItalianScuba() {
   useLayoutEffect(() => {
     const node = noticeRef.current;
     if (!pending || !node) return;
-    const { top, bottom } = node.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const start = viewport?.offsetTop ?? 0;
-    const end = start + (viewport?.height ?? window.innerHeight);
-    const banner = document.querySelector('[aria-labelledby="wd-privacy-title"]:not([aria-hidden="true"])');
-    const limit = Math.min(end, banner?.parentElement?.getBoundingClientRect().top ?? end);
-    if (top >= start && bottom <= limit) return;
-    window.scrollBy({ top: (top + bottom - start - limit) / 2, behavior: 'instant' });
+    const banner = document.querySelector('[aria-labelledby="wd-privacy-title"]');
+    const reveal = (returning: boolean) => {
+      const { top, bottom } = node.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const start = viewport?.offsetTop ?? 0;
+      const end = start + (viewport?.height ?? window.innerHeight);
+      const barTop = banner?.getAttribute('aria-hidden') === 'true'
+        ? end : banner?.parentElement?.getBoundingClientRect().top ?? end;
+      const limit = Math.min(end, barTop);
+      if (top >= start && bottom <= limit) return;
+      if (returning && (top >= end || bottom <= limit || limit >= end)) return;
+      window.scrollBy({ top: (top + bottom - start - limit) / 2, behavior: 'instant' });
+    };
+    reveal(false);
+
+    // The bar can reappear when focus leaves the form. Recheck once,
+    // without pulling the reader back if they have scrolled away.
+    if (banner?.getAttribute('aria-hidden') !== 'true') return;
+    const position = window.scrollY;
+    const observer = new MutationObserver(() => {
+      if (banner.getAttribute('aria-hidden') === 'true') return;
+      observer.disconnect();
+      if (banner.isConnected && node.isConnected && window.scrollY === position) reveal(true);
+    });
+    observer.observe(banner, { attributes: true, attributeFilter: ['aria-hidden'] });
+    return () => observer.disconnect();
   }, [pending]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
