@@ -1,0 +1,57 @@
+/* Paid first screen. Hidden unless the approval check set the root attribute. */
+.wd-paid-arrival{display:none}
+@media(max-width:767px){
+ html[data-wd-paid-arrival=on] #segment-hero>.wd-segment-hero-copy,
+ html[data-wd-paid-arrival=on] #segment-hero>.wd-segment-hero-visual{display:none}
+ html[data-wd-paid-arrival=on] #segment-hero{padding-top:0}
+ html[data-wd-paid-arrival=on] .wd-paid-arrival{display:flex;flex-direction:column;gap:10px;padding:14px 16px 0;min-width:0;color:var(--seg-ink)}
+ html:root .wd-segment-page .wd-paid-arrival h2{margin:0;font-size:clamp(24px,7.4vw,32px)!important;line-height:1.16!important;letter-spacing:-.03em!important;font-weight:800;word-break:keep-all}
+ .wd-paid-arrival h2>span{display:block}
+ .wd-segment-page .wd-paid-arrival-line{margin:0;font-size:14px;line-height:1.45;color:var(--seg-muted);word-break:keep-all}
+ /* The photo gives way first on a short screen; the field and button never do. */
+ html:root .wd-segment-page .wd-paid-arrival-photo{display:block;width:100%;max-width:none;height:clamp(96px,calc(100svh - 392px),280px)!important;object-fit:cover;object-position:38% 62%;border:3px solid var(--seg-frame);box-shadow:5px 5px 0 var(--seg-shadow);box-sizing:border-box}
+ html:root .wd-segment-page .wd-paid-arrival[data-wd-segment=freediving] .wd-paid-arrival-photo{object-position:50% 30%}
+ /* With the offer line the photo gives up the room it takes. */
+ html:root .wd-segment-page .wd-paid-arrival[data-wd-offer] .wd-paid-arrival-photo{height:clamp(96px,calc(100svh - 462px),280px)!important}
+ .wd-paid-arrival-offer{display:grid;gap:2px}
+ .wd-segment-page .wd-paid-arrival-offer p{margin:0;font-size:14px;line-height:1.4;word-break:keep-all}
+ .wd-paid-arrival-offer strong{font-size:20px;line-height:1.2;letter-spacing:-.02em}
+ .wd-paid-arrival-offer small{font-size:12px;line-height:1.4;color:var(--seg-muted);word-break:keep-all}
+ /* USD 179 offer: the confirm-and-get line is the loudest text by the field; the photo pays for it. */
+ html:root .wd-segment-page .wd-paid-arrival[data-wd-offer=earlyBirdVerified] .wd-paid-arrival-photo{height:clamp(96px,calc(100svh - 506px),280px)!important}
+ /* The shortest phones also give up some air, so the button stays on the first screen. */
+ @media(max-height:600px){
+  html[data-wd-paid-arrival=on] .wd-paid-arrival[data-wd-offer=earlyBirdVerified]{gap:6px;padding-top:10px}
+  html:root .wd-segment-page .wd-paid-arrival[data-wd-offer=earlyBirdVerified] .wd-paid-arrival-photo{height:72px!important;object-position:38% 78%}
+ }
+ .wd-segment-page .wd-paid-arrival-offer p.wd-paid-arrival-verified{margin:2px 0;font-size:16px;font-weight:750;line-height:1.35;color:var(--seg-accent)}
+ /* 540-559px tall: narrow phones still ran up to 17px past the fold, so only spacing closes up. */
+ @media(max-height:559px){
+  html[data-wd-paid-arrival=on] .wd-paid-arrival[data-wd-offer=earlyBirdVerified]{gap:3px;padding-top:6px}
+  .wd-paid-arrival[data-wd-offer=earlyBirdVerified] .wd-paid-arrival-offer{gap:0}
+  .wd-segment-page .wd-paid-arrival-offer p.wd-paid-arrival-verified{margin:0}
+  .wd-paid-arrival[data-wd-offer=earlyBirdVerified] .wd-segment-form{margin-top:0}
+ }
+ .wd-paid-arrival-offer p.wd-paid-arrival-verified strong{font-size:22px}
+ .wd-segment-page .wd-paid-arrival .wd-inbox-offer{margin:8px 0 0;font-size:15px;font-weight:700;line-height:1.4;word-break:keep-all}
+ .wd-paid-arrival-terms summary{display:flex;align-items:center;min-height:44px;font-size:13px;line-height:1.4;color:var(--seg-muted);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+ .wd-segment-page .wd-paid-arrival-terms p{margin:0;font-size:13px;line-height:1.55;color:var(--seg-muted);word-break:keep-all}
+ .wd-paid-arrival .wd-segment-form{align-self:stretch;margin-top:2px}
+ .wd-paid-arrival .wd-segment-form form{gap:8px}
+ .wd-paid-arrival .wd-segment-form form>div.grid{gap:10px}
+ .wd-paid-arrival .wd-email-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .wd-segment-page .wd-paid-arrival .wd-segment-confirm-note{order:0;font-size:12px;line-height:1.4;margin:0}
+ /* The freediving page is light; the note under the photo follows its text colour. */
+ html:root .wd-segment-page .wd-paid-arrival[data-wd-segment=freediving] .wd-segment-confirm-note{color:var(--seg-muted)}
+ .wd-paid-arrival .wd-form-alternatives{margin-top:6px}
+ .wd-segment-page .wd-paid-arrival a.wd-paid-arrival-privacy{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:12px;line-height:1.4;color:var(--seg-muted);text-decoration:underline;text-underline-offset:4px}
+ .wd-paid-arrival-fit{display:grid;gap:6px;margin:14px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--seg-frame) 35%,transparent)}
+ .wd-paid-arrival-fit select{display:block;width:100%;height:44px;appearance:auto;font:inherit;font-size:16px;color:#201748;background:#fafcff;border:2px solid #201748;border-radius:0;padding:0 4px}
+ .wd-segment-page .wd-paid-arrival-fit p{margin:0;font-size:13px;line-height:1.45;color:var(--seg-muted)}
+ .wd-paid-arrival-list{align-self:start;justify-self:start;min-height:44px;padding:0;background:none;border:0;color:var(--seg-ink);font:inherit;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+ /* After a submit the inbox card replaces the form; the pitch above it steps aside. */
+ .wd-paid-arrival:has(.wd-inbox-card)>.wd-paid-arrival-photo,
+ .wd-paid-arrival:has(.wd-inbox-card)>.wd-paid-arrival-fit,
+ .wd-paid-arrival:has(.wd-onsite-offer)>.wd-paid-arrival-photo,
+ .wd-paid-arrival:has(.wd-onsite-offer)>.wd-paid-arrival-fit{display:none}
+}

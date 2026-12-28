@@ -134,9 +134,12 @@ for (const locale of SUPPORTED_LOCALES) {
           assert.doesNotMatch(markup, /<s>|50%|\$299|\$200|wd-segment-discount|wd-segment-launch-price/);
           if (source === "offer") assert.doesNotMatch(markup, /(?:\$\s*149|149\s*\$)|wd-segment-signup-terms/);
         }
-        const priceAndTerms = `<p>${escaped(conversionCopy[locale].benefit)}</p><p class="wd-segment-signup-terms">${escaped(conversionCopy[locale].terms)}</p>`;
+        // With Buddy Invite on, the terms line names the exceptions (price-claim.ts).
+        const terms = claim?.conversionTerms ?? conversionCopy[locale].terms;
+        if (claim) assert.notEqual(terms, conversionCopy[locale].terms);
+        const priceAndTerms = `<p>${escaped(conversionCopy[locale].benefit)}</p><p class="wd-segment-signup-terms">${escaped(terms)}</p>`;
         assert.ok(middle.includes(priceAndTerms), "price and first-100/non-reservation terms remain adjacent ordinary paragraphs");
-        assert.equal(occurrences(middle, conversionCopy[locale].terms), 1);
+        assert.equal(occurrences(middle, terms), 1);
         const firstHeading = middle.slice(0, middle.indexOf('class="wd-segment-form"'));
         assert.doesNotMatch(firstHeading, /<details|<summary|\bhidden(?:=|\s|>)|aria-hidden="true"|display:\s*none|visibility:\s*hidden|sr-only/);
         assert.ok(middle.indexOf(priceAndTerms) < middle.indexOf('data-test-email-form="hero"'));
@@ -149,7 +152,7 @@ for (const locale of SUPPORTED_LOCALES) {
         assert.deepEqual([...reviews.matchAll(/data-review-id="(\d+)"/g)].map(match => Number(match[1])), [7, 35, 45, 63, 72, 88, 100, 120], "all approved reviews remain accessible");
         assert.match(reviews, /<details class="wd-segment-review-more">/);
         assert.ok(prices.includes(escaped(applyPriceClaim(messages, claim).offer.lead)), "real frozen hook supplies referral-aware lead");
-        assert.equal(occurrences(prices, conversionCopy[locale].terms), 1);
+        assert.equal(occurrences(prices, terms), 1);
         assert.match(prices, /299/);
         assert.match(prices, /200/);
         assert.match(prices, /149/);

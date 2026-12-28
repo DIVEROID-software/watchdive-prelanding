@@ -267,9 +267,18 @@ export function parseBehaviorSections(raw: string): {
   }
 }
 
-/** Lead-vs-session equality ignores the per-submit popup snapshot only. */
+/**
+ * Lead-vs-session equality. Two fields are snapshots taken during the visit, not
+ * identity: the popup submit tag, and the in-sheet and paid first-screen arms, which
+ * are stamped once the visit proves eligible. Arms are compared separately.
+ */
 export function experimentContextIdentity(context: ExperimentContext): string {
-  const { acquisitionPlacement: _placement, ...identity } = context;
+  const {
+    acquisitionPlacement: _placement,
+    insheetFit: _insheetFit,
+    paidArrival: _paidArrival,
+    ...identity
+  } = context as ExperimentContext & { insheetFit?: string; paidArrival?: string };
   return JSON.stringify(identity);
 }
 

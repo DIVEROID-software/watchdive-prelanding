@@ -1,3 +1,4 @@
+import { encodeLeadExperiment } from "../../src/lib/conversionExperimentContract.ts";
 // In-memory doubles for the verification flow. Nothing here touches a network.
 import type {
   CreatePendingInput,
@@ -93,6 +94,7 @@ export class FakeLeadStore implements LeadStore {
         ? { authVerificationProvenance: record.authVerificationProvenance }
         : {}),
       ...(record.signupLocale ? { signupLocale: record.signupLocale } : {}),
+      ...(record.experimentCell ? { experimentCell: record.experimentCell } : {}),
       ...(record.signedUpAt ? { signedUpAt: record.signedUpAt } : {}),
       ...(record.duplicate ? { duplicate: true } : {}),
       ...(record.pressOutbox ? { pressOutbox: record.pressOutbox } : {}),
@@ -148,6 +150,8 @@ export class FakeLeadStore implements LeadStore {
       ...(input.metaFbc ? { metaFbc: input.metaFbc } : {}),
       ...(input.measurementState ? { measurementConsent: input.measurementState } : {}),
       ...(input.emailMarketingConsent ? { emailMarketingConsent: input.emailMarketingConsent } : {}),
+      // As the Notion store writes it.
+      ...(input.experiment ? { experimentCell: encodeLeadExperiment(input.experiment) ?? "" } : {}),
       ...(input.signupCountry
         ? {
             signupCountry: input.signupCountry.country,

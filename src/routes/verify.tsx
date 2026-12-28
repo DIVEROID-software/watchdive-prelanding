@@ -129,6 +129,7 @@ export function VerifyPage() {
   // Day of the Korean advertising consent; set only when the server confirms one.
   const [adConsentOn, setAdConsentOn] = useState<string>();
   const [phoneAdded, setPhoneAdded] = useState(false);
+  const [shown179, setShown179] = useState(false);
   // Built from the origin actually serving this page, so no external URL is
   // written into a route that must not reference one.
   const shareUrl =
@@ -256,6 +257,7 @@ export function VerifyPage() {
         setRefCode(result.refCode ?? "");
         setAdConsentOn(result.adConsentOn);
         setPhoneAdded(result.phoneAdded === true);
+        setShown179(result.earlyBirdVerified === true);
         setState("verified");
         if (result.completionHandle && !refused && measurementPermitted()) {
           void pollVerification({ data: { handle: result.completionHandle } })
@@ -413,6 +415,7 @@ export function VerifyPage() {
                     <SignupReservationOffer
                       locale={locale}
                       verified
+                      shown179={shown179}
                       credential={{ kind: "confirmation", value: token.current }}
                     />
                   </VerifyStep>

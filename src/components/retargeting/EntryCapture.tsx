@@ -14,6 +14,7 @@ import {
 import { ENTRY_COPY } from "./entry-copy";
 import type { KnownCaptureStatus } from "./ExitIntentCapture";
 import { PaidFitPrompt } from "./PaidFitPrompt";
+import { InsheetFitPrompt } from "./InsheetFitPrompt";
 import "./entry-capture.css";
 
 /** Non-modal entry panel: the product remains usable and focus is not stolen.
@@ -164,17 +165,19 @@ export function EntryCapture({
           </svg>
         </button>
       </div>
-      <PaidFitPrompt id={id} locale={locale}>
-        <h2 id={`${id}-title`}>
-          {copy.title.split("\n").map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </h2>
-        <p id={`${id}-body`} className="wd-entry-body">
-          {copy.body}
-        </p>
-        <p className="wd-entry-free">{copy.free}</p>
-      </PaidFitPrompt>
+      <InsheetFitPrompt id={id} locale={locale}>
+        <PaidFitPrompt id={id} locale={locale}>
+          <h2 id={`${id}-title`}>
+            {copy.title.split("\n").map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </h2>
+          <p id={`${id}-body`} className="wd-entry-body">
+            {copy.body}
+          </p>
+          <p className="wd-entry-free">{copy.free}</p>
+        </PaidFitPrompt>
+      </InsheetFitPrompt>
       <div className="wd-entry-form">{children}</div>
       <div className="wd-entry-footer">
         <button type="button" onClick={dismiss}>

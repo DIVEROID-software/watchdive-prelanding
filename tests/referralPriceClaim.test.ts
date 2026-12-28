@@ -577,6 +577,15 @@ test("the switch never touches the frozen JSX or the referral owners' files", ()
   // Copy hooks only; no element gained a condition on the switch.
   assert.doesNotMatch(index, /priceClaim\s*\?/);
   assert.doesNotMatch(index, /conversionCopy\[/);
+  // The segment pages state the same terms, so they read them through the hook too.
+  // The hero's short "first 100" label gives way to the approved sentence while on.
+  const segment = read("src/components/segments/SegmentLanding.tsx");
+  assert.match(segment, /const inviteOn = Boolean\(useLandingPriceClaim\(\)\);/);
+  assert.match(segment, /\{inviteOn\s*\? [^\n]*earlyBirdRace\(locale, "\$149"\)[^\n]*\s*: <div className="wd-segment-hero-offer"><strong>\$149<\/strong><span>\{c\.priceNote\}<\/span><\/div>\}/);
+  for (const locale of SUPPORTED_LOCALES) assert.match(earlyBirdRace(locale, "$149"), /^\$149/, locale);
+  for (const name of ["SegmentLanding", "AirySegmentLanding", "PricePaths"]) {
+    assert.doesNotMatch(read(`src/components/segments/${name}.tsx`), /conversionCopy\[/, name);
+  }
   const sample: PriceClaim = referralPriceClaim("en");
   assert.ok(sample.landing.offer.lead.length > 0);
 });

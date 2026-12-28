@@ -11,8 +11,10 @@ import {
   headersForSharedDocument,
   isPublicSegmentPath,
   isSensitivePath,
+  planHomeRedirect,
 } from "../src/lib/httpCache.ts";
 import { LOCALE_PATH_SEGMENTS, SUPPORTED_LOCALES } from "../src/lib/i18n/locale.ts";
+import type { PaidArrivalApproval } from "../src/lib/segments/paidArrival.ts";
 
 const ORIGIN = "https://watchdive.diveroid.com";
 
@@ -312,4 +314,58 @@ test("launch variants use the same CDN policy without admitting arbitrary or aut
   assert.deepEqual(decide(`/launch/scuba${query}`), decide(`/scuba${query}`));
   for (const path of ["/launch/scuba?auth=confirmed", "/launch/scuba?token=fixture", "/launch/scuba?ref=fixture", "/launch/verify", "/launch/scuba/extra", "/bad/launch/scuba", "/launch/ko/scuba"]) assert.equal(decide(path).shared, false, path);
   assert.equal(decide("/launch/scuba", {headers:{authorization:"Bearer fixture"}}).shared,false);
+});
+
+test("an approved ad URL stays out of the shared cache so the country cookie arrives with the page", () => {
+  const approval: PaidArrivalApproval = {
+    accountId: "900000000000001",
+    country: "KR",
+    campaignId: "900000000000000011",
+    adsetId: "900000000000000012",
+    adIds: ["900000000000000013"],
+    starts: Date.parse("2027-02-01T00:00:00Z"),
+    ends: Date.parse("2027-02-02T00:00:00Z"),
+    allocation: "all",
+    opening: "page",
+  };
+  const cached = (path: string, approvals: readonly PaidArrivalApproval[]) =>
+    decideSharedDocumentCache({
+      request: documentRequest(path),
+      status: 200,
+      contentType: "text/html",
+      setCookie: false,
+      vary: null,
+      deploymentEnvironment: "production",
+      paidApprovals: approvals,
+    });
+  const tags = `utm_source=ig&utm_medium=paid&utm_campaign=${approval.campaignId}&fbclid=x`;
+  const approved = cached(`/ko/scuba?${tags}`, [approval]);
+  assert.equal(approved.shared, false);
+  assert.equal(!approved.shared && approved.reason, "paid-arrival");
+  assert.equal(approved.headers["cache-control"], "private, no-store");
+
+  for (const path of [
+    "/ko/scuba?utm_campaign=900000000000000099",
+    `/ko/freediving?${tags}`,
+    `/scuba?${tags}`,
+    `/ko/scuba?${tags}&utm_campaign=${approval.campaignId}`,
+    "/ko/scuba",
+  ])
+    assert.equal(cached(path, [approval]).shared, true, path);
+  assert.equal(cached(`/ko/scuba?${tags}`, []).shared, true, "empty list");
+  // The list that ships is empty, so the default changes no response.
+  assert.equal(decide(`/ko/scuba?${tags}`).shared, true);
+  // A malformed entry is not an approval.
+  assert.equal(cached(`/ko/scuba?${tags}`, [{ ...approval, adIds: [] }]).shared, true);
+  assert.equal(
+    planHomeRedirect({
+      method: "GET",
+      pathname: "/ko",
+      requestUrl: `${ORIGIN}/ko?${tags}`,
+      reviewEnabled: true,
+      deploymentEnvironment: "production",
+    })?.shared,
+    true,
+    "the redirect in front of the ad page is unchanged",
+  );
 });

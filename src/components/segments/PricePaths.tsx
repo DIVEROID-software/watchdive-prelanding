@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/i18n/locale";
 import { localizePath, termsPath } from "@/lib/i18n/locale";
-import { conversionCopy } from "@/lib/conversionCopy";
+import { useConversionCopy } from "@/lib/i18n/use-current-locale";
 import { earlyBirdRace } from "@/lib/earlyBirdRace";
 import { fill, referralCopy } from "@/lib/referral/copy";
 import { REFERRAL_TIERS } from "@/lib/referral/program";
@@ -111,6 +111,7 @@ function teamGoal(): number {
 /** offerLead comes from useFrozenLandingMessages so referral exceptions stay intact. */
 export function PricePaths({ locale, referralOn, offerLead }: { locale: Locale; referralOn: boolean; offerLead: string }) {
   const headings = HEADINGS[locale];
+  const priceTerms = useConversionCopy(locale).terms;
   const offer = ONSITE_OFFER_COPY[locale];
   const reservation = reservationCopy(locale);
   const rules = referralCopy(locale);
@@ -134,7 +135,7 @@ export function PricePaths({ locale, referralOn, offerLead }: { locale: Locale; 
           <p className="wd-price-path-amounts"><s>$299</s>{" "}<strong>$149</strong></p>
           <p>{earlyBirdRace(locale, formatOfferPrice(locale))}</p>
           <p>{offerLead}</p>
-          <p>{conversionCopy[locale].terms}</p>
+          <p>{priceTerms}</p>
         </li>
         {referralOn && (
           <li data-price-path="buddy" data-analytics-hook="price_path">

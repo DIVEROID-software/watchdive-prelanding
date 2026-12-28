@@ -121,12 +121,15 @@ type SocialContinuationState = {
   credential: SocialContinuationCredential | null;
   phoneSaved: boolean;
   markPhoneSaved: () => void;
+  /** The server says this signup was shown the USD 179 line. */
+  shown179: boolean;
 };
 
 const SocialContinuationContext = createContext<SocialContinuationState>({
   credential: null,
   phoneSaved: false,
   markPhoneSaved: () => {},
+  shown179: false,
 });
 
 function continuationCredential(body: unknown): SocialContinuationCredential | null {
@@ -142,6 +145,7 @@ export function SocialSignupResultProvider({ children }: { children: ReactNode }
   const [kind, setKind] = useState<SocialAuthResultKind | null>(null);
   const [credential, setCredential] = useState<SocialContinuationCredential | null>(null);
   const [phoneSaved, setPhoneSaved] = useState(false);
+  const [shown179, setShown179] = useState(false);
   const markPhoneSaved = useCallback(() => setPhoneSaved(true), []);
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -174,6 +178,7 @@ export function SocialSignupResultProvider({ children }: { children: ReactNode }
           if (stop.current) return;
           const next = continuationCredential(payload);
           if (next) {
+            setShown179((payload as { earlyBirdVerified?: unknown }).earlyBirdVerified === true);
             setCredential(next);
             return;
           }
@@ -191,7 +196,7 @@ export function SocialSignupResultProvider({ children }: { children: ReactNode }
   }, []);
   return (
     <SocialResultContext.Provider value={kind}>
-      <SocialContinuationContext.Provider value={{ credential, phoneSaved, markPhoneSaved }}>
+      <SocialContinuationContext.Provider value={{ credential, phoneSaved, markPhoneSaved, shown179 }}>
         {children}
       </SocialContinuationContext.Provider>
     </SocialResultContext.Provider>
