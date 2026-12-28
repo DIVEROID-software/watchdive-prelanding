@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 
 import { applyPreviewCopy } from "../src/lib/prelaunchPreview/editorial.ts";
 import { previewFeedback } from "../src/lib/prelaunchPreview/copy.ts";
-import { decidePreviewRequest, rewritePreviewLinks } from "../src/lib/prelaunchPreview/locale.ts";
+import { PREVIEW_LOCALES, decidePreviewRequest, rewritePreviewLinks } from "../src/lib/prelaunchPreview/locale.ts";
 import { previewSignupResponse, previewPollResponse } from "../src/lib/prelaunchPreview/signupRequest.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -298,4 +298,31 @@ test("Korean, Japanese and Taiwan Traditional Chinese stay canonical from ad lin
   assert.deepEqual(explicitTaiwan, { type: "redirect", location: "/prelaunch-preview?lang=zh-TW" });
   const simplified = decidePreviewRequest(page("/prelaunch-preview", { "accept-language": "zh-CN,en;q=0.8" }));
   assert.ok(simplified.type === "document" && simplified.locale === "en");
+});
+
+test("every served preview keeps WatchDive links and media off the retired marketplace", () => {
+  const pages = { index, discussions, reservation, "thank-you": read("src/lib/prelaunchPreview/pages/thank-you.html") };
+  const assets = new Set<string>();
+  for (const locale of PREVIEW_LOCALES) {
+    const url = new URL(`https://watchdive.diveroid.com/prelaunch-preview?lang=${locale}&utm_source=mail`);
+    for (const name of Object.keys(pages) as (keyof typeof pages)[]) {
+      const html = rewritePreviewLinks(applyPreviewCopy(pages[name], locale, name), url, locale);
+      assert.equal(/prelaunch\.com|href="\/projects\//i.test(html), false, `${locale} ${name}`);
+      for (const match of html.matchAll(/src="(\/prelaunch-preview\/media\/[a-f0-9]{12}\.webp)"/g)) {
+        assets.add(match[1]);
+      }
+      if (name === "reservation") {
+        assert.ok(html.includes(`href="/reservation?lang=${locale}&utm_source=mail"`));
+        assert.ok(html.includes(`href="/prelaunch-preview/thank-you?lang=${locale}&utm_source=mail"`));
+      }
+    }
+  }
+  assert.equal(assets.size, 7);
+  for (const path of assets) {
+    const file = readFileSync(new URL(`../public${path}`, import.meta.url));
+    assert.equal(file.toString("ascii", 8, 12), "WEBP");
+  }
+  for (const script of ["behavior.js", "discussions.js"]) {
+    assert.doesNotMatch(read(`public/prelaunch-preview/${script}`), /prelaunch\.com/i);
+  }
 });
